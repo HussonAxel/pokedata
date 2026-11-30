@@ -31,7 +31,7 @@ export function DetailToolbar({ column }: { column: ItemsColumnId }) {
   const listLabel = listHidden ? "Afficher la liste" : "Masquer la liste";
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-dashed px-5 py-2">
+    <div className="flex flex-wrap items-center justify-between gap-2 min-h-14.25 border-b border-dashed px-5 py-1">
       <Button
         variant="ghost"
         size={Pager ? "icon-sm" : "sm"}
