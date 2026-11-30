@@ -85,7 +85,7 @@ else
     smoke_page "$path" "$expected" || { echo "Smoke test failed: $path" >&2; smoke_failed=1; }
   done <<'PAGES'
 /pokedex Pokédex national
-/pokedex/pikachu Pikachu</h1>
+/pokedex/pikachu Pikachu</button></div></h1>
 /pokedex/pikachu?onglet=attaques Attaques apprises
 /encyclopedie/talents/static Statik</h1>
 /encyclopedie/attaques/thunderbolt Tonnerre</h1>
