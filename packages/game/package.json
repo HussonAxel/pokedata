@@ -12,6 +12,9 @@
   "scripts": {
     "check-types": "tsc --noEmit"
   },
+  "dependencies": {
+    "@pkmn/sim": "0.11.0"
+  },
   "devDependencies": {
     "@pokedata/config": "workspace:*",
     "typescript": "catalog:"

@@ -376,6 +376,10 @@ importers:
         version: 6.0.3
 
   packages/game:
+    dependencies:
+      '@pkmn/sim':
+        specifier: 0.11.0
+        version: 0.11.0
     devDependencies:
       '@pokedata/config':
         specifier: workspace:*
@@ -1903,6 +1907,18 @@ packages:
   '@oxlint/plugins@1.79.0':
     resolution: {integrity: sha512-S0uyoxakDINJ4DPgqxGlEEvrdSMeQb7Z2lKVjxoY2gwsbZbfg2Xr8Klfeo5ZeraHmmdBCELFUHkSe6KEmBpMvg==}
     engines: {node: ^12.22.0 || ^14.17.0 || >=16.0.0}
+
+  '@pkmn/sets@6.0.0':
+    resolution: {integrity: sha512-WhrKcJsH4hRpQIy52G1NYbSHTPHa3bLSWLL6vK9QSQeki8ugZ+M2yJScYl3GIFW8F1VxjzgJzWXvNXkoYCPTwA==}
+
+  '@pkmn/sim@0.11.0':
+    resolution: {integrity: sha512-UH0b+9pUlqynCsBLpd8JE6sDINeMoKV/kbxFP7csAp11SqL3he+BAUTMGZbIc5fcbFSMUEaNMCboXe0yNI/rjw==}
+
+  '@pkmn/streams@1.1.0':
+    resolution: {integrity: sha512-Pp9k7gt4xd76DqTU+LQEUyzuaauM4bV1MlehVtX1NS7o9zMFtjw50MfaEQ62dIMZyzxNjsJGoLGBeY1iSYLsRA==}
+
+  '@pkmn/types@5.0.0':
+    resolution: {integrity: sha512-kO/o0SfNBwFrsS3IkWJUlTpCBD+2ydVlvGeARbJ5pzZ3YABVXhDbqJCQUX5gRUp9uaWWQoa4gUqQT4LAqCE8Ng==}
 
   '@polka/url@1.0.0-next.29':
     resolution: {integrity: sha512-wwQAWhWSuHaag8c4q/KN/vCoeOJYshAIvMQwD4GpSb3OiZklFfvAgmj0VCBBImRpuF/aFgIRzllXlVX93Jevww==}
@@ -5047,6 +5063,9 @@ packages:
     peerDependencies:
       typescript: '>=4.8.4'
 
+  ts-chacha20@1.2.0:
+    resolution: {integrity: sha512-PTyPoWYHc2we8P2NTn5hpYG211popWbkjiw+k63xqjeMrx9pPtXSclz9F3fu0Tpr+vfR1xxcQFwsEkh1cXMLqw==}
+
   ts-morph@26.0.0:
     resolution: {integrity: sha512-ztMO++owQnz8c/gIENcM9XfCEzgoGphTv+nKpYNM1bgsdOVC/jRZuEBf6N+mLLDNg68Kl+GgUZfOySaRiG1/Ug==}
 
@@ -6527,6 +6546,20 @@ snapshots:
 
   '@oxlint/plugins@1.79.0': {}
 
+  '@pkmn/sets@6.0.0':
+    dependencies:
+      '@pkmn/types': 5.0.0
+
+  '@pkmn/sim@0.11.0':
+    dependencies:
+      '@pkmn/sets': 6.0.0
+      '@pkmn/streams': 1.1.0
+      ts-chacha20: 1.2.0
+
+  '@pkmn/streams@1.1.0': {}
+
+  '@pkmn/types@5.0.0': {}
+
   '@polka/url@1.0.0-next.29': {}
 
   '@rolldown/binding-android-arm-eabi@1.2.6':
@@ -7284,7 +7317,7 @@ snapshots:
       pngjs: 7.0.0
       sirv: 3.0.2
       tinyrainbow: 3.2.0
-      vitest: 4.1.11(@types/node@26.6.5)(@vitest/browser-preview@4.1.11)(@voidzero-dev/vite-plus-core@0.3.2(@types/node@26.5.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.13)(typescript@6.0.3))(jsdom@30.0.1(@noble/hashes@2.4.0))
+      vitest: 4.1.11(@types/node@26.5.1)(@vitest/browser-preview@4.1.11)(@voidzero-dev/vite-plus-core@0.3.2(@types/node@26.5.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.13)(typescript@6.0.3))(jsdom@30.0.1(@noble/hashes@2.4.0))
       ws: 8.21.3
     transitivePeerDependencies:
       - bufferutil
@@ -9530,6 +9563,8 @@ snapshots:
   ts-api-utils@2.5.0(typescript@6.0.3):
     dependencies:
       typescript: 6.0.3
+
+  ts-chacha20@1.2.0: {}
 
   ts-morph@26.0.0:
     dependencies:

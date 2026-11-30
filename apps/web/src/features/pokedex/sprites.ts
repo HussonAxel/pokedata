@@ -16,6 +16,9 @@ export function preloadImage(src: string) {
   new Image().src = src;
 }
 
+/** Sprite de dos (96 px), pour le Pokémon du joueur en combat. */
+export const backSpriteUrl = (pokemonId: number) => `${SPRITES_URL}/back/${pokemonId}.png`;
+
 /** Sprite chromatique (96 px). */
 export const shinySpriteUrl = (pokemonId: number) => `${SPRITES_URL}/shiny/${pokemonId}.png`;
 

@@ -8,6 +8,7 @@ import {
   newMon,
   register,
   type Ball,
+  type BattleSide,
   type GameState,
   type NodeKind,
   type Run,
@@ -141,6 +142,7 @@ export function startRun(state: GameState, region: number, teamUids: number[]): 
     captured: [],
     status: "active",
     pending: null,
+    encounter: null,
     log: [],
   };
   return { ok: true, state: next };
@@ -148,7 +150,7 @@ export function startRun(state: GameState, region: number, teamUids: number[]): 
 
 /** Salles où l'équipe peut entrer maintenant. */
 export function reachableNodes(run: Run): RunNode[] {
-  if (run.status !== "active" || run.pending) return [];
+  if (run.status !== "active" || run.pending || run.encounter) return [];
   if (run.position === null) return run.nodes.filter((node) => node.layer === 0);
   const current = run.nodes.find((node) => node.id === run.position);
   return run.nodes.filter((node) => current?.next.includes(node.id));
@@ -185,12 +187,26 @@ function chooseEnemy(state: GameState, dex: Dex, run: Run, kind: NodeKind): Spec
   return weightedPick(state, candidates, weights);
 }
 
+/** L'expérience revient aux participants d'un combat gagné, partagée à parts égales. */
+function awardXp(state: GameState, participants: number[], enemy: Fighter, event: RunEvent) {
+  const share = Math.floor(xpReward(enemy) / Math.max(1, participants.length));
+  event.levelUps = event.levelUps ?? [];
+  for (const uid of participants) {
+    const mon = state.mons.find((candidate) => candidate.uid === uid);
+    if (!mon) continue;
+    const before = mon.level;
+    mon.xp += share;
+    mon.level = levelForXp(mon.xp);
+    if (mon.level > before) event.levelUps.push({ uid, level: mon.level });
+  }
+  event.details.push(`+${share} XP par participant.`);
+}
+
 /**
- * Fait combattre l'équipe contre un adversaire : PV, journal des duels, et expérience
- * partagée entre les participants en cas de victoire. Renvoie la victoire.
+ * Fait combattre l'équipe contre un adversaire (résolution automatique) : PV, journal
+ * des duels, et expérience en cas de victoire. Renvoie la victoire.
  */
 function fightEnemy(state: GameState, dex: Dex, run: Run, enemy: Fighter, event: RunEvent) {
-  const species = enemy.species;
   const fighters = run.team
     .filter((member) => member.hp > 0)
     .map((member) => {
@@ -206,84 +222,217 @@ function fightEnemy(state: GameState, dex: Dex, run: Run, enemy: Fighter, event:
   for (const member of run.team) {
     if (result.hp.has(member.uid)) member.hp = result.hp.get(member.uid)!;
   }
-
   if (!result.won) {
-    event.details.push(`${species.name} a mis l'équipe en déroute.`);
+    event.details.push(`${enemy.species.name} a mis l'équipe en déroute.`);
     return false;
   }
-
-  // L'expérience revient aux Pokémon qui ont combattu, partagée à parts égales.
-  const participants = [...new Set(result.duels.map((entry) => entry.uid))];
-  const share = Math.floor(xpReward(enemy) / Math.max(1, participants.length));
-  event.levelUps = [];
-  for (const uid of participants) {
-    const mon = state.mons.find((candidate) => candidate.uid === uid)!;
-    const before = mon.level;
-    mon.xp += share;
-    mon.level = levelForXp(mon.xp);
-    if (mon.level > before) event.levelUps.push({ uid, level: mon.level });
-  }
-  event.details.push(`+${share} XP par participant.`);
-
+  awardXp(state, [...new Set(result.duels.map((entry) => entry.uid))], enemy, event);
   return true;
 }
 
-function resolveCombat(state: GameState, dex: Dex, run: Run, node: RunNode, event: RunEvent) {
+const ballName = (ball: Ball) => (ball === "superball" ? "Super Ball" : "Poké Ball");
+
+function addCapture(
+  state: GameState,
+  run: Run,
+  species: Species,
+  level: number,
+  event: RunEvent,
+  ball: Ball,
+) {
+  const isNew = !state.caught.includes(species.id);
+  state.mons.push(newMon(state.nextUid, species.id, level));
+  run.captured.push(state.nextUid);
+  state.nextUid += 1;
+  register(state, species.id, true);
+  event.captured = true;
+  event.details.push(
+    `${species.name} est capturé avec une ${ballName(ball)}${isNew ? " : nouveau dans le Pokédex !" : "."}`,
+  );
+}
+
+/** Une salle de combat présente son adversaire ; le joueur choisit comment l'affronter. */
+function startEncounter(state: GameState, dex: Dex, run: Run, node: RunNode, event: RunEvent) {
   const species = chooseEnemy(state, dex, run, node.kind);
   if (!species) {
     event.details.push("La salle est vide.");
     return;
   }
   const level = enemyLevel(run.region, node.layer, node.kind);
-  const enemy: Fighter = { species, level, hp: 1 };
   event.enemy = { speciesId: species.id, level };
   event.title = `${NODE_LABELS[node.kind]} : ${species.name} niv. ${level}`;
   register(state, species.id, false);
+  run.encounter = { nodeId: node.id, speciesId: species.id, level, battle: null };
+}
 
-  if (!fightEnemy(state, dex, run, enemy, event)) return;
-
-  // Un adversaire vaincu est affaibli : on tente de le capturer avec la meilleure ball.
-  const ball: Ball | null =
-    node.kind !== "wild" && state.resources.superball >= 1
-      ? "superball"
-      : state.resources.pokeball >= 1
-        ? "pokeball"
-        : state.resources.superball >= 1
-          ? "superball"
-          : null;
-  if (ball) {
-    state.resources[ball] -= 1;
-    const chance = captureChance(species, ball) * (node.kind === "boss" ? 0.5 : 1);
-    event.captured = nextRandom(state) < chance;
-    const ballName = ball === "superball" ? "Super Ball" : "Poké Ball";
-    if (event.captured) {
-      const isNew = !state.caught.includes(species.id);
-      state.mons.push(newMon(state.nextUid, species.id, level));
-      run.captured.push(state.nextUid);
-      state.nextUid += 1;
-      register(state, species.id, true);
-      event.details.push(
-        `${species.name} est capturé avec une ${ballName}${isNew ? " : nouveau dans le Pokédex !" : "."}`,
-      );
-    } else {
-      event.details.push(
-        `${species.name} s'échappe de la ${ballName} (${Math.round(chance * 100)} %).`,
-      );
+/** Fin d'un combat : butin des élites et du gardien, puis état de la run. */
+function closeEncounter(state: GameState, run: Run, event: RunEvent, won: boolean) {
+  const node = run.nodes.find((candidate) => candidate.id === run.encounter?.nodeId);
+  run.encounter = null;
+  event.won = won;
+  if (won && node) {
+    const reward: Cost =
+      node.kind === "boss"
+        ? { candy: 2, knowledge: 20 + run.region * 5, energy: 10 }
+        : node.kind === "elite"
+          ? { candy: 1, ingots: 2 + run.region }
+          : {};
+    if (Object.keys(reward).length > 0) {
+      addLoot(run, reward);
+      event.details.push(`Butin : ${describe(reward)}.`);
     }
-  } else {
-    event.details.push("Plus de ball pour tenter une capture.");
   }
+  if (run.team.every((member) => member.hp <= 0)) run.status = "lost";
+  else if (won && node?.kind === "boss") {
+    run.status = "won";
+    state.clears[run.region] = (state.clears[run.region] ?? 0) + 1;
+  }
+}
 
-  const reward: Cost =
-    node.kind === "boss"
-      ? { candy: 2, knowledge: 20 + run.region * 5, energy: 10 }
-      : node.kind === "elite"
-        ? { candy: 1, ingots: 2 + run.region }
-        : {};
-  if (Object.keys(reward).length > 0) {
-    addLoot(run, reward);
-    event.details.push(`Butin : ${describe(reward)}.`);
+function encounterContext(state: GameState, dex: Dex) {
+  const run = state.run!;
+  const encounter = run.encounter!;
+  const node = run.nodes.find((candidate) => candidate.id === encounter.nodeId)!;
+  const event = run.log.find((entry) => entry.nodeId === encounter.nodeId)!;
+  const species = dex.get(encounter.speciesId)!;
+  return { run, encounter, node, event, species };
+}
+
+/** Résolution automatique (V1) : duels calculés, puis capture avec la meilleure ball. */
+export function autoResolveEncounter(state: GameState, dex: Dex): ActionResult {
+  if (!state.run?.encounter) return fail("Aucun adversaire n'attend.");
+  if (state.run.encounter.battle) return fail("Un combat au tour par tour est déjà engagé.");
+  const next = structuredClone(state);
+  const { run, encounter, node, event, species } = encounterContext(next, dex);
+  const enemy: Fighter = { species, level: encounter.level, hp: 1 };
+  const won = fightEnemy(next, dex, run, enemy, event);
+  if (won) {
+    const ball: Ball | null =
+      node.kind !== "wild" && next.resources.superball >= 1
+        ? "superball"
+        : next.resources.pokeball >= 1
+          ? "pokeball"
+          : next.resources.superball >= 1
+            ? "superball"
+            : null;
+    if (ball) {
+      next.resources[ball] -= 1;
+      const chance = captureChance(species, ball) * (node.kind === "boss" ? 0.5 : 1);
+      if (nextRandom(next) < chance) addCapture(next, run, species, encounter.level, event, ball);
+      else {
+        event.captured = false;
+        event.details.push(
+          `${species.name} s'échappe de la ${ballName(ball)} (${Math.round(chance * 100)} %).`,
+        );
+      }
+    } else {
+      event.details.push("Plus de ball pour tenter une capture.");
+    }
   }
+  closeEncounter(next, run, event, won);
+  return { ok: true, state: next };
+}
+
+/**
+ * Chance de capture en combat : plus l'adversaire est affaibli, plus elle monte.
+ * Un gardien se laisse deux fois moins facilement attraper.
+ */
+export function battleCaptureChance(
+  species: Species,
+  ball: Ball,
+  enemyHp: number,
+  boss: boolean,
+): number {
+  const base = 0.15 + (species.captureRate / 255) * 0.8 * (ball === "superball" ? 2 : 1);
+  return Math.min(0.95, base * (1.5 - Math.max(0, Math.min(1, enemyHp)))) * (boss ? 0.5 : 1);
+}
+
+/** Engage le combat au tour par tour : on tire la graine du simulateur. */
+export function beginBattle(state: GameState): ActionResult {
+  if (!state.run?.encounter) return fail("Aucun adversaire n'attend.");
+  if (state.run.encounter.battle) return { ok: true, state };
+  const next = structuredClone(state);
+  const seed: [number, number, number, number] = [0, 0, 0, 0].map(() =>
+    Math.floor(nextRandom(next) * 0x10000),
+  ) as [number, number, number, number];
+  next.run!.encounter!.battle = { seed, choices: [] };
+  return { ok: true, state: next };
+}
+
+/** Ajoute les choix joués pendant un tour ; le combat se rejoue à partir d'eux. */
+export function recordBattleChoices(
+  state: GameState,
+  choices: [BattleSide, string][],
+): ActionResult {
+  if (!state.run?.encounter?.battle) return fail("Aucun combat en cours.");
+  const next = structuredClone(state);
+  next.run!.encounter!.battle!.choices.push(...choices);
+  return { ok: true, state: next };
+}
+
+/** Lance une ball pendant le combat. Ratée, elle est perdue mais le combat continue. */
+export function throwBall(
+  state: GameState,
+  dex: Dex,
+  ball: Ball,
+  enemyHp: number,
+): ActionResult<{ caught: boolean; chance: number }> {
+  if (!state.run?.encounter?.battle) return fail("Aucun combat en cours.");
+  if (state.resources[ball] < 1) return fail(`Plus de ${ballName(ball)}.`);
+  const next = structuredClone(state);
+  const { node, event, species } = encounterContext(next, dex);
+  next.resources[ball] -= 1;
+  const chance = battleCaptureChance(species, ball, enemyHp, node.kind === "boss");
+  const caught = nextRandom(next) < chance;
+  if (!caught) {
+    event.details.push(
+      `${species.name} s'échappe de la ${ballName(ball)} (${Math.round(chance * 100)} %).`,
+    );
+  }
+  return { ok: true, state: next, caught, chance };
+}
+
+export interface BattleOutcome {
+  result: "won" | "lost" | "fled" | "captured";
+  /** PV restants de chaque membre de l'équipe, en fraction. */
+  hp: Record<number, number>;
+  /** Membres qui sont entrés sur le terrain. */
+  participants: number[];
+  turns: number;
+  ball?: Ball;
+}
+
+/** Applique l'issue d'un combat au tour par tour. */
+export function settleBattle(state: GameState, dex: Dex, outcome: BattleOutcome): ActionResult {
+  if (!state.run?.encounter?.battle) return fail("Aucun combat en cours.");
+  const next = structuredClone(state);
+  const { run, encounter, node, event, species } = encounterContext(next, dex);
+  if (outcome.result === "fled" && node.kind === "boss") return fail("On ne fuit pas un gardien.");
+  for (const member of run.team) {
+    const hp = outcome.hp[member.uid];
+    if (hp !== undefined) member.hp = Math.max(0, Math.min(1, hp));
+  }
+  const enemy: Fighter = { species, level: encounter.level, hp: 1 };
+  const turns = `${outcome.turns} tour${outcome.turns > 1 ? "s" : ""}`;
+  switch (outcome.result) {
+    case "won":
+      event.details.push(`Combat au tour par tour : ${species.name} est K.O. en ${turns}.`);
+      awardXp(next, outcome.participants, enemy, event);
+      break;
+    case "captured":
+      event.details.push(`Combat au tour par tour : capture en ${turns}.`);
+      awardXp(next, outcome.participants, enemy, event);
+      addCapture(next, run, species, encounter.level, event, outcome.ball ?? "pokeball");
+      break;
+    case "lost":
+      event.details.push(`${species.name} a mis l'équipe en déroute.`);
+      break;
+    case "fled":
+      event.details.push("L'équipe prend la fuite.");
+      break;
+  }
+  closeEncounter(next, run, event, outcome.result === "won" || outcome.result === "captured");
+  return { ok: true, state: next };
 }
 
 export interface RunEventOption {
@@ -498,7 +647,7 @@ export function enterNode(state: GameState, dex: Dex, nodeId: number): ActionRes
     case "wild":
     case "elite":
     case "boss":
-      resolveCombat(next, dex, run, node, event);
+      startEncounter(next, dex, run, node, event);
       break;
     case "gather": {
       const first = weightedPick(next, HARVEST, [1, 1, 1, 1]);
@@ -543,10 +692,6 @@ export function enterNode(state: GameState, dex: Dex, nodeId: number): ActionRes
 
   run.log.unshift(event);
   if (run.team.every((member) => member.hp <= 0)) run.status = "lost";
-  else if (node.kind === "boss" && event.won) {
-    run.status = "won";
-    next.clears[run.region] = (next.clears[run.region] ?? 0) + 1;
-  }
   return { ok: true, state: next };
 }
 
