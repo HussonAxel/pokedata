@@ -75,7 +75,7 @@ PokéAPI (voir `docs/ingestion.md`). Depuis le dépôt, sur le serveur :
 ```bash
 pnpm install
 DATABASE_URL=postgresql://postgres:<mot-de-passe>@localhost:5433/pokedata \
-  pnpm ingest:fetch && pnpm ingest:stage && pnpm ingest:transform
+  pnpm ingest:fetch && pnpm ingest:stage && pnpm ingest:transform && pnpm ingest:strategy
 ```
 
 La base de production n'expose pas de port sur l'hôte. Deux options : publier
@@ -84,7 +84,7 @@ rattaché au réseau Docker. La seconde évite d'exposer la base :
 
 ```bash
 docker compose -f docker-compose.prod.yml run --rm --workdir /app web \
-  sh -c 'pnpm ingest:fetch && pnpm ingest:stage && pnpm ingest:transform'
+  sh -c 'pnpm ingest:fetch && pnpm ingest:stage && pnpm ingest:transform && pnpm ingest:strategy'
 ```
 
 À rejouer quand les données PokéAPI évoluent. Une tâche `cron` mensuelle suffit.

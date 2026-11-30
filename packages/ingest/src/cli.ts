@@ -1,11 +1,13 @@
 import { runFetch } from "./fetch.ts";
 import { runStage } from "./stage.ts";
+import { runStrategy } from "./strategy.ts";
 import { runTransform } from "./transform.ts";
 
 const commands = {
   fetch: runFetch,
   stage: runStage,
   transform: runTransform,
+  strategy: runStrategy,
 };
 
 type CommandName = keyof typeof commands;

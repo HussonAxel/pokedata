@@ -39,7 +39,15 @@ déjà locales : aucun retéléchargement, aucun code d'ingestion à retoucher.
 pnpm ingest:fetch       # télécharge les CSV dans packages/ingest/.cache/csv
 pnpm ingest:stage       # charge les CSV dans le schéma staging
 pnpm ingest:transform   # staging -> modèle métier (schéma public)
+pnpm ingest:strategy    # statistiques Smogon -> competitive_format, format_pokemon
 ```
+
+`ingest:strategy` se lance après `ingest:transform` (il associe les noms Showdown
+aux variétés du catalogue) et se rejoue chaque mois, quand Smogon publie ses
+statistiques. Sources : usages de [data.pkmn.cc](https://data.pkmn.cc/stats/) et
+sets d'analyse de [pkmn.github.io/smogon](https://pkmn.github.io/smogon/data/sets/).
+Les formats sans statistiques publiées (régulations VGC de génération 9, ZU
+anciens) sont ignorés.
 
 `ingest:fetch` résout la référence Git en SHA de commit et l'enregistre dans
 `.cache/source.json`. Pour rejouer un import à l'identique :

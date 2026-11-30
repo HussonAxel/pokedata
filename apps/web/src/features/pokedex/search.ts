@@ -36,6 +36,7 @@ export const POKEMON_TABS = [
   ["apercu", "Aperçu"],
   ["famille", "Famille"],
   ["attaques", "Attaques"],
+  ["strategie", "Stratégie"],
   ["rencontres", "Rencontres"],
   ["medias", "Médias"],
 ] as const;

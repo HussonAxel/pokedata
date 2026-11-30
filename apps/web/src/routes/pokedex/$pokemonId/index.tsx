@@ -18,6 +18,7 @@ import {
   StatsSection,
   TypeRelationsSection,
 } from "@/features/pokedex/detail/overview";
+import { StrategyTab } from "@/features/pokedex/detail/strategy";
 import { PokemonHero } from "@/features/pokedex/detail/pokemon-hero";
 import {
   pokedexDetailOptions,
@@ -107,6 +108,9 @@ function Page() {
           </TabsContent>
           <TabsContent value="attaques" lazy className="flex flex-col gap-6">
             <MovesSection />
+          </TabsContent>
+          <TabsContent value="strategie" lazy className="flex flex-col gap-6">
+            <StrategyTab />
           </TabsContent>
           <TabsContent value="rencontres" lazy className="flex flex-col gap-6">
             <EncountersSection />
