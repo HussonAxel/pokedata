@@ -4,7 +4,6 @@ import { Fact, FactList } from "@/components/fact-list";
 import {
   Section,
   SectionContent,
-  SectionDescription,
   SectionEmpty,
   SectionHeader,
   SectionTitle,
@@ -20,9 +19,6 @@ export function TrainingSection() {
     <Section id="entrainement">
       <SectionHeader>
         <SectionTitle>Capture et entraînement</SectionTitle>
-        <SectionDescription>
-          Valeurs de référence du catalogue ; elles peuvent varier selon les jeux.
-        </SectionDescription>
       </SectionHeader>
       <SectionContent>
         <div className="flex flex-col gap-5">
@@ -43,10 +39,6 @@ export function TrainingSection() {
                   : "Aucun"}
             </Fact>
           </FactList>
-          <p className="text-muted-foreground">
-            Le taux de capture est un coefficient, pas un pourcentage de réussite. L’expérience
-            reçue dépend du jeu et du combat.
-          </p>
         </div>
       </SectionContent>
     </Section>
@@ -60,10 +52,6 @@ export function ReproductionSection() {
     <Section id="reproduction">
       <SectionHeader>
         <SectionTitle>Sexe et reproduction</SectionTitle>
-        <SectionDescription>
-          Caractéristiques de l’espèce. Les cycles d’éclosion sont indiqués sans conversion en pas,
-          qui dépend du jeu.
-        </SectionDescription>
       </SectionHeader>
       <SectionContent>
         {gen === 1 ? (
@@ -94,9 +82,6 @@ export function EggGroupsSection() {
     <Section id="reproduction-groupes">
       <SectionHeader>
         <SectionTitle>Groupes d’œufs</SectionTitle>
-        <SectionDescription>
-          Groupes utilisés pour déterminer la compatibilité à la pension.
-        </SectionDescription>
       </SectionHeader>
       <SectionContent>
         {pokemon.eggGroups.length ? (

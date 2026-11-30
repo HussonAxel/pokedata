@@ -80,17 +80,9 @@ function Page() {
       <Section id="relations">
         <SectionHeader>
           <SectionTitle>Relations de types</SectionTitle>
-          <SectionDescription>
-            Génération {gen} · Multiplicateurs d’efficacité du type {data.name}, seul.
-          </SectionDescription>
         </SectionHeader>
         <SectionContent>
-          <TypeRelations
-            types={[{ name: data.name }]}
-            defense={data.defense}
-            offense={data.offense}
-            gen={gen}
-          />
+          <TypeRelations defense={data.defense} offense={data.offense} gen={gen} />
         </SectionContent>
       </Section>
 

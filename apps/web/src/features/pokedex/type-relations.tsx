@@ -11,19 +11,11 @@ type Relation = { multiplier: number; symbol: string; label: string };
 
 /**
  * Une ligne par multiplicateur possible, vide ou non : d'une fiche à l'autre,
- * la même grille se compare d'un coup d'œil.
+ * la même grille se compare d'un coup d'œil. Mêmes libellés dans les deux sens
+ * (l'efficacité de l'attaque) : rien ne bouge en changeant d'onglet.
+ * En attaque, ×4 et ×¼ restent vides contre une cible de type unique.
  */
-const DEFENSE: Relation[] = [
-  { multiplier: 4, symbol: "×4", label: "Faiblesse" },
-  { multiplier: 2, symbol: "×2", label: "Faiblesse" },
-  { multiplier: 1, symbol: "×1", label: "Neutre" },
-  { multiplier: 0.5, symbol: "×½", label: "Résistance" },
-  { multiplier: 0.25, symbol: "×¼", label: "Résistance" },
-  { multiplier: 0, symbol: "×0", label: "Immunité" },
-];
-
-/** Même grille en attaque ; ×4 et ×¼ restent vides contre une cible de type unique. */
-const OFFENSE: Relation[] = [
+const RELATIONS: Relation[] = [
   { multiplier: 4, symbol: "×4", label: "Très efficace" },
   { multiplier: 2, symbol: "×2", label: "Très efficace" },
   { multiplier: 1, symbol: "×1", label: "Neutre" },
@@ -31,8 +23,6 @@ const OFFENSE: Relation[] = [
   { multiplier: 0.25, symbol: "×¼", label: "Peu efficace" },
   { multiplier: 0, symbol: "×0", label: "Sans effet" },
 ];
-
-const typeList = new Intl.ListFormat("fr", { type: "disjunction" });
 
 function TypeList({ entries }: { entries: Matchup[] }) {
   return (
@@ -46,18 +36,16 @@ function TypeList({ entries }: { entries: Matchup[] }) {
   );
 }
 
-function RelationList({ relations, matchups }: { relations: Relation[]; matchups: Matchup[] }) {
+function RelationList({ matchups }: { matchups: Matchup[] }) {
   return (
     <dl className="row-span-6 grid grid-cols-[9rem_minmax(0,1fr)] grid-rows-subgrid gap-x-4">
-      {relations.map((relation) => {
+      {RELATIONS.map((relation) => {
         const entries = matchups.filter((entry) => entry.multiplier === relation.multiplier);
         return (
           <div
             key={relation.multiplier}
             className="col-span-full grid grid-cols-subgrid items-start border-b py-2 last:border-b-0"
           >
-            {/* Largeur du plus long libellé (« Très efficace ») : les types ne
-                sautent pas d'une colonne à l'autre en changeant d'onglet. */}
             <dt className="flex items-baseline gap-2">
               <span
                 className={`inline-grid h-6 min-w-8 place-items-center px-1 font-mono text-xs font-semibold ${MULTIPLIER_CLASSES[relation.multiplier]}`}
@@ -91,12 +79,10 @@ function RelationList({ relations, matchups }: { relations: Relation[]; matchups
 }
 
 export function TypeRelations({
-  types,
   defense,
   offense,
   gen,
 }: {
-  types: { name: string }[];
   defense: Matchup[];
   offense: Matchup[];
   gen: number;
@@ -115,29 +101,22 @@ export function TypeRelations({
             En attaque
           </TabsTrigger>
         </TabsList>
-        {/* Les panneaux partagent leurs lignes : textes et badges gardent leur
+        {/* Les panneaux partagent leurs lignes : les badges gardent leur
             place, même si une liste se replie sur plusieurs lignes sur mobile. */}
-        <div className="mt-4 grid grid-rows-[repeat(7,auto)]">
+        <div className="mt-4 grid grid-rows-[repeat(6,auto)]">
           <TabsContent
             value="defense"
             preserveLayout
-            className="col-start-1 row-span-7 row-start-1 grid grid-rows-subgrid"
+            className="col-start-1 row-span-6 row-start-1 grid grid-rows-subgrid"
           >
-            <p className="text-muted-foreground">
-              Dégâts reçus selon le type de l’attaque adverse.
-            </p>
-            <RelationList relations={DEFENSE} matchups={defense} />
+            <RelationList matchups={defense} />
           </TabsContent>
           <TabsContent
             value="offense"
             preserveLayout
-            className="col-start-1 row-span-7 row-start-1 grid grid-rows-subgrid"
+            className="col-start-1 row-span-6 row-start-1 grid grid-rows-subgrid"
           >
-            <p className="text-muted-foreground">
-              {types.length > 1 ? "Meilleur multiplicateur" : "Multiplicateur"} des attaques{" "}
-              {typeList.format(types.map((entry) => entry.name))}, contre une cible d’un seul type.
-            </p>
-            <RelationList relations={OFFENSE} matchups={offense} />
+            <RelationList matchups={offense} />
           </TabsContent>
         </div>
       </Tabs>

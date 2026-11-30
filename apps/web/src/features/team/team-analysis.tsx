@@ -12,7 +12,6 @@ import { cn } from "@pokedata/ui/lib/utils";
 import {
   Section,
   SectionContent,
-  SectionDescription,
   SectionEmpty,
   SectionHeader,
   SectionTitle,
@@ -36,10 +35,6 @@ export function TeamAnalysis({
     <Section id="analyse">
       <SectionHeader>
         <SectionTitle>Couverture défensive</SectionTitle>
-        <SectionDescription>
-          Multiplicateur subi par chaque membre selon le type de l’attaque adverse, hors talents et
-          objets.
-        </SectionDescription>
       </SectionHeader>
       <SectionContent>
         {members.length ? (
