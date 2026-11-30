@@ -1,0 +1,332 @@
+import { describe, expect, it } from "vite-plus/test";
+
+import { assign, autoAssign, craft, evolve, unlockRegion, upgrade } from "./actions";
+import { damage, duel, fight } from "./combat";
+import { BUILDINGS, OFFLINE_CAP_SECONDS, upgradeCost } from "./data";
+import { bestBuilding, efficiency, typeAffinity } from "./efficiency";
+import { evolutionCost, evolutionsOf, stage } from "./evolution";
+import { advanceInPlace, catchUp, netRates, productionRate } from "./simulation";
+import { levelFactor, levelForXp, statAtLevel } from "./levels";
+import {
+  RUN_LAYERS,
+  captureChance,
+  enterNode,
+  finishRun,
+  generateMap,
+  reachableNodes,
+  startRun,
+} from "./run";
+import { migrateSave, newGame, newMon, type GameState } from "./state";
+import { bestEffectiveness, effectiveness } from "./type-chart";
+import { createDex, type PokemonType, type Species } from "./types";
+
+const sp = (
+  id: number,
+  name: string,
+  types: PokemonType[],
+  [hp, attack, defense, spAttack, spDefense, speed]: number[],
+  evolvesFrom: number | null,
+  generation: number,
+  captureRate: number,
+  legendary: boolean,
+): Species => ({
+  id,
+  name,
+  types,
+  stats: {
+    hp: hp!,
+    attack: attack!,
+    defense: defense!,
+    spAttack: spAttack!,
+    spDefense: spDefense!,
+    speed: speed!,
+  },
+  evolvesFrom,
+  generation,
+  captureRate,
+  legendary,
+});
+
+// Stats réelles, extraites du catalogue.
+const dex = createDex([
+  sp(1, "Bulbizarre", ["grass", "poison"], [45, 49, 49, 65, 65, 45], null, 1, 45, false),
+  sp(2, "Herbizarre", ["grass", "poison"], [60, 62, 63, 80, 80, 60], 1, 1, 45, false),
+  sp(3, "Florizarre", ["grass", "poison"], [80, 82, 83, 100, 100, 80], 2, 1, 45, false),
+  sp(4, "Salamèche", ["fire"], [39, 52, 43, 60, 50, 65], null, 1, 45, false),
+  sp(7, "Carapuce", ["water"], [44, 48, 65, 50, 64, 43], null, 1, 45, false),
+  sp(16, "Roucool", ["normal", "flying"], [40, 45, 40, 35, 35, 56], null, 1, 255, false),
+  sp(25, "Pikachu", ["electric"], [35, 55, 40, 50, 50, 90], 172, 1, 190, false),
+  sp(43, "Mystherbe", ["grass", "poison"], [45, 50, 55, 75, 65, 30], null, 1, 255, false),
+  sp(63, "Abra", ["psychic"], [25, 20, 15, 105, 55, 90], null, 1, 200, false),
+  sp(69, "Chétiflor", ["grass", "poison"], [50, 75, 35, 70, 30, 40], null, 1, 255, false),
+  sp(70, "Boustiflor", ["grass", "poison"], [65, 90, 50, 85, 45, 55], 69, 1, 120, false),
+  sp(71, "Empiflor", ["grass", "poison"], [80, 105, 65, 100, 70, 70], 70, 1, 45, false),
+  sp(74, "Racaillou", ["rock", "ground"], [40, 80, 100, 30, 30, 20], null, 1, 255, false),
+  sp(129, "Magicarpe", ["water"], [20, 10, 55, 15, 20, 80], null, 1, 255, false),
+  sp(133, "Évoli", ["normal"], [55, 55, 50, 45, 65, 55], null, 1, 45, false),
+  sp(134, "Aquali", ["water"], [130, 65, 60, 110, 95, 65], 133, 1, 45, false),
+  sp(135, "Voltali", ["electric"], [65, 65, 60, 110, 95, 130], 133, 1, 45, false),
+  sp(136, "Pyroli", ["fire"], [65, 130, 60, 95, 110, 65], 133, 1, 45, false),
+  sp(144, "Artikodin", ["ice", "flying"], [90, 85, 100, 95, 125, 85], null, 1, 3, true),
+]);
+const species = (id: number) => dex.get(id)!;
+const NOW = 1_800_000_000_000;
+
+function ok<T extends { ok: boolean }>(result: T) {
+  if (!result.ok) throw new Error(`Action refusée : ${(result as { error?: string }).error}`);
+  return result as Extract<T, { ok: true }>;
+}
+
+describe("efficacité", () => {
+  it("suit la lignée au verger : Chétiflor, Boustiflor, Empiflor", () => {
+    const orchard = BUILDINGS.orchard;
+    expect(efficiency(species(69), orchard)).toBeCloseTo(1.033, 3);
+    expect(efficiency(species(70), orchard)).toBeCloseTo(1.283, 3);
+    expect(efficiency(species(71), orchard)).toBeCloseTo(1.533, 3);
+    expect(efficiency(species(3), orchard)).toBeCloseTo(1.533, 3);
+  });
+
+  it("applique l'affinité du type principal, du secondaire, puis hors type", () => {
+    expect(typeAffinity(species(74), BUILDINGS.quarry)).toBe(1);
+    expect(typeAffinity(species(16), BUILDINGS.spinnery)).toBe(1);
+    expect(typeAffinity(species(144), BUILDINGS.spinnery)).toBe(0.8);
+    expect(typeAffinity(species(129), BUILDINGS.forge)).toBe(0.3);
+  });
+
+  it("trouve le meilleur poste", () => {
+    expect(bestBuilding(species(74)).building.id).toBe("quarry");
+    expect(bestBuilding(species(63)).building.id).toBe("lab");
+  });
+});
+
+describe("simulation", () => {
+  it("produit 6 baies par minute par point d'efficacité", () => {
+    const state = newGame(NOW, 1);
+    state.mons = [{ ...newMon(1, 69), job: "orchard" }];
+    const rate = productionRate(state, dex, "orchard");
+    expect(rate * 60).toBeCloseTo(1.0333 * 6, 3);
+  });
+
+  it("bride la forge au minerai disponible", () => {
+    const state = newGame(NOW, 1);
+    state.mons = [{ ...newMon(1, 136), job: "forge" }];
+    state.resources.ore = 4;
+    state.resources.ingots = 0;
+    advanceInPlace(state, dex, 3600);
+    expect(state.resources.ingots).toBeCloseTo(2, 6);
+    expect(state.resources.ore).toBeCloseTo(0, 6);
+  });
+
+  it("compte la consommation de la forge dans le bilan net", () => {
+    const state = newGame(NOW, 1);
+    state.mons = [{ ...newMon(1, 136), job: "forge" }];
+    const rates = netRates(state, dex);
+    expect(rates.ore).toBeCloseTo(-2 * productionRate(state, dex, "forge"), 9);
+  });
+
+  it("rattrape le temps hors ligne sans dépasser le plafond", () => {
+    const state = newGame(NOW, 1);
+    const later = NOW + 24 * 3600 * 1000;
+    const result = catchUp(state, dex, later);
+    expect(result.seconds).toBe(OFFLINE_CAP_SECONDS);
+    expect(result.state.lastTick).toBe(later);
+    expect(result.state.resources.berries).toBeGreaterThan(state.resources.berries);
+    expect(state.lastTick).toBe(NOW);
+  });
+});
+
+describe("actions", () => {
+  it("refuse d'affecter à un bâtiment complet", () => {
+    const state = newGame(NOW, 1);
+    const result = assign(state, 9, "orchard");
+    expect(result.ok).toBe(false);
+  });
+
+  it("agrandit un bâtiment contre ses ressources", () => {
+    const state = newGame(NOW, 1);
+    Object.assign(state.resources, { ore: 100, fibers: 100 });
+    const next = ok(upgrade(state, "orchard")).state;
+    expect(next.buildings.orchard).toBe(2);
+    expect(next.resources.ore).toBe(100 - (upgradeCost(1).ore ?? 0));
+    expect(ok(assign(next, 9, "orchard")).state.mons.find((m) => m.uid === 9)?.job).toBe("orchard");
+  });
+
+  it("répartit chaque Pokémon à son meilleur poste libre", () => {
+    const state = newGame(NOW, 1);
+    const next = ok(autoAssign(state, dex)).state;
+    expect(next.mons.find((m) => m.speciesId === 74)?.job).toBe("quarry");
+    expect(next.mons.filter((m) => m.job === "orchard")).toHaveLength(2);
+  });
+
+  it("fabrique par lots", () => {
+    const state = newGame(NOW, 1);
+    Object.assign(state.resources, { berries: 50, ore: 30, fibers: 10, pokeball: 0 });
+    const next = ok(craft(state, "pokeball", 5)).state;
+    expect(next.resources.pokeball).toBe(5);
+    expect(next.resources.berries).toBe(25);
+    expect(craft(next, "pokeball", 100).ok).toBe(false);
+  });
+
+  it("fait évoluer contre des bonbons selon le stade", () => {
+    expect(stage(dex, 71)).toBe(2);
+    expect(evolutionCost(dex, 70)).toBe(1);
+    expect(evolutionCost(dex, 71)).toBe(2);
+    expect(evolutionsOf(dex, 133).map((s) => s.id)).toEqual([134, 135, 136]);
+
+    const state = newGame(NOW, 1);
+    state.resources.candy = 3;
+    let next = ok(evolve(state, dex, 1, 70)).state;
+    next = ok(evolve(next, dex, 1, 71)).state;
+    expect(next.mons.find((m) => m.uid === 1)?.speciesId).toBe(71);
+    expect(next.caught).toEqual(expect.arrayContaining([70, 71]));
+    expect(next.resources.candy).toBe(0);
+    expect(evolve(next, dex, 2, 3).ok).toBe(false);
+  });
+
+  it("ouvre une région contre du savoir et de l'énergie", () => {
+    const state = newGame(NOW, 1);
+    expect(unlockRegion(state, 2).ok).toBe(false);
+    Object.assign(state.resources, { knowledge: 10, energy: 4 });
+    expect(ok(unlockRegion(state, 2)).state.regions).toEqual([1, 2]);
+  });
+});
+
+describe("niveaux et combat", () => {
+  it("applique la formule des stats et la courbe d'expérience", () => {
+    expect(statAtLevel(species(3), "hp", 50)).toBe(147);
+    expect(statAtLevel(species(3), "spAttack", 50)).toBe(112);
+    expect(levelForXp(125)).toBe(5);
+    expect(levelForXp(215)).toBe(5);
+    expect(levelForXp(216)).toBe(6);
+    expect(levelFactor(5)).toBe(1);
+    expect(efficiency(species(69), BUILDINGS.orchard, 50)).toBeCloseTo((62 / 60) * 1.9, 6);
+  });
+
+  it("lit la table des types", () => {
+    expect(effectiveness("water", ["fire"])).toBe(2);
+    expect(effectiveness("ground", ["flying"])).toBe(0);
+    expect(effectiveness("fire", ["grass", "bug"])).toBe(4);
+    expect(bestEffectiveness(["grass", "poison"], ["water"])).toBe(2);
+  });
+
+  it("donne l'avantage au bon type à niveau égal", () => {
+    const state = newGame(NOW, 3);
+    const water = { species: species(7), level: 10, hp: 1 };
+    const fire = { species: species(4), level: 10, hp: 1 };
+    expect(damage(water, fire)).toBeGreaterThan(damage(fire, water) * 1.5);
+    const result = duel(state, water, fire);
+    expect(result.won).toBe(true);
+    expect(result.enemyHp).toBe(0);
+    expect(result.allyHp).toBeGreaterThan(0);
+  });
+
+  it("envoie le meilleur allié et passe au suivant après un K.O.", () => {
+    const state = newGame(NOW, 3);
+    const enemy = { species: species(136), level: 12, hp: 1 };
+    const result = fight(
+      state,
+      [
+        { uid: 1, fighter: { species: species(69), level: 8, hp: 1 } },
+        { uid: 2, fighter: { species: species(134), level: 12, hp: 1 } },
+      ],
+      enemy,
+    );
+    expect(result.duels[0]?.uid).toBe(2);
+    expect(result.duels[0]?.multiplier).toBe(2);
+    expect(result.won).toBe(true);
+  });
+});
+
+describe("expéditions", () => {
+  it("génère une carte jouable jusqu'au gardien", () => {
+    const state = newGame(NOW, 11);
+    const nodes = generateMap(state);
+    const layers = new Set(nodes.map((node) => node.layer));
+    expect(layers.size).toBe(RUN_LAYERS);
+    expect(nodes.filter((node) => node.kind === "boss")).toHaveLength(1);
+    expect(nodes.some((node) => node.layer === RUN_LAYERS - 2 && node.kind === "camp")).toBe(true);
+    for (const node of nodes.filter((n) => n.layer < RUN_LAYERS - 1)) {
+      expect(node.next.length).toBeGreaterThan(0);
+    }
+    for (const node of nodes.filter((n) => n.layer > 0)) {
+      expect(nodes.some((previous) => previous.next.includes(node.id))).toBe(true);
+    }
+  });
+
+  it("retire l'équipe de ses postes et consomme les provisions", () => {
+    const state = newGame(NOW, 5);
+    const next = ok(startRun(state, 1, [1, 3])).state;
+    expect(next.run?.team.map((member) => member.uid)).toEqual([1, 3]);
+    expect(next.mons.find((mon) => mon.uid === 1)?.job).toBeNull();
+    expect(next.resources.berries).toBe(10);
+    expect(assign(next, 1, "orchard").ok).toBe(false);
+    expect(startRun(next, 1, [2]).ok).toBe(false);
+    expect(startRun(state, 2, [1]).ok).toBe(false);
+    expect(startRun(state, 1, [1, 2, 3, 4]).ok).toBe(false);
+    const back = ok(finishRun(next)).state;
+    expect(back.mons.find((mon) => mon.uid === 1)?.job).toBe("orchard");
+    expect(back.mons.find((mon) => mon.uid === 3)?.job).toBe("spring");
+  });
+
+  it("va au bout d'une run, et ne garde que la moitié du butin en cas d'échec", () => {
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      let state: GameState = newGame(NOW, seed);
+      state.mons.push({ ...newMon(99, 134, 40) });
+      state = ok(startRun(state, 1, [99])).state;
+      while (state.run?.status === "active") {
+        const [node] = reachableNodes(state.run);
+        if (!node) break;
+        state = ok(enterNode(state, dex, node.id)).state;
+      }
+      const run = state.run!;
+      expect(run.status).toBe("won");
+      expect(state.clears[1]).toBe(1);
+      expect(state.mons.find((mon) => mon.uid === 99)!.level).toBeGreaterThanOrEqual(40);
+      const before = { ...state.resources };
+      const done = ok(finishRun(state));
+      expect(done.state.run).toBeNull();
+      expect(done.summary.fullLoot).toBe(true);
+      expect(done.state.mons.find((mon) => mon.uid === 99)!.job).toBeNull();
+      for (const [id, quantity] of Object.entries(run.loot)) {
+        expect(done.state.resources[id as keyof typeof before]).toBe(
+          before[id as keyof typeof before] + quantity,
+        );
+      }
+    }
+
+    let state: GameState = newGame(NOW, 9);
+    state = ok(startRun(state, 1, [10])).state;
+    state.run!.loot = { berries: 9 };
+    state.run!.status = "lost";
+    const lost = ok(finishRun(state));
+    expect(lost.summary.fullLoot).toBe(false);
+    expect(lost.state.resources.berries).toBe(state.resources.berries + 4);
+  });
+
+  it("rejoue les mêmes salles avec la même graine", () => {
+    const map = () => generateMap(newGame(NOW, 21)).map((node) => `${node.kind}:${node.next}`);
+    expect(map()).toEqual(map());
+  });
+
+  it("borne la chance de capture", () => {
+    expect(captureChance(species(144), "pokeball")).toBeCloseTo(0.258, 3);
+    expect(captureChance(species(16), "superball")).toBe(0.95);
+  });
+});
+
+describe("sauvegarde", () => {
+  it("migre une sauvegarde de la version 1", () => {
+    const old = {
+      version: 1,
+      resources: { pokeball: 2 },
+      mons: [{ uid: 1, speciesId: 69, job: "orchard" }],
+      expedition: { region: 1, ball: "pokeball", startedAt: 0, endsAt: 1 },
+    };
+    const migrated = migrateSave(old) as GameState;
+    expect(migrated.version).toBe(2);
+    expect(migrated.resources.pokeball).toBe(3);
+    expect(migrated.mons[0]).toMatchObject({ level: 5, xp: 125 });
+    expect(migrated.run).toBeNull();
+    expect("expedition" in migrated).toBe(false);
+  });
+});

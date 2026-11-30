@@ -1,0 +1,19 @@
+{
+  "name": "@pokedata/game",
+  "type": "module",
+  "exports": {
+    ".": {
+      "default": "./src/index.ts"
+    },
+    "./*": {
+      "default": "./src/*.ts"
+    }
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@pokedata/config": "workspace:*",
+    "typescript": "catalog:"
+  }
+}

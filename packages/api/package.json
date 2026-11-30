@@ -18,6 +18,7 @@
     "@pokedata/auth": "workspace:*",
     "@pokedata/db": "workspace:*",
     "@pokedata/env": "workspace:*",
+    "@pokedata/game": "workspace:*",
     "dotenv": "catalog:",
     "drizzle-orm": "^0.45.2",
     "zod": "catalog:"

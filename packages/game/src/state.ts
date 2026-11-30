@@ -1,0 +1,185 @@
+import { BUILDING_IDS, RESOURCE_IDS, type BuildingId, type Cost, type ResourceId } from "./data";
+import { BASE_LEVEL, xpForLevel } from "./levels";
+
+export const SAVE_VERSION = 2;
+
+/** Un individu de la boîte. Plusieurs individus peuvent partager une espèce. */
+export interface Mon {
+  uid: number;
+  speciesId: number;
+  job: BuildingId | null;
+  level: number;
+  /** Expérience totale ; le niveau suit la courbe n³. */
+  xp: number;
+}
+
+export type Ball = "pokeball" | "superball";
+
+export type NodeKind = "wild" | "elite" | "gather" | "camp" | "treasure" | "boss";
+
+/** Une salle de la carte d'expédition. */
+export interface RunNode {
+  id: number;
+  layer: number;
+  kind: NodeKind;
+  /** Salles de l'étage suivant accessibles depuis celle-ci. */
+  next: number[];
+}
+
+/** Un duel de la résolution automatique : un allié contre l'adversaire de la salle. */
+export interface DuelLog {
+  uid: number;
+  speciesId: number;
+  won: boolean;
+  /** Multiplicateur de type de l'allié contre l'adversaire, et l'inverse. */
+  multiplier: number;
+  enemyMultiplier: number;
+  /** PV restants en fraction après le duel. */
+  allyHp: number;
+  enemyHp: number;
+}
+
+export interface RunEvent {
+  nodeId: number;
+  kind: NodeKind;
+  title: string;
+  details: string[];
+  enemy?: { speciesId: number; level: number };
+  duels?: DuelLog[];
+  won?: boolean;
+  captured?: boolean;
+  /** Pokémon de l'équipe qui ont gagné un niveau. */
+  levelUps?: { uid: number; level: number }[];
+}
+
+export type RunStatus = "active" | "won" | "lost";
+
+export interface Run {
+  region: number;
+  nodes: RunNode[];
+  /** Salle actuelle ; `null` au départ, avant le premier étage. */
+  position: number | null;
+  visited: number[];
+  /**
+   * Équipe dans l'ordre choisi, avec les PV restants en fraction (0 = K.O.) et le poste
+   * quitté au départ, repris au retour s'il est encore libre.
+   */
+  team: { uid: number; hp: number; job: BuildingId | null }[];
+  /** Ressources gagnées pendant la run, versées au retour. */
+  loot: Cost;
+  /** Pokémon capturés pendant la run ; ils rejoignent la boîte aussitôt. */
+  captured: number[];
+  status: RunStatus;
+  log: RunEvent[];
+}
+
+export interface GameState {
+  version: typeof SAVE_VERSION;
+  resources: Record<ResourceId, number>;
+  mons: Mon[];
+  /** Niveau de chaque bâtiment. */
+  buildings: Record<BuildingId, number>;
+  /** Espèces capturées au moins une fois (Pokédex). */
+  caught: number[];
+  /** Espèces rencontrées, capturées ou non. */
+  seen: number[];
+  /** Régions d'expédition ouvertes, par numéro de génération. */
+  regions: number[];
+  run: Run | null;
+  /** Nombre de boss vaincus par région. */
+  clears: Record<string, number>;
+  nextUid: number;
+  /** Dernier instant simulé, en millisecondes epoch. */
+  lastTick: number;
+  /** État du générateur pseudo-aléatoire : les tirages sont rejouables. */
+  seed: number;
+}
+
+/** L'équipe de départ : de quoi faire tourner chaque bâtiment, plus deux Pokémon libres. */
+export const STARTERS: readonly [number, BuildingId | null][] = [
+  [69, "orchard"], // Chétiflor
+  [1, "orchard"], // Bulbizarre
+  [7, "spring"], // Carapuce
+  [74, "quarry"], // Racaillou
+  [4, "forge"], // Salamèche
+  [25, "generator"], // Pikachu
+  [16, "spinnery"], // Roucool
+  [63, "lab"], // Abra
+  [43, null], // Mystherbe
+  [129, null], // Magicarpe
+];
+
+export const newMon = (uid: number, speciesId: number, level = BASE_LEVEL): Mon => ({
+  uid,
+  speciesId,
+  job: null,
+  level,
+  xp: xpForLevel(level),
+});
+
+export function newGame(now: number, seed: number): GameState {
+  const resources = Object.fromEntries(RESOURCE_IDS.map((id) => [id, 0])) as Record<
+    ResourceId,
+    number
+  >;
+  Object.assign(resources, { berries: 20, water: 10, ore: 12, fibers: 6, pokeball: 3, candy: 1 });
+
+  const mons = STARTERS.map(([speciesId, job], index) => ({
+    ...newMon(index + 1, speciesId),
+    job,
+  }));
+  return {
+    version: SAVE_VERSION,
+    resources,
+    mons,
+    buildings: Object.fromEntries(BUILDING_IDS.map((id) => [id, 1])) as Record<BuildingId, number>,
+    caught: [...new Set(mons.map((mon) => mon.speciesId))],
+    seen: [...new Set(mons.map((mon) => mon.speciesId))],
+    regions: [1],
+    run: null,
+    clears: {},
+    nextUid: mons.length + 1,
+    lastTick: now,
+    seed: seed >>> 0,
+  };
+}
+
+/**
+ * Remet une ancienne sauvegarde au format courant. La version 1 avait des expéditions
+ * minutées et pas de niveaux : la ball d'une expédition en cours est rendue.
+ */
+export function migrateSave(raw: unknown): unknown {
+  if (!raw || typeof raw !== "object") return raw;
+  const save = raw as Record<string, unknown>;
+  if (save.version === 1) {
+    const expedition = save.expedition as { ball?: Ball } | null | undefined;
+    const resources = { ...(save.resources as Record<string, number>) };
+    if (expedition?.ball) resources[expedition.ball] = (resources[expedition.ball] ?? 0) + 1;
+    const { expedition: _dropped, ...rest } = save;
+    return {
+      ...rest,
+      version: 2,
+      resources,
+      mons: (save.mons as Omit<Mon, "level" | "xp">[]).map((mon) => ({
+        ...mon,
+        level: BASE_LEVEL,
+        xp: xpForLevel(BASE_LEVEL),
+      })),
+      run: null,
+      clears: {},
+    };
+  }
+  return raw;
+}
+
+export const workersOf = (state: GameState, building: BuildingId) =>
+  state.mons.filter((mon) => mon.job === building);
+
+/** Un Pokémon parti en expédition ne peut pas travailler. */
+export const isAway = (state: GameState, uid: number) =>
+  !!state.run?.team.some((member) => member.uid === uid);
+
+export function register(state: GameState, speciesId: number, caught: boolean) {
+  if (!state.seen.includes(speciesId)) state.seen.push(speciesId);
+  if (caught && !state.caught.includes(speciesId)) state.caught.push(speciesId);
+}
