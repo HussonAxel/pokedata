@@ -1,20 +1,24 @@
 import {
   BASE_LEVEL,
-  REST_SECONDS,
+  FOYER_ABILITIES,
   BUILDING_IDS,
   BUILDINGS,
   REGIONS,
   STAT_KEYS,
   assign,
-  bestBuilding,
-  efficiency,
+  abilityOf,
+  bestWorkerBuilding,
   evolutionCost,
   evolutionsOf,
   evolve,
   isAway,
+  isDay,
+  natureOf,
   isFull,
   typeAffinity,
   unassign,
+  restSeconds,
+  workerEfficiency,
   uptime,
   workSeconds,
   xpForLevel,
@@ -32,12 +36,14 @@ import {
   DialogTitle,
 } from "@pokedata/ui/components/dialog";
 import { cn } from "@pokedata/ui/lib/utils";
+import { useQuery } from "@tanstack/react-query";
 import type { CSSProperties } from "react";
 
 import { TypeBadge } from "@/features/pokedex/type-badge";
 
 import { STAT_LABELS } from "./building-panel";
 import { EfficiencyPill, MonSprite, StaminaBar } from "./foyer-ui";
+import { foyerAbilityNamesOptions } from "./queries";
 
 export type MonTarget = { uid: number } | { speciesId: number };
 
@@ -84,27 +90,38 @@ function MonDetail({
   apply: (result: ActionResult, success?: string) => boolean;
 }) {
   const mon = monUid ? state.mons.find((m) => m.uid === monUid) : undefined;
+  const { data: abilityNames = {} } = useQuery(foyerAbilityNamesOptions());
   const level = mon?.level ?? BASE_LEVEL;
   const away = mon ? isAway(state, mon.uid) : false;
-  const best = bestBuilding(species, level);
+  const day = isDay(state.lastTick) ? 1 : 0;
+  // Sans individu (fiche du Pokédex), on montre l'espèce au naturel.
+  const worker = mon ?? { level, nature: "hardy", abilitySlot: 0 };
+  const rate = (target: Species, building: (typeof BUILDINGS)[keyof typeof BUILDINGS]) =>
+    workerEfficiency(target, building, worker, day);
+  const best = bestWorkerBuilding(species, worker, day);
   const total = STAT_KEYS.reduce((sum, key) => sum + species.stats[key], 0);
-  const jobs = BUILDING_IDS.map((id) => ({
-    id,
-    value: efficiency(species, BUILDINGS[id], level),
-  })).sort((a, b) => b.value - a.value);
+  const jobs = BUILDING_IDS.map((id) => ({ id, value: rate(species, BUILDINGS[id]) })).sort(
+    (a, b) => b.value - a.value,
+  );
+  const nature = mon ? natureOf(mon) : null;
+  const ability = mon ? abilityOf(mon, species) : null;
+  const abilityEffect = ability ? FOYER_ABILITIES[ability] : undefined;
   const evolutions = evolutionsOf(dex, species.id);
   const previous = species.evolvesFrom ? dex.get(species.evolvesFrom) : undefined;
 
   return (
     <>
       <DialogHeader className="flex-row items-center">
-        <MonSprite speciesId={species.id} className="mr-3 size-20" />
+        <MonSprite speciesId={species.id} shiny={mon?.shiny} className="mr-3 size-20" />
         <div className="flex flex-col gap-1">
           <DialogDescription>
             #{String(species.id).padStart(4, "0")} · {REGIONS[species.generation - 1]}
             {species.legendary && " · légendaire"}
           </DialogDescription>
-          <DialogTitle>{species.name}</DialogTitle>
+          <DialogTitle>
+            {species.name}
+            {mon?.shiny && " ✦"}
+          </DialogTitle>
           <div className="flex gap-1">
             {species.types.map((type) => (
               <TypeBadge key={type} identifier={type} />
@@ -124,7 +141,7 @@ function MonDetail({
           ) : mon.job ? (
             <>
               Au poste : <strong>{BUILDINGS[mon.job].name}</strong>
-              <EfficiencyPill value={efficiency(species, BUILDINGS[mon.job], mon.level)} />
+              <EfficiencyPill value={rate(species, BUILDINGS[mon.job])} />
               <Button
                 size="xs"
                 variant="ghost"
@@ -144,6 +161,36 @@ function MonDetail({
         </p>
       )}
 
+      {mon && (
+        <section className="grid gap-2 sm:grid-cols-2">
+          <div className="flex flex-col gap-0.5 rounded-lg bg-muted px-3 py-2 text-sm">
+            <span className="label-mono text-muted-foreground">Nature</span>
+            <span className="font-medium">{nature?.name}</span>
+            <span className="text-xs text-muted-foreground">
+              {nature?.plus && nature.minus
+                ? `+10 % ${STAT_LABELS[nature.plus]}, −10 % ${STAT_LABELS[nature.minus]}`
+                : "Neutre"}
+            </span>
+          </div>
+          <div className="flex flex-col gap-0.5 rounded-lg bg-muted px-3 py-2 text-sm">
+            <span className="label-mono text-muted-foreground">
+              Talent{mon.abilitySlot === 2 ? " caché" : ""}
+            </span>
+            <span className="font-medium">
+              {ability ? (abilityNames[ability] ?? ability) : "Aucun"}
+            </span>
+            <span className="text-xs text-muted-foreground">
+              {abilityEffect?.description ?? "Sans effet au foyer ; il compte en combat."}
+            </span>
+          </div>
+          {mon.shiny && (
+            <p className="text-sm text-chart-2 sm:col-span-2">
+              ✦ Chromatique : une capture rare, une chance sur 256.
+            </p>
+          )}
+        </section>
+      )}
+
       <section className="flex flex-col gap-2">
         <h3 className="label-mono text-muted-foreground">
           Stats de base · total <span className="font-mono tabular-nums">{total}</span>
@@ -151,7 +198,16 @@ function MonDetail({
         <dl className="grid grid-cols-[5rem_2.5rem_minmax(0,1fr)] items-center gap-x-2 gap-y-1 text-sm">
           {STAT_KEYS.map((key) => (
             <div key={key} className="contents">
-              <dt className="text-muted-foreground">{STAT_LABELS[key]}</dt>
+              <dt
+                className={cn(
+                  "text-muted-foreground",
+                  nature?.plus === key && "text-success",
+                  nature?.minus === key && "text-destructive",
+                )}
+              >
+                {STAT_LABELS[key]}
+                {nature?.plus === key ? " ↑" : nature?.minus === key ? " ↓" : ""}
+              </dt>
               <dd className="text-right font-mono tabular-nums">{species.stats[key]}</dd>
               <dd aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-muted">
                 <div
@@ -174,9 +230,9 @@ function MonDetail({
       </section>
 
       <p className="text-sm text-muted-foreground">
-        Endurance : travaille {Math.round(workSeconds(species) / 60)} min, puis se repose{" "}
-        {Math.round(REST_SECONDS / 60)} min, soit {Math.round(uptime(species) * 100)} % du temps au
-        travail.
+        Endurance : travaille {Math.round(workSeconds(species, mon) / 60)} min, puis se repose{" "}
+        {Math.round(restSeconds(species, mon) / 60)} min, soit{" "}
+        {Math.round(uptime(species, mon) * 100)} % du temps au travail.
       </p>
       {mon && <StaminaBar mon={mon} />}
 
@@ -231,7 +287,7 @@ function MonDetail({
         <section className="flex flex-col gap-2">
           <h3 className="label-mono text-muted-foreground">Évolutions</h3>
           {evolutions.map((evolution) => {
-            const target = bestBuilding(evolution, level);
+            const target = bestWorkerBuilding(evolution, worker, day);
             const cost = evolutionCost(dex, evolution.id);
             return (
               <div
@@ -243,7 +299,7 @@ function MonDetail({
                   <span className="font-medium">{evolution.name}</span>
                   <span className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
                     {target.building.name} <EfficiencyPill value={target.value} /> contre{" "}
-                    <EfficiencyPill value={efficiency(species, target.building, level)} />
+                    <EfficiencyPill value={rate(species, target.building)} />
                   </span>
                 </span>
                 {mon && (

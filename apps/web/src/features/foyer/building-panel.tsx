@@ -1,6 +1,7 @@
 import {
   BUILDINGS,
-  efficiency,
+  workerEfficiency,
+  isDay,
   productionRate,
   RESOURCES,
   slotsForLevel,
@@ -53,6 +54,7 @@ export function BuildingPanel({
 }) {
   const building = BUILDINGS[id];
   const level = state.buildings[id];
+  const day = isDay(state.lastTick) ? 1 : 0;
   const workers = state.mons.filter((mon) => mon.job === id);
   const slots = slotsForLevel(level);
   const cost = upgradeCost(level);
@@ -62,7 +64,8 @@ export function BuildingPanel({
     .filter(({ species }) => species)
     .sort(
       (a, b) =>
-        efficiency(b.species, building, b.mon.level) - efficiency(a.species, building, a.mon.level),
+        workerEfficiency(b.species, building, b.mon, day) -
+        workerEfficiency(a.species, building, a.mon, day),
     )
     .slice(0, 8);
 
@@ -142,6 +145,7 @@ export function BuildingPanel({
             >
               <MonSprite
                 speciesId={species.id}
+                shiny={mon.shiny}
                 className={cn("size-10", mon.resting && "opacity-50")}
               />
               <span className="flex min-w-0 flex-1 flex-col gap-1">
@@ -153,7 +157,7 @@ export function BuildingPanel({
                 </span>
                 <StaminaBar mon={mon} />
               </span>
-              <EfficiencyPill value={efficiency(species, building, mon.level)} />
+              <EfficiencyPill value={workerEfficiency(species, building, mon, day)} />
             </button>
           );
         })}
@@ -179,10 +183,10 @@ export function BuildingPanel({
               }
               className="flex items-center gap-2 rounded-lg border border-dashed px-2 py-1 text-left hover:border-primary"
             >
-              <MonSprite speciesId={species.id} className="size-10" />
+              <MonSprite speciesId={species.id} shiny={mon.shiny} className="size-10" />
               <span className="min-w-0 flex-1 truncate text-sm">{species.name}</span>
               <span className="font-mono text-xs text-muted-foreground">niv. {mon.level}</span>
-              <EfficiencyPill value={efficiency(species, building, mon.level)} />
+              <EfficiencyPill value={workerEfficiency(species, building, mon, day)} />
             </button>
           ))}
         </div>

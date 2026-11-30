@@ -11,7 +11,7 @@ import {
   type RecipeId,
   type ResourceId,
 } from "./data";
-import { efficiency } from "./efficiency";
+import { workerEfficiency } from "./efficiency";
 import { evolutionCost, evolutionsOf } from "./evolution";
 import { isAway, register, workersOf, type GameState } from "./state";
 import type { Dex } from "./types";
@@ -73,7 +73,7 @@ export function autoAssign(state: GameState, dex: Dex): ActionResult {
     return BUILDING_IDS.map((id) => ({
       mon,
       id,
-      value: efficiency(species, BUILDINGS[id], mon.level),
+      value: workerEfficiency(species, BUILDINGS[id], mon),
     }));
   });
   pairs.sort((a, b) => b.value - a.value);

@@ -3,6 +3,7 @@ import { Battle, Dex as ShowdownDex, Teams, toID } from "@pkmn/sim";
 import type { ActionResult } from "./actions";
 import { fail } from "./actions";
 import { nextRandom } from "./random";
+import { abilityOf, natureOf } from "./traits";
 import {
   beginBattle,
   recordBattleChoices,
@@ -69,17 +70,28 @@ export function levelUpMoves(speciesName: string, level: number): string[] {
 const IVS = { hp: 15, atk: 15, def: 15, spa: 15, spd: 15, spe: 15 };
 const EVS = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
 
-function setFor(speciesId: number, level: number, nickname: string) {
+function setFor(
+  speciesId: number,
+  level: number,
+  nickname: string,
+  traits?: { nature: string; ability: string | null; shiny: boolean },
+) {
   const species = showdownSpecies(speciesId);
+  const own = traits?.ability ? showdown.abilities.get(traits.ability) : null;
+  const ability =
+    own?.exists && Object.values(showdown.species.get(species).abilities).includes(own.name)
+      ? own.name
+      : (Object.values(showdown.species.get(species).abilities)[0] ?? "");
   return {
     species,
     name: nickname,
     level,
     moves: levelUpMoves(species, level),
-    ability: Object.values(showdown.species.get(species).abilities)[0] ?? "",
+    ability,
     item: "",
-    nature: "Hardy",
+    nature: traits ? natureOf(traits).showdown : "Hardy",
     gender: "",
+    shiny: traits?.shiny ?? false,
     ivs: IVS,
     evs: EVS,
   };
@@ -99,7 +111,12 @@ function build(state: GameState, dex: Dex): Built {
   const members = run.team.filter((member) => member.hp > 0);
   const sets = members.map((member) => {
     const mon = state.mons.find((candidate) => candidate.uid === member.uid)!;
-    return setFor(mon.speciesId, mon.level, dex.get(mon.speciesId)?.name ?? "?");
+    const species = dex.get(mon.speciesId);
+    return setFor(mon.speciesId, mon.level, species?.name ?? "?", {
+      nature: mon.nature,
+      ability: species ? abilityOf(mon, species) : null,
+      shiny: mon.shiny,
+    });
   });
   const enemy = setFor(
     encounter.speciesId,
@@ -164,6 +181,7 @@ export interface BattleMember {
   fainted: boolean;
   active: boolean;
   status: string;
+  shiny: boolean;
   /** Choix Showdown pour l'envoyer au combat (« switch 2 »), s'il est disponible. */
   switchChoice: string | null;
 }
@@ -243,6 +261,7 @@ function view(state: GameState, built: Built): BattleView {
       fainted: pokemon.fainted,
       active: pokemon.isActive,
       status: pokemon.status,
+      shiny: mon.shiny,
       switchChoice: available ? `switch ${index + 1}` : null,
     };
   });

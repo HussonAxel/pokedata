@@ -1,8 +1,21 @@
 import { BUILDING_IDS, RESOURCE_IDS, type BuildingId, type Cost, type ResourceId } from "./data";
 import { BASE_LEVEL, xpForLevel } from "./levels";
+import { NATURES } from "./traits";
 import type { PokemonType } from "./types";
 
-export const SAVE_VERSION = 5;
+/** Petit générateur à graine, pour les tirages faits avant que la partie existe. */
+function seededDraw(seed: number) {
+  let value = seed >>> 0;
+  return () => {
+    value = (value + 0x6d2b79f5) >>> 0;
+    let t = value;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export const SAVE_VERSION = 6;
 
 /** Un individu de la boîte. Plusieurs individus peuvent partager une espèce. */
 export interface Mon {
@@ -16,6 +29,11 @@ export interface Mon {
   stamina: number;
   /** En pause : il ne travaille pas avant d'avoir retrouvé toute son endurance. */
   resting: boolean;
+  /** Identifiant de nature (traits.ts). */
+  nature: string;
+  /** Emplacement du talent chez l'espèce : 0, 1 ou 2 (caché). */
+  abilitySlot: number;
+  shiny: boolean;
 }
 
 export type Ball = "pokeball" | "superball";
@@ -173,7 +191,12 @@ export const STARTERS: readonly [number, BuildingId | null][] = [
   [129, null], // Magicarpe
 ];
 
-export const newMon = (uid: number, speciesId: number, level = BASE_LEVEL): Mon => ({
+export const newMon = (
+  uid: number,
+  speciesId: number,
+  level = BASE_LEVEL,
+  traits: Partial<Pick<Mon, "nature" | "abilitySlot" | "shiny">> = {},
+): Mon => ({
   uid,
   speciesId,
   job: null,
@@ -181,6 +204,9 @@ export const newMon = (uid: number, speciesId: number, level = BASE_LEVEL): Mon 
   xp: xpForLevel(level),
   stamina: 1,
   resting: false,
+  nature: traits.nature ?? "hardy",
+  abilitySlot: traits.abilitySlot ?? 0,
+  shiny: traits.shiny ?? false,
 });
 
 export function newGame(now: number, seed: number): GameState {
@@ -190,8 +216,13 @@ export function newGame(now: number, seed: number): GameState {
   >;
   Object.assign(resources, { berries: 20, water: 10, ore: 12, fibers: 6, pokeball: 3, candy: 1 });
 
+  // Natures et talents de départ tirés de la graine : chaque partie a son équipe.
+  const draw = seededDraw(seed);
   const mons = STARTERS.map(([speciesId, job], index) => ({
-    ...newMon(index + 1, speciesId),
+    ...newMon(index + 1, speciesId, BASE_LEVEL, {
+      nature: NATURES[Math.floor(draw() * NATURES.length)]!.id,
+      abilitySlot: draw() < 0.5 ? 0 : 1,
+    }),
     job,
   }));
   return {
@@ -218,6 +249,7 @@ export function newGame(now: number, seed: number): GameState {
  * v2 → v3 : arrivée de la fatigue, tout le monde repart en pleine forme.
  * v3 → v4 : arrivée des rituels des légendaires.
  * v4 → v5 : arrivée du tableau des missions et des objets clés.
+ * v5 → v6 : natures, talents et chromatiques ; tirés de l'uid pour les Pokémon existants.
  */
 export function migrateSave(raw: unknown): unknown {
   if (!raw || typeof raw !== "object") return raw;
@@ -253,6 +285,21 @@ export function migrateSave(raw: unknown): unknown {
   }
   if (save.version === 3) save = { ...save, version: 4, rituals: [] };
   if (save.version === 4) save = { ...save, version: 5, missions: newMissions() };
+  if (save.version === 5) {
+    save = {
+      ...save,
+      version: 6,
+      mons: (save.mons as Record<string, unknown>[]).map((mon) => {
+        const uid = Number(mon.uid);
+        return {
+          ...mon,
+          nature: NATURES[(uid * 7 + Number(mon.speciesId)) % NATURES.length]!.id,
+          abilitySlot: uid % 2,
+          shiny: false,
+        };
+      }),
+    };
+  }
   return save;
 }
 

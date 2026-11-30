@@ -4,6 +4,7 @@ import { RESOURCES, NEW_SPECIES_WEIGHT, type Cost, type ResourceId } from "./dat
 import { evolutionsOf } from "./evolution";
 import { levelForXp } from "./levels";
 import { onCapture, onExplore, onGuardian } from "./missions";
+import { NATURES, SHINY_CHANCE } from "./traits";
 import { nextRandom, weightedPick } from "./random";
 import {
   newMon,
@@ -253,7 +254,19 @@ function addCapture(
   ball: Ball,
 ) {
   const isNew = !state.caught.includes(species.id);
-  state.mons.push(newMon(state.nextUid, species.id, level));
+  // Nature au hasard, talent caché une fois sur vingt, chromatique une fois sur 256.
+  const abilities = species.abilities ?? [];
+  const hidden = abilities[2] && nextRandom(state) < 0.05;
+  const shiny = nextRandom(state) < SHINY_CHANCE;
+  state.mons.push(
+    newMon(state.nextUid, species.id, level, {
+      nature: NATURES[Math.floor(nextRandom(state) * NATURES.length)]!.id,
+      abilitySlot: hidden ? 2 : abilities[1] && nextRandom(state) < 0.5 ? 1 : 0,
+      shiny,
+    }),
+  );
+  if (shiny)
+    event.details.push(`Il brille d'un éclat inhabituel : ${species.name} est chromatique !`);
   run.captured.push(state.nextUid);
   state.nextUid += 1;
   register(state, species.id, true);

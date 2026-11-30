@@ -54,6 +54,9 @@ const gameStateSchema = z.object({
         xp: z.number().int().min(0),
         stamina: z.number().min(0).max(1),
         resting: z.boolean(),
+        nature: z.string().max(20),
+        abilitySlot: z.number().int().min(0).max(2),
+        shiny: z.boolean(),
       }),
     )
     .max(5000),
@@ -165,6 +168,7 @@ function loadDex(db: Context["db"]): Promise<Species[]> {
       capture_rate: number;
       legendary: boolean;
       mythical: boolean;
+      abilities: (string | null)[] | null;
     }>(
       sql`
       with variety as (
@@ -183,6 +187,17 @@ function loadDex(db: Context["db"]): Promise<Species[]> {
       type_gen as (
         select pokemon_id, max(generation_id) as gid from pokemon_type group by pokemon_id
       ),
+      abilities as (
+        select pa.pokemon_id,
+          array[
+            max(a.identifier) filter (where pa.slot = 1),
+            max(a.identifier) filter (where pa.slot = 2),
+            max(a.identifier) filter (where pa.slot = 3)
+          ] as abilities
+        from pokemon_ability pa
+        join ability a on a.id = pa.ability_id
+        group by pa.pokemon_id
+      ),
       types as (
         select t.pokemon_id, string_agg(tt.identifier, '/' order by t.slot) as types
         from pokemon_type t
@@ -193,11 +208,12 @@ function loadDex(db: Context["db"]): Promise<Species[]> {
       select sp.id, coalesce(fr.name, sp.identifier) as name, types.types, stats.stats,
         sp.evolves_from_species_id as evolves_from, sp.generation_id as generation,
         sp.capture_rate, (sp.is_legendary or sp.is_mythical) as legendary,
-        sp.is_mythical as mythical
+        sp.is_mythical as mythical, abilities.abilities
       from species sp
       join variety on variety.species_id = sp.id
       join stats on stats.pokemon_id = variety.id
       join types on types.pokemon_id = variety.id
+      left join abilities on abilities.pokemon_id = variety.id
       left join species_name fr on fr.species_id = sp.id and fr.language = 'fr'
       order by sp.id
     `,
@@ -215,6 +231,7 @@ function loadDex(db: Context["db"]): Promise<Species[]> {
           captureRate: row.capture_rate,
           legendary: row.legendary,
           mythical: row.mythical,
+          abilities: row.abilities ?? [],
         };
       }),
     )
@@ -244,6 +261,23 @@ function loadMoveNames(db: Context["db"]): Promise<Record<string, string>> {
   return moveNamesCache;
 }
 
+/** Noms français des talents, par identifiant PokéAPI (« swift-swim »). */
+let abilityNamesCache: Promise<Record<string, string>> | null = null;
+
+function loadAbilityNames(db: Context["db"]): Promise<Record<string, string>> {
+  abilityNamesCache ??= db
+    .execute<{ identifier: string; name: string }>(
+      sql`select a.identifier, n.name from ability a
+          join ability_name n on n.ability_id = a.id and n.language = 'fr'`,
+    )
+    .then(({ rows }) => Object.fromEntries(rows.map((row) => [row.identifier, row.name])))
+    .catch((error: unknown) => {
+      abilityNamesCache = null;
+      throw error;
+    });
+  return abilityNamesCache;
+}
+
 export const foyerRouter = {
   /** Le membre connecté peut-il jouer ? Sert à la page pour afficher un refus clair. */
   access: protectedProcedure.handler(({ context }) => ({
@@ -253,6 +287,8 @@ export const foyerRouter = {
   dex: foyerProcedure.handler(({ context }) => loadDex(context.db)),
 
   moveNames: foyerProcedure.handler(({ context }) => loadMoveNames(context.db)),
+
+  abilityNames: foyerProcedure.handler(({ context }) => loadAbilityNames(context.db)),
 
   load: foyerProcedure.handler(async ({ context }) => {
     const [row] = await context.db

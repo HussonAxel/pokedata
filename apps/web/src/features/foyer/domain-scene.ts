@@ -1,8 +1,8 @@
 import type { BuildingId, GameState } from "@pokedata/game";
-import { BUILDINGS, BUILDING_IDS, slotsForLevel } from "@pokedata/game";
+import { BUILDINGS, BUILDING_IDS, isDay, slotsForLevel } from "@pokedata/game";
 import Phaser from "phaser";
 
-import { spriteUrl } from "@/features/pokedex/sprites";
+import { shinySpriteUrl, spriteUrl } from "@/features/pokedex/sprites";
 
 /*
  * Carte du domaine, en metatiles 16×16 de Pokémon Émeraude (scripts/foyer-assets.py).
@@ -62,6 +62,7 @@ const SPRITE_COLLAB = "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/
 interface Walker {
   uid: number;
   speciesId: number;
+  shiny: boolean;
   zone: ZoneId;
   container: Phaser.GameObjects.Container;
   body?: Phaser.GameObjects.Sprite | Phaser.GameObjects.Image;
@@ -98,8 +99,9 @@ export class DomainScene extends Phaser.Scene {
   /** Zone de promenade de chaque parcelle (à gauche du bâtiment), en pixels. */
   private walkAreas = new Map<ZoneId, Phaser.Geom.Rectangle>();
   private selection?: Phaser.GameObjects.Graphics;
+  private night?: Phaser.GameObjects.Rectangle;
   /** Espèces dont le sprite PMD est chargé (true), manquant (false) ou en cours (absent). */
-  private pmd = new Map<number, boolean>();
+  private pmd = new Map<string, boolean>();
   private pending: GameState | null = null;
   private ready = false;
 
@@ -120,6 +122,12 @@ export class DomainScene extends Phaser.Scene {
     this.drawGround();
     for (const [id, area] of Object.entries(ZONES) as [ZoneId, Zone][]) this.drawZone(id, area);
     this.selection = this.add.graphics().setDepth(900);
+    // Voile de nuit, sous les étiquettes : de 19 h à 7 h, heure locale.
+    this.night = this.add
+      .rectangle(0, 0, px(MAP_COLS), px(MAP_ROWS), 0x16234f, 0.38)
+      .setOrigin(0)
+      .setDepth(940)
+      .setVisible(false);
     this.fitCamera();
     this.scale.on("resize", () => this.fitCamera());
     this.ready = true;
@@ -274,6 +282,7 @@ export class DomainScene extends Phaser.Scene {
       this.pending = state;
       return;
     }
+    this.night?.setVisible(!isDay(state.lastTick));
     for (const id of BUILDING_IDS) {
       const workers = state.mons.filter((mon) => mon.job === id).length;
       const level = state.buildings[id];
@@ -289,7 +298,7 @@ export class DomainScene extends Phaser.Scene {
       alive.add(mon.uid);
       const area: ZoneId = mon.job ?? "plaza";
       const existing = this.walkers.get(mon.uid);
-      if (existing && existing.speciesId === mon.speciesId) {
+      if (existing && existing.speciesId === mon.speciesId && existing.shiny === mon.shiny) {
         if (existing.zone !== area) {
           existing.zone = area;
           this.walk(existing, true);
@@ -298,7 +307,7 @@ export class DomainScene extends Phaser.Scene {
         continue;
       }
       if (existing) this.removeWalker(existing);
-      const walker = this.addWalker(mon.uid, mon.speciesId, area);
+      const walker = this.addWalker(mon.uid, mon.speciesId, mon.shiny, area);
       this.setResting(walker, mon.resting && !!mon.job);
     }
     for (const walker of this.walkers.values()) {
@@ -323,7 +332,7 @@ export class DomainScene extends Phaser.Scene {
     );
   }
 
-  private addWalker(uid: number, speciesId: number, zoneId: ZoneId): Walker {
+  private addWalker(uid: number, speciesId: number, shiny: boolean, zoneId: ZoneId): Walker {
     const start = this.randomPoint(zoneId);
     const container = this.add.container(start.x, start.y).setDepth(start.y);
     container.add(this.add.ellipse(0, 0, 14, 5, 0x000000, 0.25));
@@ -338,6 +347,7 @@ export class DomainScene extends Phaser.Scene {
     const walker: Walker = {
       uid,
       speciesId,
+      shiny,
       zone: zoneId,
       container,
       animated: false,
@@ -353,10 +363,13 @@ export class DomainScene extends Phaser.Scene {
   /** Sprite de marche PMD si la collection l'a, sinon le sprite fixe de PokéAPI. */
   private loadBody(walker: Walker) {
     const id = walker.speciesId;
-    const pmdKey = `pmd-${id}`;
+    // Les chromatiques ont leurs propres images, chez PMD comme chez PokéAPI.
+    const variant = walker.shiny ? `${id}-shiny` : `${id}`;
+    const pmdKey = `pmd-${variant}`;
+    const staticKey = `static-${variant}`;
     const attach = () => {
       if (!walker.container.active || walker.body) return;
-      if (this.pmd.get(id)) {
+      if (this.pmd.get(variant)) {
         const frame = `${pmdKey}-0-0`;
         walker.body = this.add
           .sprite(0, 1, pmdKey, frame)
@@ -364,23 +377,23 @@ export class DomainScene extends Phaser.Scene {
         walker.animated = true;
       } else {
         walker.body = this.add
-          .image(0, 1, `static-${id}`)
+          .image(0, 1, staticKey)
           .setScale(0.4)
-          .setOrigin(0.5, this.feetOrigin(`static-${id}`));
+          .setOrigin(0.5, this.feetOrigin(staticKey));
       }
       walker.container.add(walker.body);
       this.face(walker, walker.direction, !!walker.tween?.isPlaying());
     };
-    if (this.pmd.has(id)) {
-      if (this.pmd.get(id) || this.textures.exists(`static-${id}`)) attach();
-      else this.loadStatic(id, attach);
+    if (this.pmd.has(variant)) {
+      if (this.pmd.get(variant) || this.textures.exists(staticKey)) attach();
+      else this.loadStatic(id, walker.shiny, attach);
       return;
     }
-    const folder = `${SPRITE_COLLAB}/${String(id).padStart(4, "0")}`;
-    const dataKey = `pmd-data-${id}`;
+    const folder = `${SPRITE_COLLAB}/${String(id).padStart(4, "0")}${walker.shiny ? "/0000/0001" : ""}`;
+    const dataKey = `pmd-data-${variant}`;
     const fallback = () => {
-      this.pmd.set(id, false);
-      this.loadStatic(id, attach);
+      this.pmd.set(variant, false);
+      this.loadStatic(id, walker.shiny, attach);
     };
     const onError = (file: Phaser.Loader.File) => {
       if (file.key !== pmdKey && file.key !== dataKey) return;
@@ -395,8 +408,8 @@ export class DomainScene extends Phaser.Scene {
     const done = () => {
       if (--pending > 0) return;
       this.load.off("loaderror", onError);
-      if (this.registerPmd(id)) {
-        this.pmd.set(id, true);
+      if (this.registerPmd(variant)) {
+        this.pmd.set(variant, true);
         attach();
       } else fallback();
     };
@@ -431,18 +444,18 @@ export class DomainScene extends Phaser.Scene {
     return origin;
   }
 
-  private loadStatic(id: number, done: () => void) {
-    const key = `static-${id}`;
+  private loadStatic(id: number, shiny: boolean, done: () => void) {
+    const key = `static-${id}${shiny ? "-shiny" : ""}`;
     if (this.textures.exists(key)) return done();
-    this.load.image(key, spriteUrl(id));
+    this.load.image(key, shiny ? shinySpriteUrl(id) : spriteUrl(id));
     this.load.once(`filecomplete-image-${key}`, done);
     this.load.start();
   }
 
   /** Découpe le Walk-Anim (8 rangées de directions) et crée une animation par direction. */
-  private registerPmd(id: number): boolean {
-    const key = `pmd-${id}`;
-    const data = this.cache.xml.get(`pmd-data-${id}`) as Document | undefined;
+  private registerPmd(variant: string): boolean {
+    const key = `pmd-${variant}`;
+    const data = this.cache.xml.get(`pmd-data-${variant}`) as Document | undefined;
     const walk = [...(data?.querySelectorAll("Anim") ?? [])].find(
       (anim) => anim.querySelector("Name")?.textContent === "Walk",
     );
@@ -476,7 +489,7 @@ export class DomainScene extends Phaser.Scene {
   private face(walker: Walker, direction: number, moving: boolean) {
     walker.direction = direction;
     if (!walker.animated || !(walker.body instanceof Phaser.GameObjects.Sprite)) return;
-    const key = `pmd-${walker.speciesId}`;
+    const key = `pmd-${walker.speciesId}${walker.shiny ? "-shiny" : ""}`;
     if (moving && !walker.resting) walker.body.play(`${key}-walk-${direction}`, true);
     else {
       walker.body.stop();

@@ -13,7 +13,13 @@ import { useQuery } from "@tanstack/react-query";
 import { type CSSProperties, useEffect, useState } from "react";
 import { toast } from "sonner";
 
-import { animatedSpriteUrl, backSpriteUrl, spriteUrl } from "@/features/pokedex/sprites";
+import {
+  animatedSpriteUrl,
+  backSpriteUrl,
+  shinyBackSpriteUrl,
+  shinySpriteUrl,
+  spriteUrl,
+} from "@/features/pokedex/sprites";
 import { TypeBadge } from "@/features/pokedex/type-badge";
 
 import { formatAmount } from "./foyer-ui";
@@ -134,14 +140,22 @@ function battleBackground(region: number, kind: string | undefined) {
 function AnimatedSprite({
   speciesId,
   back = false,
+  shiny = false,
   className,
 }: {
   speciesId: number;
   back?: boolean;
+  shiny?: boolean;
   className?: string;
 }) {
-  const animated = animatedSpriteUrl(speciesId, back);
-  const fallback = back ? backSpriteUrl(speciesId) : spriteUrl(speciesId);
+  const animated = animatedSpriteUrl(speciesId, back, shiny);
+  const fallback = shiny
+    ? back
+      ? shinyBackSpriteUrl(speciesId)
+      : shinySpriteUrl(speciesId)
+    : back
+      ? backSpriteUrl(speciesId)
+      : spriteUrl(speciesId);
   return (
     <img
       key={animated}
@@ -183,6 +197,7 @@ function Combatant({
   hp,
   maxhp,
   speciesId,
+  shiny = false,
   side,
 }: {
   name: string;
@@ -191,6 +206,7 @@ function Combatant({
   hp: number;
   maxhp: number;
   speciesId: number;
+  shiny?: boolean;
   side: "ally" | "enemy";
 }) {
   return (
@@ -203,6 +219,7 @@ function Combatant({
       <AnimatedSprite
         speciesId={speciesId}
         back={side === "ally"}
+        shiny={shiny}
         className={cn(
           "h-24 w-28 shrink-0 object-contain object-bottom",
           hp <= 0 && "opacity-30 grayscale",
@@ -340,6 +357,7 @@ function BattleScreen({
             hp={active.hp}
             maxhp={active.maxhp}
             speciesId={active.speciesId}
+            shiny={active.shiny}
           />
         )}
       </div>

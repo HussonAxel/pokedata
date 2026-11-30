@@ -20,8 +20,12 @@ export function preloadImage(src: string) {
 export const backSpriteUrl = (pokemonId: number) => `${SPRITES_URL}/back/${pokemonId}.png`;
 
 /** Sprite animé de Pokémon Showdown (GIF), de face ou de dos. */
-export const animatedSpriteUrl = (pokemonId: number, back = false) =>
-  `${SPRITES_URL}/other/showdown/${back ? "back/" : ""}${pokemonId}.gif`;
+export const animatedSpriteUrl = (pokemonId: number, back = false, shiny = false) =>
+  `${SPRITES_URL}/other/showdown/${back ? "back/" : ""}${shiny ? "shiny/" : ""}${pokemonId}.gif`;
+
+/** Sprite de dos chromatique (96 px). */
+export const shinyBackSpriteUrl = (pokemonId: number) =>
+  `${SPRITES_URL}/back/shiny/${pokemonId}.png`;
 
 /** Sprite chromatique (96 px). */
 export const shinySpriteUrl = (pokemonId: number) => `${SPRITES_URL}/shiny/${pokemonId}.png`;
