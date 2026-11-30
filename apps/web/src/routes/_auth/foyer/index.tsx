@@ -1,7 +1,8 @@
 import {
-  BUILDINGS,
   REGIONS,
   createDex,
+  placedName,
+  productionKind,
   isDay,
   netRates,
   type Dex,
@@ -18,7 +19,6 @@ import { PageEyebrow, PageHeader, PageMeta, PageTitle } from "@/components/page-
 import { BuildingPanel } from "@/features/foyer/building-panel";
 import { DaycarePanel } from "@/features/foyer/daycare-panel";
 import { DomainMap } from "@/features/foyer/domain-map";
-import type { Plot } from "@/features/foyer/domain-scene";
 import { ResourceBar, WeekBanner } from "@/features/foyer/foyer-ui";
 import { MonBox } from "@/features/foyer/mon-box";
 import { MonDialog, type MonTarget } from "@/features/foyer/mon-dialog";
@@ -83,7 +83,8 @@ type Tab = (typeof TABS)[number]["id"];
 function Game({ dex, saved }: { dex: Dex; saved: GameState | null }) {
   const { state, apply } = useFoyerGame(dex, saved);
   const [tab, setTab] = useState<Tab>("domain");
-  const [building, setBuilding] = useState<Plot | null>(null);
+  /** Bâtiment placé ouvert en fenêtre (identifiant d'instance). */
+  const [building, setBuilding] = useState<string | null>(null);
   const [monTarget, setMonTarget] = useState<MonTarget | null>(null);
   const rates = netRates(state, dex);
 
@@ -128,8 +129,9 @@ function Game({ dex, saved }: { dex: Dex; saved: GameState | null }) {
           <div className="flex min-w-0 flex-col gap-5">
             <DomainMap
               state={state}
+              apply={apply}
               selected={building}
-              onSelectBuilding={setBuilding}
+              onSelectBuilding={(id) => id !== "center" && setBuilding(id)}
               onSelectMon={(uid) => setMonTarget({ uid })}
             />
             <p className="text-sm text-muted-foreground">
@@ -155,11 +157,11 @@ function Game({ dex, saved }: { dex: Dex; saved: GameState | null }) {
       <Dialog open={!!building} onOpenChange={(open) => !open && setBuilding(null)}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
           <DialogTitle className="sr-only">
-            {building === "daycare" ? "Pension" : building ? BUILDINGS[building].name : ""}
+            {building ? placedName(state, building) : ""}
           </DialogTitle>
           {building === "daycare" ? (
             <DaycarePanel state={state} dex={dex} apply={apply} />
-          ) : building ? (
+          ) : building && productionKind(state, building) ? (
             <BuildingPanel
               id={building}
               state={state}

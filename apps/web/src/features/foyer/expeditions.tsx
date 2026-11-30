@@ -1,5 +1,4 @@
 import {
-  BUILDINGS,
   NODE_LABELS,
   REGIONS,
   RETREAT_SHARE,
@@ -12,6 +11,7 @@ import {
   enterNode,
   finishRun,
   keepsFullLoot,
+  placedName,
   pendingEvent,
   reachableNodes,
   regionUnlockCost,
@@ -215,7 +215,7 @@ function Preparation({ state, dex, apply }: { state: GameState; dex: Dex; apply:
                       </span>
                     </span>
                     <span className="truncate text-xs text-muted-foreground">
-                      {mon.job ? `Quitte : ${BUILDINGS[mon.job].name}` : "Sans poste"}
+                      {mon.job ? `Quitte : ${placedName(state, mon.job)}` : "Sans poste"}
                     </span>
                   </span>
                   <span className="flex gap-0.5">

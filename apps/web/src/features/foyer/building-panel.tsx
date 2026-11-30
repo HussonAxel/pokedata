@@ -11,9 +11,12 @@ import {
   canPay,
   isAway,
   guardianAura,
+  SYNERGY_RANGE,
   isSynergyActive,
+  levelOf,
+  placedName,
+  productionKind,
   synergiesFor,
-  type BuildingId,
   type Dex,
   type GameState,
   type ActionResult,
@@ -46,14 +49,16 @@ export function BuildingPanel({
   apply,
   onSelectMon,
 }: {
-  id: BuildingId;
+  /** Bâtiment placé (identifiant d'instance). */
+  id: string;
   state: GameState;
   dex: Dex;
   apply: (result: ActionResult, success?: string) => boolean;
   onSelectMon: (uid: number) => void;
 }) {
-  const building = BUILDINGS[id];
-  const level = state.buildings[id];
+  const kind = productionKind(state, id) ?? "orchard";
+  const building = BUILDINGS[kind];
+  const level = levelOf(state, id);
   const day = isDay(state.lastTick) ? 1 : 0;
   const workers = state.mons.filter((mon) => mon.job === id);
   const slots = slotsForLevel(level);
@@ -69,9 +74,9 @@ export function BuildingPanel({
     )
     .slice(0, 8);
 
-  const synergies = synergiesFor(id).map((synergy) => ({
+  const synergies = synergiesFor(kind).map((synergy) => ({
     synergy,
-    active: isSynergyActive(state, dex, synergy),
+    active: isSynergyActive(state, dex, synergy, id),
   }));
 
   return (
@@ -79,7 +84,7 @@ export function BuildingPanel({
       <header className="flex flex-col gap-2">
         <div className="flex items-baseline justify-between gap-3 pr-8">
           <h2 id="building-title" className="font-heading text-2xl font-medium">
-            {building.name}
+            {placedName(state, id)}
           </h2>
           <span className="font-mono text-sm text-muted-foreground tabular-nums">
             niv. {level} · {workers.length}/{slots}
@@ -105,7 +110,9 @@ export function BuildingPanel({
 
       {synergies.length > 0 && (
         <div className="flex flex-col gap-1.5">
-          <h3 className="label-mono text-muted-foreground">Synergies</h3>
+          <h3 className="label-mono text-muted-foreground">
+            Synergies · à {SYNERGY_RANGE} tuiles au plus
+          </h3>
           <ul className="flex flex-col gap-1">
             {synergies.map(({ synergy, active }) => (
               <li
@@ -179,7 +186,10 @@ export function BuildingPanel({
               key={mon.uid}
               type="button"
               onClick={() =>
-                apply(assign(state, mon.uid, id), `${species.name} travaille à : ${building.name}.`)
+                apply(
+                  assign(state, mon.uid, id),
+                  `${species.name} travaille à : ${placedName(state, id)}.`,
+                )
               }
               className="flex items-center gap-2 rounded-lg border border-dashed px-2 py-1 text-left hover:border-primary"
             >
@@ -201,7 +211,7 @@ export function BuildingPanel({
           onClick={() =>
             apply(
               upgrade(state, id),
-              `${building.name} passe au niveau ${level + 1} : un poste de plus.`,
+              `${placedName(state, id)} passe au niveau ${level + 1} : un poste de plus.`,
             )
           }
         >
