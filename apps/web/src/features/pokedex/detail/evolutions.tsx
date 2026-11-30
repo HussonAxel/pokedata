@@ -5,26 +5,24 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@pokedata/ui/components/item";
+import { Link } from "@tanstack/react-router";
+import { Fragment } from "react";
 
-import {
-  Section,
-  SectionContent,
-  SectionDescription,
-  SectionHeader,
-  SectionTitle,
-} from "@/components/section";
+import { Section, SectionContent, SectionHeader, SectionTitle } from "@/components/section";
 import {
   capitalize,
+  evolutionConditionParts,
   formatEvolutionCondition,
   formatForm,
   formatVarietyName,
 } from "@/features/pokedex/detail-format";
+import { ItemSprite } from "@/features/encyclopedia/item-sprite";
 import { usePokemonDetail, type PokemonDetail } from "@/features/pokedex/detail/context";
 import { EvolutionTree } from "@/features/pokedex/evolution-tree";
 import { PokemonLinkCard } from "@/features/pokedex/pokemon-link-card";
 import { PokemonSprite } from "@/features/pokedex/pokemon-sprite";
 
-function evolutionStages(pokemon: PokemonDetail) {
+function evolutionStages(pokemon: PokemonDetail, gen: number) {
   return pokemon.evolutionFamily.map((stage) => ({
     speciesId: stage.speciesId,
     pokemonId: stage.pokemonId,
@@ -33,9 +31,51 @@ function evolutionStages(pokemon: PokemonDetail) {
     evolvesFromSpeciesId: stage.evolvesFromSpeciesId,
     // Plusieurs lignes du catalogue donnent parfois le même texte (lieu ou capacité non détaillés).
     condition: stage.conditions.length
-      ? [...new Set(stage.conditions.map(formatEvolutionCondition))].join(" ou ")
+      ? [...new Map(stage.conditions.map((entry) => [formatEvolutionCondition(entry), entry]))].map(
+          ([key, entry], index) => (
+            <Fragment key={key}>
+              {index > 0 ? " ou " : null}
+              <EvolutionConditionLabel condition={entry} gen={gen} />
+            </Fragment>
+          ),
+        )
       : null,
   }));
+}
+
+function EvolutionConditionLabel({
+  condition,
+  gen,
+}: {
+  condition: Parameters<typeof formatEvolutionCondition>[0];
+  gen: number;
+}) {
+  const parts = evolutionConditionParts(condition, (prefix, name, identifier) =>
+    identifier ? (
+      <>
+        {prefix}{" "}
+        <Link
+          to="/encyclopedie/objets/$objetId"
+          params={{ objetId: identifier }}
+          search={{ gen }}
+          className="inline-flex items-center gap-1 align-middle underline underline-offset-4"
+        >
+          <ItemSprite identifier={identifier} />
+          {name}
+        </Link>
+      </>
+    ) : (
+      `${prefix} ${name}`
+    ),
+  );
+
+  if (!parts.length) return "Condition non renseignée";
+  return parts.map((part, index) => (
+    <Fragment key={index}>
+      {index > 0 ? " · " : null}
+      {part}
+    </Fragment>
+  ));
 }
 
 export function EvolutionSection() {
@@ -44,21 +84,27 @@ export function EvolutionSection() {
   return (
     <Section id="evolutions">
       <SectionHeader>
-        <SectionTitle>Évolutions</SectionTitle>
-        <SectionDescription>
-          Lignée d’évolution de {formatVarietyName(pokemon.name, pokemon.formSuffix)} en génération{" "}
-          {gen}.
-        </SectionDescription>
+        <SectionTitle>Lignée et formes</SectionTitle>
       </SectionHeader>
       <SectionContent>
-        <EvolutionTree stages={evolutionStages(pokemon)} currentPokemonId={pokemon.id} gen={gen} />
+        <div className="flex flex-col gap-6">
+          <EvolutionTree
+            stages={evolutionStages(pokemon, gen)}
+            currentPokemonId={pokemon.id}
+            gen={gen}
+          />
+          <OtherForms />
+        </div>
       </SectionContent>
     </Section>
   );
 }
 
-/** Variétés absentes de la lignée affichée (autre forme d'une espèce, Méga-évolutions) et formes. */
-export function FormsSection() {
+/**
+ * Sous la lignée : variétés absentes de l'arbre (Méga-évolutions, formes
+ * régionales…) et formes de l'espèce consultée.
+ */
+function OtherForms() {
   const { pokemon, gen } = usePokemonDetail();
   const familyPokemonIds = new Set(pokemon.evolutionFamily.map((stage) => stage.pokemonId));
   const formOf = (identifier: string) =>
@@ -71,52 +117,47 @@ export function FormsSection() {
   if (!varieties.length && !forms.length) return null;
 
   return (
-    <Section id="formes">
-      <SectionHeader>
-        <SectionTitle>Autres formes</SectionTitle>
-        <SectionDescription>
-          Variétés et formes de {pokemon.name} présentes en génération {gen}.
-        </SectionDescription>
-      </SectionHeader>
-      <SectionContent>
-        <ul className="grid gap-3 @lg:grid-cols-2 @3xl:grid-cols-3">
-          {varieties.map((entry) => (
-            <li key={entry.id}>
-              <PokemonLinkCard
-                pokemonId={entry.id}
-                identifier={entry.identifier}
-                dexNumber={pokemon.speciesId}
-                name={formatVarietyName(
-                  pokemon.name,
-                  entry.isDefault ? "" : formOf(entry.identifier),
-                )}
-                gen={gen}
-              >
-                <ItemDescription>
-                  {entry.isDefault ? "Variété principale" : `Variété de ${pokemon.name}`}
-                </ItemDescription>
-              </PokemonLinkCard>
-            </li>
-          ))}
-          {forms.map((form) => (
-            <li key={`form-${form.id}`}>
-              <Item variant="outline" className="h-full flex-nowrap">
-                <ItemMedia>
-                  <PokemonSprite pokemonId={pokemon.id} formIdentifier={form.formIdentifier} />
-                </ItemMedia>
-                <ItemContent className="min-w-0">
-                  <ItemDescription>Forme de {pokemon.name}</ItemDescription>
-                  <ItemTitle>
-                    {capitalize(formatForm(form.formIdentifier || form.identifier))}
-                  </ItemTitle>
-                  <ItemDescription>{formDescription(form)}</ItemDescription>
-                </ItemContent>
-              </Item>
-            </li>
-          ))}
-        </ul>
-      </SectionContent>
-    </Section>
+    <div id="formes" className="flex flex-col gap-3 border-t border-dashed pt-4">
+      <h3 className="label-mono text-center text-muted-foreground">
+        Autres formes de {pokemon.name}
+      </h3>
+      <ul className="flex flex-wrap justify-center gap-3">
+        {varieties.map((entry) => (
+          <li key={entry.id} className="w-full @lg:w-72">
+            <PokemonLinkCard
+              pokemonId={entry.id}
+              identifier={entry.identifier}
+              dexNumber={pokemon.speciesId}
+              name={formatVarietyName(
+                pokemon.name,
+                entry.isDefault ? "" : formOf(entry.identifier),
+              )}
+              gen={gen}
+            >
+              <ItemDescription>
+                {entry.isDefault ? "Variété principale" : `Variété de ${pokemon.name}`}
+              </ItemDescription>
+            </PokemonLinkCard>
+          </li>
+        ))}
+        {forms.map((form) => (
+          <li key={`form-${form.id}`} className="w-full @lg:w-72">
+            <Item variant="outline" className="h-full flex-nowrap">
+              <ItemMedia>
+                <PokemonSprite pokemonId={pokemon.id} formIdentifier={form.formIdentifier} />
+              </ItemMedia>
+              <ItemContent className="min-w-0">
+                <ItemDescription>Forme de {pokemon.name}</ItemDescription>
+                <ItemTitle>
+                  {capitalize(formatForm(form.formIdentifier || form.identifier))}
+                </ItemTitle>
+                <ItemDescription>{formDescription(form)}</ItemDescription>
+              </ItemContent>
+            </Item>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

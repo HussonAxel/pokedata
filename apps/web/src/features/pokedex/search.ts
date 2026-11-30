@@ -34,8 +34,7 @@ export type PokedexSearch = z.infer<typeof pokedexSearchSchema>;
 /** Onglets de la fiche : l'identifiant vit dans l'URL, les libellés ici. */
 export const POKEMON_TABS = [
   ["apercu", "Aperçu"],
-  ["evolutions", "Évolutions"],
-  ["elevage", "Élevage"],
+  ["famille", "Famille"],
   ["attaques", "Attaques"],
   ["rencontres", "Rencontres"],
   ["medias", "Médias"],
@@ -52,3 +51,4 @@ export const pokemonSearchSchema = pokedexSearchSchema.extend({
     .optional()
     .catch(undefined),
 });
+export type PokemonSearch = z.infer<typeof pokemonSearchSchema>;

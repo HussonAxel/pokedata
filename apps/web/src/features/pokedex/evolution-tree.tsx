@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowDownIcon, ArrowRightIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { PokemonPreviewCard } from "@/features/pokedex/pokemon-preview-card";
 import { spriteUrl } from "@/features/pokedex/sprites";
@@ -12,7 +13,7 @@ export type EvolutionStage = {
   name: string;
   evolvesFromSpeciesId: number | null;
   /** Ce qui mène à ce stade depuis le précédent, déjà formulé. */
-  condition: string | null;
+  condition: ReactNode;
 };
 
 type EvolutionTreeProps = {
@@ -78,7 +79,7 @@ function Branch({
   );
 }
 
-function Connector({ condition }: { condition: string | null }) {
+function Connector({ condition }: { condition: ReactNode }) {
   return (
     <div className="flex max-w-60 flex-col items-center gap-1 text-center text-xs text-muted-foreground @3xl:w-28">
       {condition ? <span>{condition}</span> : null}
@@ -103,7 +104,7 @@ function StageCard({
       params={{ pokemonId: stage.identifier }}
       search={{ gen }}
       aria-current={current ? "page" : undefined}
-      className="flex w-full max-w-60 flex-col items-center gap-1 rounded-lg border p-3 text-center hover:bg-muted aria-current:border-primary focus-visible:outline-2 focus-visible:outline-offset-4 @3xl:w-44"
+      className="flex w-full max-w-60 flex-col items-center gap-1 rounded-lg border p-3 text-center hover:bg-muted aria-[current=page]:border-foreground/50 aria-[current=page]:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-4 @3xl:w-44"
     >
       <img
         src={spriteUrl(stage.pokemonId)}

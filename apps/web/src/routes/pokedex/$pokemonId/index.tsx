@@ -9,7 +9,7 @@ import {
 } from "@/features/pokedex/detail/breeding";
 import { PokemonDetailProvider } from "@/features/pokedex/detail/context";
 import { EncountersSection } from "@/features/pokedex/detail/encounters";
-import { EvolutionSection, FormsSection } from "@/features/pokedex/detail/evolutions";
+import { EvolutionSection } from "@/features/pokedex/detail/evolutions";
 import { MediaSection } from "@/features/pokedex/detail/media";
 import { MovesSection } from "@/features/pokedex/detail/moves";
 import {
@@ -100,11 +100,8 @@ function Page() {
             <AbilitiesSection />
             <IdentitySection />
           </TabsContent>
-          <TabsContent value="evolutions" className="flex flex-col gap-6">
+          <TabsContent value="famille" className="flex flex-col gap-6">
             <EvolutionSection />
-            <FormsSection />
-          </TabsContent>
-          <TabsContent value="elevage" className="flex flex-col gap-6">
             <div className="grid items-start gap-6 @3xl:grid-cols-2">
               <TrainingSection />
               <ReproductionSection />

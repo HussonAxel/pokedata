@@ -88,10 +88,12 @@ const TIME_OF_DAY_LABELS: Record<string, string> = {
   dusk: "au crépuscule",
 };
 
-export function formatEvolutionCondition(condition: {
+type EvolutionCondition = {
   triggerName: string | null;
   triggerItem: string | null;
+  triggerItemIdentifier: string | null;
   heldItem: string | null;
+  heldItemIdentifier: string | null;
   minimumLevel: number | null;
   minimumHappiness: number | null;
   minimumBeauty: number | null;
@@ -99,21 +101,35 @@ export function formatEvolutionCondition(condition: {
   timeOfDay: string | null;
   needsOverworldRain: boolean;
   turnUpsideDown: boolean;
-}) {
+};
+
+/**
+ * Morceaux d'une condition d'évolution ; `item` permet de rendre les objets autrement
+ * qu'en texte (lien vers leur fiche).
+ */
+export function evolutionConditionParts<T>(
+  condition: EvolutionCondition,
+  item: (prefix: string, name: string, identifier: string | null) => T,
+) {
+  return [
+    condition.triggerItem
+      ? item("Objet :", condition.triggerItem, condition.triggerItemIdentifier)
+      : condition.triggerName,
+    condition.heldItem ? item("en tenant", condition.heldItem, condition.heldItemIdentifier) : null,
+    condition.minimumLevel !== null ? `niveau ${condition.minimumLevel}` : null,
+    condition.minimumHappiness !== null ? `bonheur ≥ ${condition.minimumHappiness}` : null,
+    condition.minimumBeauty !== null ? `beauté ≥ ${condition.minimumBeauty}` : null,
+    condition.minimumAffection !== null ? `affection ≥ ${condition.minimumAffection}` : null,
+    condition.timeOfDay ? (TIME_OF_DAY_LABELS[condition.timeOfDay] ?? condition.timeOfDay) : null,
+    condition.needsOverworldRain ? "sous la pluie" : null,
+    condition.turnUpsideDown ? "console retournée" : null,
+  ].filter((part) => part !== null);
+}
+
+export function formatEvolutionCondition(condition: EvolutionCondition) {
   return (
-    [
-      condition.triggerItem ? `Objet : ${condition.triggerItem}` : condition.triggerName,
-      condition.heldItem ? `en tenant ${condition.heldItem}` : null,
-      condition.minimumLevel !== null ? `niveau ${condition.minimumLevel}` : null,
-      condition.minimumHappiness !== null ? `bonheur ≥ ${condition.minimumHappiness}` : null,
-      condition.minimumBeauty !== null ? `beauté ≥ ${condition.minimumBeauty}` : null,
-      condition.minimumAffection !== null ? `affection ≥ ${condition.minimumAffection}` : null,
-      condition.timeOfDay ? (TIME_OF_DAY_LABELS[condition.timeOfDay] ?? condition.timeOfDay) : null,
-      condition.needsOverworldRain ? "sous la pluie" : null,
-      condition.turnUpsideDown ? "console retournée" : null,
-    ]
-      .filter(Boolean)
-      .join(" · ") || "Condition non renseignée"
+    evolutionConditionParts(condition, (prefix, name) => `${prefix} ${name}`).join(" · ") ||
+    "Condition non renseignée"
   );
 }
 
