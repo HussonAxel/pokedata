@@ -97,7 +97,7 @@ export function SectionRail({ state }: { state: ShellState }) {
           title={toggleLabel}
           aria-expanded={navigationExpanded}
           aria-controls="navigation-pages"
-          data-cuelume-toggle=""
+          data-cuelume-tap={navigationExpanded ? "close" : "open"}
         >
           {navigationExpanded ? <PanelLeftCloseIcon /> : <MenuIcon />}
         </Button>
