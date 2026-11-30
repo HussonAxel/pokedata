@@ -1,6 +1,7 @@
 import {
   RESOURCES,
   catchUp,
+  fillBoard,
   newGame,
   type ActionResult,
   type Dex,
@@ -35,7 +36,13 @@ export function useFoyerGame(dex: Dex, saved: GameState | null) {
     const now = Date.now();
     const base = saved ?? newGame(now, Math.floor(Math.random() * 2 ** 32));
     const result = catchUp(base, dex, now);
-    return { state: result.state, gained: saved ? result.gained : {}, isNew: !saved };
+    // Le tableau des missions se remplit dès l'arrivée (et après une migration).
+    const state = fillBoard(result.state, dex);
+    return {
+      state,
+      gained: saved ? result.gained : {},
+      isNew: !saved || state !== result.state,
+    };
   });
   const stateRef = useRef(initial.state);
   const dirtyRef = useRef(initial.isNew);

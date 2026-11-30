@@ -27,6 +27,7 @@ import {
   throwBall,
 } from "./run";
 import { legendLevel } from "./run";
+import { deliverMission, dropMission, fillBoard, openSpecials, rankIndex, RANKS } from "./missions";
 import { performRitual, ritualFor } from "./rituals";
 import { guardianAura } from "./simulation";
 import { migrateSave, newGame, newMon, type GameState } from "./state";
@@ -505,6 +506,83 @@ describe("rituels des légendaires", () => {
   });
 });
 
+describe("tableau des missions", () => {
+  it("garde trois demandes et remplace celles qu'on retire", () => {
+    const state = fillBoard(newGame(NOW, 3), dex);
+    expect(state.missions.board).toHaveLength(3);
+    expect(fillBoard(state, dex)).toBe(state);
+    const first = state.missions.board[0]!;
+    const next = ok(dropMission(state, dex, first.id)).state;
+    expect(next.missions.board).toHaveLength(3);
+    expect(next.missions.board.some((mission) => mission.id === first.id)).toBe(false);
+  });
+
+  it("paie une livraison et fait monter le rang", () => {
+    let state = newGame(NOW, 3);
+    state.missions.board = [
+      {
+        id: 1,
+        kind: "deliver",
+        clientId: 16,
+        region: 1,
+        cost: { berries: 10 },
+        reward: { knowledge: 4 },
+        points: 60,
+      },
+    ];
+    state = ok(deliverMission(state, dex, 1)).state;
+    expect(state.resources.berries).toBe(10);
+    expect(state.resources.knowledge).toBe(4);
+    expect(RANKS[rankIndex(state.missions.points)]!.name).toBe("Bronze");
+    expect(state.missions.board).toHaveLength(1);
+    expect(state.missions.log[0]).toContain("Mission accomplie");
+  });
+
+  it("secourt un client en atteignant son étage, et débloque une mission spéciale", () => {
+    let state: GameState = newGame(NOW, 5);
+    state.missions.points = 60;
+    state.missions.board = [
+      {
+        id: 7,
+        kind: "explore",
+        clientId: 16,
+        region: 1,
+        layer: 0,
+        reward: { candy: 1 },
+        points: 25,
+      },
+    ];
+    const specials = openSpecials(state);
+    expect(specials.map((mission) => mission.keyItem)).toEqual(["old-sea-map"]);
+    state = ok(startRun(state, 1, [1])).state;
+    const first = reachableNodes(state.run!)[0]!;
+    state.run!.nodes.find((node) => node.id === first.id)!.kind = "gather";
+    state = ok(enterNode(state, dex, first.id)).state;
+    expect(state.missions.board.some((mission) => mission.id === 7)).toBe(false);
+    expect(state.run!.log[0]!.details.some((line) => line.startsWith("Mission accomplie"))).toBe(
+      true,
+    );
+    expect(state.missions.points).toBe(85);
+  });
+
+  it("ajoute objets clés et espèces aux rituels iconiques", () => {
+    const state = newGame(NOW, 1);
+    const mewtwo = { ...species(144), id: 150, legendary: true };
+    const ritual = ritualFor(state, dex, mewtwo);
+    expect(ritual.lore).toContain("Grotte Azurée");
+    expect(ritual.requirements.at(-1)).toMatchObject({ target: 3, met: false });
+
+    const mew = { ...species(144), id: 151, mythical: true };
+    const withMap = ritualFor(
+      { ...state, missions: { ...state.missions, keyItems: ["old-sea-map"] } },
+      dex,
+      mew,
+    );
+    expect(withMap.mythical).toBe(true);
+    expect(withMap.requirements.find((r) => r.label.includes("Vieille Carte"))?.met).toBe(true);
+  });
+});
+
 describe("sauvegarde", () => {
   it("migre une sauvegarde de la version 1", () => {
     const old = {
@@ -514,7 +592,8 @@ describe("sauvegarde", () => {
       expedition: { region: 1, ball: "pokeball", startedAt: 0, endsAt: 1 },
     };
     const migrated = migrateSave(old) as GameState;
-    expect(migrated.version).toBe(4);
+    expect(migrated.version).toBe(5);
+    expect(migrated.missions.board).toEqual([]);
     expect(migrated.rituals).toEqual([]);
     expect(migrated.resources.pokeball).toBe(3);
     expect(migrated.mons[0]).toMatchObject({ level: 5, xp: 125, stamina: 1, resting: false });
