@@ -38,6 +38,8 @@ const itemVariants = cva(
       variant: {
         default: "border-transparent",
         outline: "border-border",
+        // Contour avec un léger anneau rouge signal : ce qui doit ressortir (talent caché).
+        signal: "border-border ring-1 ring-signal/25",
         muted: "border-transparent bg-muted/50",
         // Ligne d'une colonne de navigation : l'élément sélectionné s'inverse.
         column:
