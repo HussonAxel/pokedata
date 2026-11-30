@@ -18,6 +18,7 @@ import { ResourceBar } from "@/features/foyer/foyer-ui";
 import { MonBox } from "@/features/foyer/mon-box";
 import { MonDialog, type MonTarget } from "@/features/foyer/mon-dialog";
 import { foyerAccessOptions, foyerDexOptions, foyerSaveOptions } from "@/features/foyer/queries";
+import { RitualsView } from "@/features/foyer/rituals-view";
 import { useFoyerGame } from "@/features/foyer/use-foyer-game";
 import { ExpeditionsView } from "@/features/foyer/expeditions";
 import { DexView, WorkshopView } from "@/features/foyer/views";
@@ -66,6 +67,7 @@ const TABS = [
   { id: "domain", label: "Domaine" },
   { id: "dex", label: "Pokédex" },
   { id: "expeditions", label: "Expéditions" },
+  { id: "legends", label: "Légendaires" },
   { id: "workshop", label: "Atelier" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
@@ -142,6 +144,7 @@ function Game({ dex, saved }: { dex: Dex; saved: GameState | null }) {
           />
         )}
         {tab === "expeditions" && <ExpeditionsView state={state} dex={dex} apply={apply} />}
+        {tab === "legends" && <RitualsView state={state} dex={dex} apply={apply} />}
         {tab === "workshop" && <WorkshopView state={state} apply={apply} />}
       </div>
 

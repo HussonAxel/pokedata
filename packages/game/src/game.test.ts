@@ -26,6 +26,9 @@ import {
   startRun,
   throwBall,
 } from "./run";
+import { legendLevel } from "./run";
+import { performRitual, ritualFor } from "./rituals";
+import { guardianAura } from "./simulation";
 import { migrateSave, newGame, newMon, type GameState } from "./state";
 import { bestEffectiveness, effectiveness } from "./type-chart";
 import { createDex, type PokemonType, type Species } from "./types";
@@ -447,6 +450,61 @@ describe("expéditions", () => {
   });
 });
 
+describe("rituels des légendaires", () => {
+  it("demande Pokédex régional, type et niveau, puis une offrande", () => {
+    let state: GameState = newGame(NOW, 2);
+    const artikodin = species(144);
+    let ritual = ritualFor(state, dex, artikodin);
+    expect(ritual.status).toBe("locked");
+    expect(ritual.requirements.map((requirement) => requirement.met)).toEqual([true, false, false]);
+    expect(performRitual(state, dex, 144).ok).toBe(false);
+
+    // Trois Pokémon Glace et un Pokémon entraîné.
+    for (const uid of [80, 81, 82]) state.mons.push({ ...newMon(uid, 144, 5) });
+    state.mons.push({ ...newMon(83, 134, 30) });
+    ritual = ritualFor(state, dex, artikodin);
+    expect(ritual.status).toBe("ready");
+    Object.assign(state.resources, { knowledge: 500, energy: 500, candy: 5 });
+    state = ok(performRitual(state, dex, 144)).state;
+    expect(state.rituals).toEqual([144]);
+    expect(ritualFor(state, dex, artikodin).status).toBe("summoned");
+    expect(performRitual(state, dex, 144).ok).toBe(false);
+    expect(performRitual(state, dex, 1).ok).toBe(false);
+  });
+
+  it("fait du légendaire invoqué le gardien de sa région, et le retire une fois capturé", () => {
+    let state: GameState = newGame(NOW, 12);
+    state.rituals = [144];
+    state.resources.superball = 3;
+    state = ok(startRun(state, 1, [10])).state;
+    const boss = state.run!.nodes.find((node) => node.kind === "boss")!;
+    state.run!.position = state.run!.nodes.find((node) => node.next.includes(boss.id))!.id;
+    state = ok(enterNode(state, dex, boss.id)).state;
+    expect(state.run!.encounter).toMatchObject({ speciesId: 144, level: legendLevel(1) });
+
+    state = ok(beginBattle(state)).state;
+    const caught = ok(
+      settleBattle(state, dex, {
+        result: "captured",
+        hp: {},
+        participants: [10],
+        turns: 5,
+        ball: "superball",
+      }),
+    ).state;
+    expect(caught.rituals).toEqual([]);
+    expect(caught.caught).toContain(144);
+    expect(caught.run!.status).toBe("won");
+  });
+
+  it("donne une aura au bâtiment où travaille un légendaire", () => {
+    const state = newGame(NOW, 1);
+    expect(guardianAura(state, dex, "spring")).toBe(0);
+    state.mons.push({ ...newMon(90, 144, 20), job: "spring" });
+    expect(guardianAura(state, dex, "spring")).toBe(0.25);
+  });
+});
+
 describe("sauvegarde", () => {
   it("migre une sauvegarde de la version 1", () => {
     const old = {
@@ -456,7 +514,8 @@ describe("sauvegarde", () => {
       expedition: { region: 1, ball: "pokeball", startedAt: 0, endsAt: 1 },
     };
     const migrated = migrateSave(old) as GameState;
-    expect(migrated.version).toBe(3);
+    expect(migrated.version).toBe(4);
+    expect(migrated.rituals).toEqual([]);
     expect(migrated.resources.pokeball).toBe(3);
     expect(migrated.mons[0]).toMatchObject({ level: 5, xp: 125, stamina: 1, resting: false });
     expect(migrated.run).toBeNull();

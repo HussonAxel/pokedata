@@ -9,6 +9,7 @@ import {
   assign,
   canPay,
   isAway,
+  guardianAura,
   isSynergyActive,
   synergiesFor,
   type BuildingId,
@@ -92,6 +93,11 @@ export function BuildingPanel({
           {STAT_LABELS[building.stats[0]]} (60 %) et {STAT_LABELS[building.stats[1]]} (40 %).
           {building.consumes && " Consomme 2 minerai par lingot."}
         </p>
+        {guardianAura(state, dex, id) > 0 && (
+          <p className="rounded-lg bg-success/10 px-2 py-1 text-sm text-success">
+            Aura de gardien : +{Math.round(guardianAura(state, dex, id) * 100)} % de production.
+          </p>
+        )}
       </header>
 
       {synergies.length > 0 && (

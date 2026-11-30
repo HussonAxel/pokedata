@@ -1,7 +1,7 @@
 import { BUILDING_IDS, RESOURCE_IDS, type BuildingId, type Cost, type ResourceId } from "./data";
 import { BASE_LEVEL, xpForLevel } from "./levels";
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 /** Un individu de la boîte. Plusieurs individus peuvent partager une espèce. */
 export interface Mon {
@@ -109,6 +109,8 @@ export interface GameState {
   run: Run | null;
   /** Nombre de boss vaincus par région. */
   clears: Record<string, number>;
+  /** Légendaires invoqués par un rituel, qui attendent dans leur région. */
+  rituals: number[];
   nextUid: number;
   /** Dernier instant simulé, en millisecondes epoch. */
   lastTick: number;
@@ -161,6 +163,7 @@ export function newGame(now: number, seed: number): GameState {
     regions: [1],
     run: null,
     clears: {},
+    rituals: [],
     nextUid: mons.length + 1,
     lastTick: now,
     seed: seed >>> 0,
@@ -171,6 +174,7 @@ export function newGame(now: number, seed: number): GameState {
  * Remet une ancienne sauvegarde au format courant, version après version.
  * v1 → v2 : plus d'expéditions minutées (la ball engagée est rendue), arrivée des niveaux.
  * v2 → v3 : arrivée de la fatigue, tout le monde repart en pleine forme.
+ * v3 → v4 : arrivée des rituels des légendaires.
  */
 export function migrateSave(raw: unknown): unknown {
   if (!raw || typeof raw !== "object") return raw;
@@ -204,6 +208,7 @@ export function migrateSave(raw: unknown): unknown {
       })),
     };
   }
+  if (save.version === 3) save = { ...save, version: 4, rituals: [] };
   return save;
 }
 
