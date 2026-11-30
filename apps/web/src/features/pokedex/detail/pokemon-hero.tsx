@@ -5,7 +5,7 @@ import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 
 import { Fact, FactList } from "@/components/fact-list";
 import { GenerationSelect } from "@/components/generation-select";
-import { PageEyebrow, PageHeader, PageMeta, PageTitle } from "@/components/page-header";
+import { PageHeader, PageMeta, PageTitle } from "@/components/page-header";
 import { formatMeasurement, formatVarietyName } from "@/features/pokedex/detail-format";
 import { PokemonMemberActions } from "@/features/member/pokemon-actions";
 import { usePokemonDetail } from "@/features/pokedex/detail/context";
@@ -88,9 +88,6 @@ export function PokemonHero() {
           className="size-32 @lg:size-44"
         />
         <PageHeader>
-          <PageEyebrow>
-            pokémon ( <DexNumber value={pokemon.dexNumber} className="text-foreground" /> )
-          </PageEyebrow>
           <PageTitle>{formatVarietyName(pokemon.name, pokemon.formSuffix)}</PageTitle>
           {pokemon.genus ? <p className="text-muted-foreground">{pokemon.genus}</p> : null}
           <div className="flex flex-wrap gap-2 pt-1">
@@ -99,6 +96,9 @@ export function PokemonHero() {
             ))}
           </div>
           <FactList className="grid-flow-col justify-start pt-2">
+            <Fact label="Pokédex">
+              <DexNumber value={pokemon.dexNumber} />
+            </Fact>
             <Fact label="Taille">{formatMeasurement(pokemon.height, "m")}</Fact>
             <Fact label="Poids">{formatMeasurement(pokemon.weight, "kg")}</Fact>
           </FactList>
