@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { Badge } from "@pokedata/ui/components/badge";
+import { Link } from "@tanstack/react-router";
 
 import { Fact, FactList } from "@/components/fact-list";
 import {
@@ -79,7 +80,7 @@ export function ReproductionSection() {
 }
 
 export function EggGroupsSection() {
-  const { pokemon } = usePokemonDetail();
+  const { pokemon, gen } = usePokemonDetail();
 
   return (
     <Section id="reproduction-groupes">
@@ -91,7 +92,19 @@ export function EggGroupsSection() {
           <ul className="flex flex-wrap gap-2">
             {pokemon.eggGroups.map((group) => (
               <li key={group.id}>
-                <Badge variant="outline">{group.name}</Badge>
+                <Badge
+                  variant="outline"
+                  data-cuelume-navigate=""
+                  render={
+                    <Link
+                      to="/encyclopedie/groupes-oeufs/$groupeId"
+                      params={{ groupeId: group.identifier }}
+                      search={{ gen }}
+                    />
+                  }
+                >
+                  {group.name}
+                </Badge>
               </li>
             ))}
           </ul>

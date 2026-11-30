@@ -4,6 +4,7 @@ import { protectedProcedure, publicProcedure } from "../index";
 
 import { pokedexRouter } from "./pokedex";
 import { catalogRouter } from "./catalog";
+import { eggGroupsRouter } from "./egg-groups";
 import { foyerRouter } from "./foyer";
 import { berriesRouter, itemsRouter } from "./items";
 import { memberRouter } from "./member";
@@ -29,6 +30,7 @@ export const appRouter = {
   items: itemsRouter,
   berries: berriesRouter,
   types: typesRouter,
+  eggGroups: eggGroupsRouter,
   foyer: foyerRouter,
 };
 export type AppRouter = typeof appRouter;
