@@ -592,7 +592,8 @@ describe("sauvegarde", () => {
       expedition: { region: 1, ball: "pokeball", startedAt: 0, endsAt: 1 },
     };
     const migrated = migrateSave(old) as GameState;
-    expect(migrated.version).toBe(6);
+    expect(migrated.version).toBe(7);
+    expect(migrated.daycare.parents).toEqual([]);
     expect(migrated.mons[0]).toMatchObject({ abilitySlot: 1, shiny: false });
     expect(migrated.missions.board).toEqual([]);
     expect(migrated.rituals).toEqual([]);

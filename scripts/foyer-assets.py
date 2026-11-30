@@ -159,6 +159,7 @@ def main():
         "spinnery": ("fortree", 3, 4, 5, 4),  # cabane de Cimetronelle
         "lab": ("fortree", 4, 20, 3, 6),  # institut météorologique
         "center": ("general", 0, 9, 4, 4),  # Centre Pokémon (place)
+        "daycare": ("lavaridge", 0, 4, 3, 5),  # maison de Vermilava (Pension)
     }
 
     (OUT / "buildings").mkdir(parents=True, exist_ok=True)

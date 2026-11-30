@@ -1,7 +1,7 @@
-import type { BuildingId, GameState } from "@pokedata/game";
+import type { GameState } from "@pokedata/game";
 import { useEffect, useRef } from "react";
 
-import type { DomainScene } from "./domain-scene";
+import type { DomainScene, Plot } from "./domain-scene";
 
 /**
  * Canvas Phaser de la carte. Phaser touche à `window` dès son import : il est chargé
@@ -14,8 +14,8 @@ export function DomainMap({
   onSelectMon,
 }: {
   state: GameState;
-  selected: BuildingId | null;
-  onSelectBuilding: (id: BuildingId) => void;
+  selected: Plot | null;
+  onSelectBuilding: (id: Plot) => void;
   onSelectMon: (uid: number) => void;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);

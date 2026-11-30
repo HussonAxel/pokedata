@@ -15,7 +15,7 @@ function seededDraw(seed: number) {
   };
 }
 
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 /** Un individu de la boîte. Plusieurs individus peuvent partager une espèce. */
 export interface Mon {
@@ -151,6 +151,33 @@ export const newMissions = (): MissionsState => ({
   nextId: 1,
 });
 
+/** Un œuf de la Pension, avec ce que le bébé héritera. */
+export interface Egg {
+  id: number;
+  speciesId: number;
+  nature: string;
+  abilitySlot: number;
+  shiny: boolean;
+  /** Secondes avant l'éclosion. */
+  hatch: number;
+}
+
+export interface DaycareState {
+  /** Jusqu'à deux Pokémon en pension, par uid. */
+  parents: number[];
+  /** Secondes accumulées vers le prochain œuf. */
+  progress: number;
+  eggs: Egg[];
+  nextEggId: number;
+}
+
+export const newDaycare = (): DaycareState => ({
+  parents: [],
+  progress: 0,
+  eggs: [],
+  nextEggId: 1,
+});
+
 export interface GameState {
   version: typeof SAVE_VERSION;
   resources: Record<ResourceId, number>;
@@ -170,6 +197,7 @@ export interface GameState {
   rituals: number[];
   /** Tableau des missions, rang d'équipe et objets clés. */
   missions: MissionsState;
+  daycare: DaycareState;
   nextUid: number;
   /** Dernier instant simulé, en millisecondes epoch. */
   lastTick: number;
@@ -237,6 +265,7 @@ export function newGame(now: number, seed: number): GameState {
     clears: {},
     rituals: [],
     missions: newMissions(),
+    daycare: newDaycare(),
     nextUid: mons.length + 1,
     lastTick: now,
     seed: seed >>> 0,
@@ -250,6 +279,7 @@ export function newGame(now: number, seed: number): GameState {
  * v3 → v4 : arrivée des rituels des légendaires.
  * v4 → v5 : arrivée du tableau des missions et des objets clés.
  * v5 → v6 : natures, talents et chromatiques ; tirés de l'uid pour les Pokémon existants.
+ * v6 → v7 : arrivée de la Pension.
  */
 export function migrateSave(raw: unknown): unknown {
   if (!raw || typeof raw !== "object") return raw;
@@ -300,15 +330,16 @@ export function migrateSave(raw: unknown): unknown {
       }),
     };
   }
+  if (save.version === 6) save = { ...save, version: 7, daycare: newDaycare() };
   return save;
 }
 
 export const workersOf = (state: GameState, building: BuildingId) =>
   state.mons.filter((mon) => mon.job === building);
 
-/** Un Pokémon parti en expédition ne peut pas travailler. */
+/** Un Pokémon parti en expédition ou laissé à la Pension ne peut pas travailler. */
 export const isAway = (state: GameState, uid: number) =>
-  !!state.run?.team.some((member) => member.uid === uid);
+  !!state.run?.team.some((member) => member.uid === uid) || state.daycare.parents.includes(uid);
 
 export function register(state: GameState, speciesId: number, caught: boolean) {
   if (!state.seen.includes(speciesId)) state.seen.push(speciesId);

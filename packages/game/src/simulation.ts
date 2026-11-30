@@ -10,6 +10,8 @@ import {
 import { workerEfficiency } from "./efficiency";
 import { advanceStamina } from "./fatigue";
 import { isAway, workersOf, type GameState } from "./state";
+import { advanceDaycare } from "./daycare";
+import { eventProduction } from "./events";
 import { synergyMultiplier } from "./synergies";
 import { dayShare, isDay } from "./traits";
 
@@ -44,7 +46,9 @@ function unitRate(state: GameState, dex: Dex, buildingId: BuildingId): number {
     BASE_RATE *
     BUILDINGS[buildingId].pace *
     levelMultiplier(state.buildings[buildingId]) *
-    (synergyMultiplier(state, dex, buildingId) + guardianAura(state, dex, buildingId))
+    (synergyMultiplier(state, dex, buildingId) +
+      guardianAura(state, dex, buildingId) +
+      eventProduction(state, buildingId))
   );
 }
 
@@ -90,6 +94,7 @@ export function advanceInPlace(state: GameState, dex: Dex, seconds: number): Gai
       effort.set(mon.job!, (effort.get(mon.job!) ?? 0) + value);
     }
   }
+  advanceDaycare(state, dex, seconds);
   for (const id of PRODUCTION_ORDER) {
     const building = BUILDINGS[id];
     let produced = (effort.get(id) ?? 0) * rates.get(id)!;

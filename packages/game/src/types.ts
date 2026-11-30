@@ -66,6 +66,8 @@ export interface Species {
   mythical?: boolean;
   /** Talents par emplacement (identifiants PokéAPI) : premier, second, caché. */
   abilities?: readonly (string | null)[];
+  /** Groupes d'œufs (identifiants PokéAPI : « monster », « ditto », « no-eggs »…). */
+  eggGroups?: readonly string[];
 }
 
 export type Dex = ReadonlyMap<number, Species>;

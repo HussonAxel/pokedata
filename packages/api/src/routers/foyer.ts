@@ -146,6 +146,23 @@ const gameStateSchema = z.object({
     log: z.array(z.string().max(300)).max(20),
     nextId: z.number().int().positive(),
   }),
+  daycare: z.object({
+    parents: z.array(z.number().int().positive()).max(2),
+    progress: z.number().min(0),
+    eggs: z
+      .array(
+        z.object({
+          id: z.number().int().positive(),
+          speciesId: z.number().int().positive(),
+          nature: z.string().max(20),
+          abilitySlot: z.number().int().min(0).max(2),
+          shiny: z.boolean(),
+          hatch: z.number().min(0),
+        }),
+      )
+      .max(3),
+    nextEggId: z.number().int().positive(),
+  }),
   nextUid: z.number().int().positive(),
   lastTick: z.number(),
   seed: z.number().int().min(0),
@@ -169,6 +186,7 @@ function loadDex(db: Context["db"]): Promise<Species[]> {
       legendary: boolean;
       mythical: boolean;
       abilities: (string | null)[] | null;
+      egg_groups: string[] | null;
     }>(
       sql`
       with variety as (
@@ -198,6 +216,12 @@ function loadDex(db: Context["db"]): Promise<Species[]> {
         join ability a on a.id = pa.ability_id
         group by pa.pokemon_id
       ),
+      egg_groups as (
+        select peg.species_id, array_agg(eg.identifier order by eg.id) as egg_groups
+        from pokemon_egg_group peg
+        join egg_group eg on eg.id = peg.egg_group_id
+        group by peg.species_id
+      ),
       types as (
         select t.pokemon_id, string_agg(tt.identifier, '/' order by t.slot) as types
         from pokemon_type t
@@ -208,12 +232,13 @@ function loadDex(db: Context["db"]): Promise<Species[]> {
       select sp.id, coalesce(fr.name, sp.identifier) as name, types.types, stats.stats,
         sp.evolves_from_species_id as evolves_from, sp.generation_id as generation,
         sp.capture_rate, (sp.is_legendary or sp.is_mythical) as legendary,
-        sp.is_mythical as mythical, abilities.abilities
+        sp.is_mythical as mythical, abilities.abilities, egg_groups.egg_groups
       from species sp
       join variety on variety.species_id = sp.id
       join stats on stats.pokemon_id = variety.id
       join types on types.pokemon_id = variety.id
       left join abilities on abilities.pokemon_id = variety.id
+      left join egg_groups on egg_groups.species_id = sp.id
       left join species_name fr on fr.species_id = sp.id and fr.language = 'fr'
       order by sp.id
     `,
@@ -232,6 +257,7 @@ function loadDex(db: Context["db"]): Promise<Species[]> {
           legendary: row.legendary,
           mythical: row.mythical,
           abilities: row.abilities ?? [],
+          eggGroups: row.egg_groups ?? [],
         };
       }),
     )

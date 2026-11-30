@@ -29,7 +29,9 @@ const GROUND = {
 } as const;
 
 type Zone = { x: number; y: number; w: number; h: number };
-type ZoneId = BuildingId | "plaza" | "extra";
+/** Ce qu'on peut sélectionner sur la carte : un bâtiment de production ou la Pension. */
+export type Plot = BuildingId | "daycare";
+type ZoneId = Plot | "plaza";
 
 /** Trois colonnes de 10 tuiles, trois rangées de 7, séparées par des chemins de sable. */
 const zone = (col: number, row: number): Zone => ({ x: col * 11, y: row * 8, w: 10, h: 7 });
@@ -42,7 +44,7 @@ const ZONES: Record<ZoneId, Zone> = {
   generator: zone(2, 1),
   forge: zone(0, 2),
   spinnery: zone(1, 2),
-  extra: zone(2, 2),
+  daycare: zone(2, 2),
 };
 
 /** Image de chaque bâtiment, posée sur la droite de sa parcelle. */
@@ -54,6 +56,7 @@ const BUILDING_IMAGE: Partial<Record<ZoneId, string>> = {
   forge: "forge",
   spinnery: "spinnery",
   plaza: "center",
+  daycare: "daycare",
 };
 
 const SPRITE_COLLAB = "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/master/sprite";
@@ -74,7 +77,7 @@ interface Walker {
 }
 
 export interface DomainCallbacks {
-  onSelectBuilding: (id: BuildingId) => void;
+  onSelectBuilding: (id: Plot) => void;
   onSelectMon: (uid: number) => void;
 }
 
@@ -95,7 +98,7 @@ function seeded(seed: number) {
 export class DomainScene extends Phaser.Scene {
   private callbacks: DomainCallbacks;
   private walkers = new Map<number, Walker>();
-  private labels = new Map<BuildingId, Phaser.GameObjects.Text>();
+  private labels = new Map<Plot, Phaser.GameObjects.Text>();
   /** Zone de promenade de chaque parcelle (à gauche du bâtiment), en pixels. */
   private walkAreas = new Map<ZoneId, Phaser.Geom.Rectangle>();
   private selection?: Phaser.GameObjects.Graphics;
@@ -236,24 +239,13 @@ export class DomainScene extends Phaser.Scene {
       .lineStyle(1, 0x3f6b2c, 0.45)
       .strokeRect(bounds.x + 0.5, bounds.y + 0.5, bounds.width - 1, bounds.height - 1);
 
-    if (id === "extra") {
-      // Le terrain à bâtir est encore une prairie sauvage : hautes herbes et quelques fleurs.
-      for (let y = area.y; y < area.y + area.h; y++) {
-        for (let x = area.x; x < area.x + area.w; x++) {
-          const roll = random();
-          this.tile(x, y, roll < 0.08 ? GROUND.redFlowers : GROUND.tallGrass, 1);
+    if (id === "daycare") {
+      // Autour de la Pension, la prairie reste sauvage : hautes herbes sur le bas de la parcelle.
+      for (let y = area.y + area.h - 2; y < area.y + area.h; y++) {
+        for (let x = area.x; x < area.x + 6; x++) {
+          this.tile(x, y, random() < 0.15 ? GROUND.redFlowers : GROUND.tallGrass, 1);
         }
       }
-      this.add
-        .text(bounds.centerX, bounds.centerY, "Terrain à bâtir", {
-          ...this.textStyle("#ffffff"),
-          backgroundColor: "#1d2b1acc",
-          padding: { x: 3, y: 1 },
-        })
-        .setOrigin(0.5)
-        .setResolution(4)
-        .setDepth(950);
-      return;
     }
     const label = this.add
       .text(bounds.x + 3, bounds.y + 3, id === "plaza" ? "Place" : "", {
@@ -283,6 +275,12 @@ export class DomainScene extends Phaser.Scene {
       return;
     }
     this.night?.setVisible(!isDay(state.lastTick));
+    const eggs = state.daycare.eggs.length;
+    this.labels
+      .get("daycare")
+      ?.setText(
+        `Pension · ${state.daycare.parents.length}/2${eggs ? ` · ${eggs} œuf${eggs > 1 ? "s" : ""}` : ""}`,
+      );
     for (const id of BUILDING_IDS) {
       const workers = state.mons.filter((mon) => mon.job === id).length;
       const level = state.buildings[id];
@@ -296,7 +294,9 @@ export class DomainScene extends Phaser.Scene {
     for (const mon of state.mons) {
       if (away.has(mon.uid)) continue;
       alive.add(mon.uid);
-      const area: ZoneId = mon.job ?? "plaza";
+      const area: ZoneId = state.daycare.parents.includes(mon.uid)
+        ? "daycare"
+        : (mon.job ?? "plaza");
       const existing = this.walkers.get(mon.uid);
       if (existing && existing.speciesId === mon.speciesId && existing.shiny === mon.shiny) {
         if (existing.zone !== area) {
@@ -315,7 +315,7 @@ export class DomainScene extends Phaser.Scene {
     }
   }
 
-  highlight(id: BuildingId | null) {
+  highlight(id: Plot | null) {
     this.selection?.clear();
     if (!id || !this.selection) return;
     const area = ZONES[id];
