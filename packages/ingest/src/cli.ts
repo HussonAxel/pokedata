@@ -1,3 +1,4 @@
+import { runCustomDex } from "./custom-dex.ts";
 import { runFetch } from "./fetch.ts";
 import { runStage } from "./stage.ts";
 import { runTransform } from "./transform.ts";
@@ -6,6 +7,7 @@ const commands = {
   fetch: runFetch,
   stage: runStage,
   transform: runTransform,
+  "custom-dex": runCustomDex,
 };
 
 type CommandName = keyof typeof commands;

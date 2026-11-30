@@ -107,3 +107,36 @@ select generation_id, count(*) from pokemon_stat where pokemon_id = 25 group by 
 - Les sprites, illustrations et cris ne sont pas dans ces CSV. Ils vivent dans le
   dépôt séparé [`PokeAPI/sprites`](https://github.com/PokeAPI/sprites) et feront
   l'objet d'une étape distincte.
+
+## Dex custom : jeux modifiés
+
+La section `/dex-custom` affiche le Pokédex d'un jeu modifié (ROM hack) tel qu'il
+est dans la ROM : statistiques, talents, attaques par niveau, CT/CS et œuf,
+évolutions, formes, et lieux de capture avec niveaux et taux de rencontre.
+
+Ces données ne viennent pas de PokéAPI. Un outil externe les extrait de la ROM
+dans un fichier JSON (`meta.format` = 1, voir `packages/api/src/custom-dex/source.ts`),
+importé tel quel dans la table `custom_dex`, un document par jeu :
+
+```bash
+pnpm ingest:custom-dex chemin/vers/boundless-black-2.json
+```
+
+Un nouvel import du même jeu (`meta.slug`) remplace le précédent ; le site
+reconstruit son modèle à la requête suivante. Le fichier reste **hors du dépôt** :
+ses données appartiennent à l'auteur du jeu, et le dépôt est public. Ne l'importer
+en production qu'avec l'accord de cet auteur.
+
+Les noms anglais de la ROM sont rapprochés du catalogue **à la lecture**, pas à
+l'import : noms français, liens vers les fiches officielles, sprites des formes
+régionales et Méga. Les noms d'espèces que les jeux de cinquième génération
+coupent à dix caractères (« Fletchindr ») sont complétés quand un seul nom
+convient. Rejouer `ingest:transform` met donc les noms à jour sans réimporter.
+
+En production, le fichier doit être visible du conteneur :
+
+```bash
+docker compose -f docker-compose.prod.yml run --rm --no-deps --workdir /app \
+  -v "$PWD/boundless-black-2.json:/tmp/dex.json:ro" web \
+  node packages/ingest/src/cli.ts custom-dex /tmp/dex.json
+```

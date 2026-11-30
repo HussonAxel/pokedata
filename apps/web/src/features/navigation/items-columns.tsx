@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 
+import { CustomDexLocationColumn, CustomDexPokemonColumn } from "@/features/custom-dex/columns";
 import { BerryColumn, ItemColumn, MoveColumn, TalentColumn } from "@/features/encyclopedia/columns";
 import { PokemonPager } from "@/features/pokedex/detail/pokemon-hero";
 import { PokemonColumn } from "@/features/pokedex/pokemon-column";
@@ -22,6 +23,16 @@ export const ITEMS_COLUMNS = {
   attaques: { Column: MoveColumn, label: "Attaques", pickLabel: "Changer d’attaque" },
   objets: { Column: ItemColumn, label: "Objets", pickLabel: "Changer d’objet" },
   baies: { Column: BerryColumn, label: "Baies", pickLabel: "Changer de baie" },
+  dexCustom: {
+    Column: CustomDexPokemonColumn,
+    label: "Dex custom",
+    pickLabel: "Changer de Pokémon",
+  },
+  dexCustomLieux: {
+    Column: CustomDexLocationColumn,
+    label: "Lieux de capture",
+    pickLabel: "Changer de lieu",
+  },
 } satisfies Record<
   string,
   {

@@ -96,6 +96,37 @@ export const pages = [
     description: "Espace prévu pour détail du pokédex régional.",
   },
   {
+    path: "/dex-custom",
+    title: "Dex custom",
+    section: "Explorer",
+    description:
+      "Pokédex de jeux modifiés : statistiques, attaques, évolutions et lieux de capture tirés de la ROM.",
+  },
+  {
+    path: "/dex-custom/$dexId",
+    title: "Pokédex du jeu",
+    section: "Explorer",
+    description: "Espèces et formes d’un jeu modifié.",
+  },
+  {
+    path: "/dex-custom/$dexId/$pokemonId",
+    title: "Fiche du dex custom",
+    section: "Explorer",
+    description: "Statistiques, attaques, famille et lieux de capture d’un Pokémon du jeu.",
+  },
+  {
+    path: "/dex-custom/$dexId/lieux",
+    title: "Lieux de capture",
+    section: "Explorer",
+    description: "Lieux du jeu qui ont des Pokémon sauvages.",
+  },
+  {
+    path: "/dex-custom/$dexId/lieux/$lieuId",
+    title: "Détail du lieu",
+    section: "Explorer",
+    description: "Pokémon sauvages d’un lieu, avec niveaux et taux de rencontre.",
+  },
+  {
     path: "/pokedex/$pokemonId",
     title: "Fiche Pokémon",
     section: "Explorer",
@@ -624,6 +655,8 @@ export const sections = [
 export const exampleParams = {
   pokemonId: "pikachu",
   pokedexId: "kanto",
+  dexId: "boundless-black-2",
+  lieuId: "route-19",
   attaqueId: "tonnerre",
   talentId: "statik",
   objetId: "potion",

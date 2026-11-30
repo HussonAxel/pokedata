@@ -23,6 +23,7 @@
     "ingest:fetch": "vp run --filter @pokedata/ingest ingest:fetch",
     "ingest:stage": "vp run --filter @pokedata/ingest ingest:stage",
     "ingest:transform": "vp run --filter @pokedata/ingest ingest:transform",
+    "ingest:custom-dex": "node packages/ingest/src/cli.ts custom-dex",
     "db:start": "docker compose up -d postgres",
     "db:watch": "docker compose up postgres",
     "db:stop": "docker compose stop postgres",
