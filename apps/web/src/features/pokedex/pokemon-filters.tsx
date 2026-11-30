@@ -119,7 +119,8 @@ export function PokemonFilters({
         </div>
       ) : null}
 
-      <p className="label-mono px-1 text-muted-foreground" aria-live="polite">
+      {/* Masqué à l'écran, mais annoncé aux lecteurs d'écran quand les filtres changent. */}
+      <p className="sr-only" aria-live="polite">
         {resultCount} Pokémon trouvé{resultCount > 1 ? "s" : ""}
       </p>
     </>
@@ -135,7 +136,7 @@ function FilterSection({ label, children }: { label: string; children: React.Rea
   );
 }
 
-function Chip({
+export function Chip({
   pressed,
   onClick,
   children,
