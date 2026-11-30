@@ -2,6 +2,8 @@ import {
   BUILDINGS,
   bestWorkerBuilding,
   isDay,
+  placedName,
+  productionKind,
   workerEfficiency,
   isAway,
   type Dex,
@@ -36,8 +38,9 @@ export function MonBox({
     )
     .map((row) => {
       const best = bestWorkerBuilding(row.species, row.mon, day);
-      const value = row.mon.job
-        ? workerEfficiency(row.species, BUILDINGS[row.mon.job], row.mon, day)
+      const kind = row.mon.job ? productionKind(state, row.mon.job) : undefined;
+      const value = kind
+        ? workerEfficiency(row.species, BUILDINGS[kind], row.mon, day)
         : best.value;
       return { ...row, best, value, away: isAway(state, row.mon.uid) };
     })
@@ -100,7 +103,7 @@ export function MonBox({
                   {away
                     ? "En expédition"
                     : mon.job
-                      ? `${mon.resting ? "En pause" : "Au poste"} : ${BUILDINGS[mon.job].name}`
+                      ? `${mon.resting ? "En pause" : "Au poste"} : ${placedName(state, mon.job)}`
                       : `Idéal : ${best.building.name}`}
                 </span>
               </span>

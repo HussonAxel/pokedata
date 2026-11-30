@@ -1,21 +1,42 @@
-import type { BuildingId, GameState } from "@pokedata/game";
-import { BUILDINGS, BUILDING_IDS, isDay, slotsForLevel } from "@pokedata/game";
+import type { BuildingKind, GameState, Placed } from "@pokedata/game";
+import {
+  BUILDINGS,
+  FOOTPRINTS,
+  PLOTS_X,
+  PLOTS_Y,
+  PLOT_H,
+  PLOT_W,
+  RESOURCES,
+  WORLD_H,
+  WORLD_W,
+  canBuyPlot,
+  isDay,
+  isRoad,
+  levelOf,
+  placementProblem,
+  plotCost,
+  plotIndex,
+  productionKind,
+  slotsForLevel,
+  type ResourceId,
+} from "@pokedata/game";
 import * as Phaser from "phaser";
 
 import { shinySpriteUrl, spriteUrl } from "@/features/pokedex/sprites";
 
 /*
- * Carte du domaine, en metatiles 16×16 de Pokémon Émeraude (scripts/foyer-assets.py).
- * Phaser ne fait que dessiner : l'état vient de React par `sync()`, et les clics
- * remontent par les callbacks `onSelectBuilding` / `onSelectMon`.
+ * Le domaine libre, en metatiles 16×16 de Pokémon Émeraude (scripts/foyer-assets.py).
+ * Phaser dessine le terrain, les bâtiments placés et les Pokémon ; l'état vient de React
+ * par `sync()`, et les gestes remontent par les callbacks (sélection, déplacement,
+ * construction, achat de parcelle). La caméra se déplace au glisser et zoome à la
+ * molette ou au pincement.
  *
  * Les Pokémon marchent avec les sprites de PMD SpriteCollab (8 directions) ; une
  * espèce absente de la collection retombe sur son sprite fixe.
  */
 
 const TILE = 16;
-export const MAP_COLS = 40;
-export const MAP_ROWS = 31;
+const px = (tiles: number) => tiles * TILE;
 
 /** Index des tuiles de public/foyer/tiles.png. */
 const GROUND = {
@@ -28,50 +49,29 @@ const GROUND = {
   redFlowers: 6,
 } as const;
 
-type Zone = { x: number; y: number; w: number; h: number };
-/** Ce qu'on peut sélectionner sur la carte : un bâtiment de production ou la Pension. */
-export type Plot = BuildingId | "daycare";
-type ZoneId = Plot | "plaza";
-
-/** Trois colonnes de 10 tuiles, trois rangées de 7, séparées par des chemins de sable. */
-const zone = (col: number, row: number): Zone => ({
-  x: 1 + col * 13,
-  y: 1 + row * 10,
-  w: 12,
-  h: 9,
-});
-const ZONES: Record<ZoneId, Zone> = {
-  orchard: zone(0, 0),
-  spring: zone(1, 0),
-  quarry: zone(2, 0),
-  lab: zone(0, 1),
-  plaza: zone(1, 1),
-  generator: zone(2, 1),
-  forge: zone(0, 2),
-  spinnery: zone(1, 2),
-  daycare: zone(2, 2),
-};
-
-/** Image de chaque bâtiment, posée sur la droite de sa parcelle. */
-const BUILDING_IMAGE: Partial<Record<ZoneId, string>> = {
+/** Image de chaque bâtiment ; le Verger se dessine en bosquet d'arbres. */
+const BUILDING_IMAGE: Record<Exclude<BuildingKind, "orchard">, string> = {
   spring: "spring",
   quarry: "quarry",
   lab: "lab",
   generator: "generator",
   forge: "forge",
   spinnery: "spinnery",
-  plaza: "center",
+  center: "center",
   daycare: "daycare",
 };
 
 const SPRITE_COLLAB = "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/master/sprite";
 /** Rangées d'un Walk-Anim.png de PMD : bas, bas-droite, droite, haut-droite, haut, haut-gauche, gauche, bas-gauche. */
 
+export type DomainMode = "explore" | "build";
+
 interface Walker {
   uid: number;
   speciesId: number;
   shiny: boolean;
-  zone: ZoneId;
+  /** Bâtiment autour duquel il se promène (« center » pour les Pokémon libres). */
+  home: string;
   container: Phaser.GameObjects.Container;
   body?: Phaser.GameObjects.Sprite | Phaser.GameObjects.Image;
   animated: boolean;
@@ -81,12 +81,26 @@ interface Walker {
   snore?: Phaser.GameObjects.Text;
 }
 
-export interface DomainCallbacks {
-  onSelectBuilding: (id: Plot) => void;
-  onSelectMon: (uid: number) => void;
+interface Drawn {
+  placed: Placed;
+  container: Phaser.GameObjects.Container;
+  label: Phaser.GameObjects.Text;
+  hit: Phaser.GameObjects.Zone;
 }
 
-const px = (tiles: number) => tiles * TILE;
+interface LockedPlot {
+  objects: Phaser.GameObjects.GameObject[];
+  overlay: Phaser.GameObjects.Rectangle;
+  label: Phaser.GameObjects.Text;
+}
+
+export interface DomainCallbacks {
+  onSelectBuilding: (id: string) => void;
+  onSelectMon: (uid: number) => void;
+  onMoveBuilding: (id: string, x: number, y: number) => void;
+  onPlaceBuilding: (kind: BuildingKind, x: number, y: number) => void;
+  onBuyPlot: (index: number) => void;
+}
 
 /** Générateur déterministe : le décor est le même à chaque visite. */
 function seeded(seed: number) {
@@ -100,18 +114,33 @@ function seeded(seed: number) {
   };
 }
 
+const describeCost = (cost: Partial<Record<ResourceId, number>>) =>
+  Object.entries(cost)
+    .map(([id, quantity]) => `${quantity} ${RESOURCES[id as ResourceId].name.toLowerCase()}`)
+    .join(", ");
+
 export class DomainScene extends Phaser.Scene {
   private callbacks: DomainCallbacks;
+  private state: GameState | null = null;
+  private mode: DomainMode = "explore";
+  private placing: BuildingKind | null = null;
+  private ghost?: Phaser.GameObjects.Container;
+  private guide?: Phaser.GameObjects.Graphics;
   private walkers = new Map<number, Walker>();
-  private labels = new Map<Plot, Phaser.GameObjects.Text>();
-  /** Zone de promenade de chaque parcelle (à gauche du bâtiment), en pixels. */
-  private walkAreas = new Map<ZoneId, Phaser.Geom.Rectangle>();
+  private drawn = new Map<string, Drawn>();
+  private locked = new Map<number, LockedPlot>();
   private selection?: Phaser.GameObjects.Graphics;
+  private selected: string | null = null;
   private night?: Phaser.GameObjects.Rectangle;
   /** Espèces dont le sprite PMD est chargé (true), manquant (false) ou en cours (absent). */
   private pmd = new Map<string, boolean>();
   private pending: GameState | null = null;
   private ready = false;
+  private framed = false;
+  /** Geste en cours : point de départ, pour distinguer un clic d'un glisser. */
+  private press: { x: number; y: number; moved: boolean } | null = null;
+  private dragging: string | null = null;
+  private pinch: number | null = null;
 
   constructor(callbacks: DomainCallbacks) {
     super("domain");
@@ -128,151 +157,345 @@ export class DomainScene extends Phaser.Scene {
 
   create() {
     this.drawGround();
-    for (const [id, area] of Object.entries(ZONES) as [ZoneId, Zone][]) this.drawZone(id, area);
     this.selection = this.add.graphics().setDepth(900);
-    // Voile de nuit, sous les étiquettes : de 19 h à 7 h, heure locale.
+    this.guide = this.add.graphics().setDepth(960);
     this.night = this.add
-      .rectangle(0, 0, px(MAP_COLS), px(MAP_ROWS), 0x16234f, 0.38)
+      .rectangle(0, 0, px(WORLD_W), px(WORLD_H), 0x16234f, 0.38)
       .setOrigin(0)
       .setDepth(940)
       .setVisible(false);
-    this.fitCamera();
-    this.scale.on("resize", () => this.fitCamera());
+    this.cameras.main.setBounds(0, 0, px(WORLD_W), px(WORLD_H));
+    this.input.addPointer(1);
+    this.bindInput();
+    this.scale.on("resize", () => this.clampZoom());
     this.ready = true;
     if (this.pending) this.sync(this.pending);
   }
 
-  private fitCamera() {
+  // ───────────────────────────── Caméra ─────────────────────────────
+
+  private minZoom() {
     const camera = this.cameras.main;
-    const zoom = Math.min(camera.width / px(MAP_COLS), camera.height / px(MAP_ROWS));
-    camera.setZoom(zoom);
-    camera.centerOn(px(MAP_COLS) / 2, px(MAP_ROWS) / 2);
+    return Math.min(camera.width / px(WORLD_W), camera.height / px(WORLD_H));
   }
 
-  private tile(x: number, y: number, frame: number, depth = 0) {
-    return this.add.image(px(x), px(y), "ground", frame).setOrigin(0).setDepth(depth);
+  private clampZoom() {
+    const camera = this.cameras.main;
+    camera.setZoom(Phaser.Math.Clamp(camera.zoom, this.minZoom(), 4));
   }
+
+  /** Cadre la caméra sur les parcelles possédées. */
+  recenter() {
+    if (!this.state) return;
+    const plots = this.state.domain.plots;
+    const cols = plots.map((plot) => plot % PLOTS_X);
+    const rows = plots.map((plot) => Math.floor(plot / PLOTS_X));
+    const x0 = px(Math.min(...cols) * PLOT_W);
+    const y0 = px(Math.min(...rows) * PLOT_H);
+    const x1 = px((Math.max(...cols) + 1) * PLOT_W);
+    const y1 = px((Math.max(...rows) + 1) * PLOT_H);
+    const camera = this.cameras.main;
+    camera.setZoom(
+      Phaser.Math.Clamp(
+        Math.min(camera.width / (x1 - x0), camera.height / (y1 - y0)),
+        this.minZoom(),
+        4,
+      ),
+    );
+    camera.centerOn((x0 + x1) / 2, (y0 + y1) / 2);
+  }
+
+  zoomBy(factor: number) {
+    const camera = this.cameras.main;
+    camera.setZoom(Phaser.Math.Clamp(camera.zoom * factor, this.minZoom(), 4));
+  }
+
+  private bindInput() {
+    const camera = this.cameras.main;
+    this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
+      this.press = { x: pointer.x, y: pointer.y, moved: false };
+    });
+    this.input.on("pointermove", (pointer: Phaser.Input.Pointer) => {
+      if (this.placing) this.moveGhost(pointer);
+      const [a, b] = [this.input.pointer1, this.input.pointer2];
+      if (a?.isDown && b?.isDown) {
+        // Deux doigts : on pince pour zoomer.
+        const distance = Phaser.Math.Distance.Between(a.x, a.y, b.x, b.y);
+        if (this.pinch) this.zoomBy(distance / this.pinch);
+        this.pinch = distance;
+        if (this.press) this.press.moved = true;
+        return;
+      }
+      this.pinch = null;
+      if (!pointer.isDown || !this.press || this.dragging) return;
+      if (Phaser.Math.Distance.Between(pointer.x, pointer.y, this.press.x, this.press.y) > 6) {
+        this.press.moved = true;
+      }
+      if (this.press.moved) {
+        camera.scrollX -= (pointer.x - pointer.prevPosition.x) / camera.zoom;
+        camera.scrollY -= (pointer.y - pointer.prevPosition.y) / camera.zoom;
+      }
+    });
+    this.input.on(
+      "pointerup",
+      (pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
+        const click = this.press && !this.press.moved;
+        this.press = null;
+        this.pinch = null;
+        if (!click || this.dragging) return;
+        const world = pointer.positionToCamera(camera) as Phaser.Math.Vector2;
+        const tx = Math.floor(world.x / TILE);
+        const ty = Math.floor(world.y / TILE);
+        if (this.placing) {
+          const { w, h } = FOOTPRINTS[this.placing];
+          const x = Math.round(world.x / TILE - w / 2);
+          const y = Math.round(world.y / TILE - h / 2);
+          if (this.state && !placementProblem(this.state, this.placing, x, y)) {
+            this.callbacks.onPlaceBuilding(this.placing, x, y);
+          }
+          return;
+        }
+        const building = [...this.drawn.values()].find((entry) => over.includes(entry.hit));
+        if (building) {
+          if (this.mode === "explore") this.callbacks.onSelectBuilding(building.placed.id);
+          return;
+        }
+        if (this.mode === "build" && tx >= 0 && ty >= 0 && tx < WORLD_W && ty < WORLD_H) {
+          const plot = plotIndex(Math.floor(tx / PLOT_W), Math.floor(ty / PLOT_H));
+          if (this.locked.has(plot)) this.callbacks.onBuyPlot(plot);
+        }
+      },
+    );
+    this.input.on(
+      "wheel",
+      (pointer: Phaser.Input.Pointer, _over: unknown, _dx: number, dy: number) => {
+        // Zoom autour du curseur : le point visé reste sous la souris.
+        const before = pointer.positionToCamera(camera) as Phaser.Math.Vector2;
+        const bx = before.x;
+        const by = before.y;
+        this.zoomBy(dy > 0 ? 0.9 : 1.1);
+        const after = camera.getWorldPoint(pointer.x, pointer.y);
+        camera.scrollX += bx - after.x;
+        camera.scrollY += by - after.y;
+      },
+    );
+  }
+
+  // ───────────────────────────── Terrain ─────────────────────────────
 
   private drawGround() {
     const random = seeded(2026);
-    const inZone = (x: number, y: number) =>
-      Object.values(ZONES).some(
-        (area) => x >= area.x && x < area.x + area.w && y >= area.y && y < area.y + area.h,
-      );
-    for (let y = 0; y < MAP_ROWS; y++) {
-      for (let x = 0; x < MAP_COLS; x++) {
-        // Chemins de sable entre les parcelles ; le pourtour reste en prairie.
-        const inside = x > 0 && y > 0 && x < MAP_COLS - 1 && y < MAP_ROWS - 1;
-        const path = inside && (y === 10 || y === 20 || x === 13 || x === 26);
-        this.tile(x, y, path ? GROUND.sand : GROUND.grass);
-        // Quelques hautes herbes et fleurs hors des parcelles, le long des chemins.
-        if (!path && !inZone(x, y)) {
-          const roll = random();
-          if (roll < 0.35) this.tile(x, y, GROUND.tallGrass, 1);
-          else if (roll < 0.45) this.tile(x, y, GROUND.redFlowers, 1);
+    // Le sol tient dans une seule texture : pas de jointures entre tuiles au zoom.
+    const ground = this.add.renderTexture(0, 0, px(WORLD_W), px(WORLD_H)).setOrigin(0).setDepth(0);
+    for (let y = 0; y < WORLD_H; y++) {
+      for (let x = 0; x < WORLD_W; x++) {
+        ground.drawFrame("ground", isRoad(x, y) ? GROUND.sand : GROUND.grass, px(x), px(y));
+        if (!isRoad(x, y) && random() < 0.03) {
+          ground.drawFrame(
+            "ground",
+            random() < 0.5 ? GROUND.pinkFlowers : GROUND.yellowFlowers,
+            px(x),
+            px(y),
+          );
         }
+      }
+    }
+    // Chaque parcelle à vendre est une prairie sauvage, voilée, avec son prix.
+    for (let row = 0; row < PLOTS_Y; row++) {
+      for (let col = 0; col < PLOTS_X; col++) {
+        const index = plotIndex(col, row);
+        const wild = this.add
+          .renderTexture(px(col * PLOT_W), px(row * PLOT_H), px(PLOT_W), px(PLOT_H))
+          .setOrigin(0)
+          .setDepth(2);
+        for (let y = 1; y < PLOT_H; y++) {
+          for (let x = 1; x < PLOT_W; x++) {
+            if (random() < 0.75) {
+              wild.drawFrame(
+                "ground",
+                random() < 0.1 ? GROUND.redFlowers : GROUND.tallGrass,
+                px(x),
+                px(y),
+              );
+            }
+          }
+        }
+        const objects: Phaser.GameObjects.GameObject[] = [wild];
+        const overlay = this.add
+          .rectangle(px(col * PLOT_W), px(row * PLOT_H), px(PLOT_W), px(PLOT_H), 0x1d2b1a, 0.35)
+          .setOrigin(0)
+          .setDepth(930);
+        const label = this.add
+          .text(px(col * PLOT_W + PLOT_W / 2), px(row * PLOT_H + PLOT_H / 2), "", {
+            ...this.textStyle("#ffffff"),
+            backgroundColor: "#1d2b1acc",
+            padding: { x: 3, y: 2 },
+            align: "center",
+            wordWrap: { width: px(PLOT_W - 2) },
+          })
+          .setOrigin(0.5)
+          .setResolution(4)
+          .setDepth(950);
+        this.locked.set(index, { objects, overlay, label });
       }
     }
   }
 
-  private drawZone(id: ZoneId, area: Zone) {
-    const bounds = new Phaser.Geom.Rectangle(px(area.x), px(area.y), px(area.w), px(area.h));
-    const random = seeded(area.x * 31 + area.y);
-    let walk = new Phaser.Geom.Rectangle(
-      bounds.x + 4,
-      bounds.y + 18,
-      bounds.width - 8,
-      bounds.height - 22,
-    );
+  private textStyle(color: string): Phaser.Types.GameObjects.Text.TextStyle {
+    return { fontFamily: "system-ui, sans-serif", fontSize: "8px", fontStyle: "bold", color };
+  }
 
-    if (id === "orchard") {
-      // Le Verger : trois rangées d'arbres en quinconce à droite, des fleurs à gauche.
+  // ───────────────────────────── Bâtiments ─────────────────────────────
+
+  private buildingVisual(kind: BuildingKind): Phaser.GameObjects.GameObject[] {
+    if (kind === "orchard") {
+      // Le Verger : trois rangées d'arbres en quinconce.
+      const trees: Phaser.GameObjects.GameObject[] = [];
       for (let row = 0; row < 3; row++) {
         for (let col = 0; col < 3; col++) {
-          const tx = area.x + 5 + col * 2 + (row % 2);
-          const ty = area.y + 2 + row * 2;
-          if (tx + 2 > area.x + area.w - 1) continue;
-          this.add
-            .image(px(tx), px(ty), "building-tree")
-            .setOrigin(0)
-            .setDepth(px(ty + 2));
+          const tx = col * 2 + (row % 2);
+          if (tx + 2 > FOOTPRINTS.orchard.w) continue;
+          trees.push(this.add.image(px(tx), px(row * 2), "building-tree").setOrigin(0));
         }
       }
-      for (let y = area.y + 2; y < area.y + area.h - 1; y++) {
-        for (let x = area.x + 1; x < area.x + 5; x++) {
-          if (random() < 0.3)
-            this.tile(x, y, random() < 0.5 ? GROUND.pinkFlowers : GROUND.yellowFlowers, 1);
-        }
-      }
-      walk = new Phaser.Geom.Rectangle(bounds.x + 4, bounds.y + 18, px(5) - 8, bounds.height - 22);
+      return trees;
     }
+    return [this.add.image(0, 0, `building-${BUILDING_IMAGE[kind]}`).setOrigin(0)];
+  }
 
-    const image = BUILDING_IMAGE[id];
-    if (image) {
-      const texture = this.textures.get(`building-${image}`).getSourceImage();
-      const width = texture.width;
-      const height = texture.height;
-      // Aligné sur la grille, à une tuile du bord droit, centré sous l'étiquette :
-      // le bâtiment tient toujours entier dans sa parcelle.
-      const bx = bounds.right - px(1) - width;
-      const room = bounds.height - px(2) - height;
-      const top = bounds.y + px(1) + Math.max(0, Math.floor(room / 2 / TILE) * TILE);
-      this.add
-        .image(bx, top, `building-${image}`)
-        .setOrigin(0)
-        .setDepth(top + height);
-      walk = new Phaser.Geom.Rectangle(
-        bounds.x + 4,
-        bounds.y + 18,
-        Math.max(px(2), bx - bounds.x - 8),
-        bounds.height - 22,
-      );
-    }
-    if (id === "quarry") {
-      for (let i = 0; i < 4; i++) {
-        this.tile(
-          area.x + 1 + Math.floor(random() * 5),
-          area.y + 2 + Math.floor(random() * 6),
-          GROUND.boulder,
-          1,
-        );
-      }
-    }
-    this.walkAreas.set(id, walk);
-
-    // Contour discret de la parcelle et son étiquette.
-    const frame = this.add.graphics().setDepth(2);
-    frame
-      .lineStyle(1, 0x3f6b2c, 0.45)
-      .strokeRect(bounds.x + 0.5, bounds.y + 0.5, bounds.width - 1, bounds.height - 1);
-
-    if (id === "daycare") {
-      // Autour de la Pension, la prairie reste sauvage : hautes herbes sur le bas de la parcelle.
-      for (let y = area.y + area.h - 3; y < area.y + area.h - 1; y++) {
-        for (let x = area.x + 1; x < area.x + 6; x++) {
-          this.tile(x, y, random() < 0.15 ? GROUND.redFlowers : GROUND.tallGrass, 1);
-        }
-      }
-    }
+  private addBuilding(placed: Placed) {
+    const { w, h } = FOOTPRINTS[placed.kind];
+    const container = this.add
+      .container(px(placed.x), px(placed.y), this.buildingVisual(placed.kind))
+      .setDepth(px(placed.y + h));
     const label = this.add
-      .text(bounds.x + 3, bounds.y + 3, id === "plaza" ? "Place" : "", {
+      .text(px(placed.x), px(placed.y) - 11, "", {
         ...this.textStyle("#ffffff"),
         backgroundColor: "#1d2b1acc",
         padding: { x: 3, y: 1 },
       })
       .setResolution(4)
       .setDepth(950);
-    if (id !== "plaza") this.labels.set(id, label);
+    const hit = this.add
+      .zone(px(placed.x), px(placed.y), px(w), px(h))
+      .setOrigin(0)
+      .setInteractive({ useHandCursor: true });
+    this.input.setDraggable(hit, this.mode === "build");
+    hit.on("dragstart", () => {
+      this.dragging = placed.id;
+      container.setAlpha(0.75);
+    });
+    hit.on("drag", (_pointer: Phaser.Input.Pointer, dragX: number, dragY: number) => {
+      const entry = this.drawn.get(placed.id);
+      if (!entry) return;
+      const x = Math.round(dragX / TILE);
+      const y = Math.round(dragY / TILE);
+      this.positionBuilding(entry, x, y);
+      this.drawGuide(entry.placed.kind, x, y, entry.placed.id);
+    });
+    hit.on("dragend", () => {
+      const entry = this.drawn.get(placed.id);
+      this.dragging = null;
+      this.guide?.clear();
+      if (!entry) return;
+      container.setAlpha(1);
+      const x = Math.round(hit.x / TILE);
+      const y = Math.round(hit.y / TILE);
+      const problem = this.state
+        ? placementProblem(this.state, entry.placed.kind, x, y, entry.placed.id)
+        : "outside";
+      // Emplacement refusé : le bâtiment revient d'où il vient.
+      this.positionBuilding(entry, entry.placed.x, entry.placed.y);
+      if (!problem && (x !== entry.placed.x || y !== entry.placed.y)) {
+        this.callbacks.onMoveBuilding(entry.placed.id, x, y);
+      }
+    });
+    this.drawn.set(placed.id, { placed: { ...placed }, container, label, hit });
+  }
 
-    if (id !== "plaza") {
-      const hit = this.add.zone(bounds.centerX, bounds.centerY, bounds.width, bounds.height);
-      hit.setInteractive({ useHandCursor: true });
-      hit.on("pointerdown", () => this.callbacks.onSelectBuilding(id));
+  private positionBuilding(entry: Drawn, x: number, y: number) {
+    const { h } = FOOTPRINTS[entry.placed.kind];
+    entry.container.setPosition(px(x), px(y)).setDepth(px(y + h));
+    entry.label.setPosition(px(x), px(y) - 11);
+    entry.hit.setPosition(px(x), px(y));
+  }
+
+  /** Contour vert (libre) ou rouge (refusé) de l'emplacement visé. */
+  private drawGuide(kind: BuildingKind, x: number, y: number, ignore?: string) {
+    if (!this.guide || !this.state) return;
+    const { w, h } = FOOTPRINTS[kind];
+    const ok = !placementProblem(this.state, kind, x, y, ignore);
+    this.guide
+      .clear()
+      .fillStyle(ok ? 0x3fbf5f : 0xd94c4c, 0.25)
+      .fillRect(px(x), px(y), px(w), px(h))
+      .lineStyle(2, ok ? 0x3fbf5f : 0xd94c4c, 1)
+      .strokeRect(px(x), px(y), px(w), px(h));
+  }
+
+  setMode(mode: DomainMode) {
+    this.mode = mode;
+    for (const entry of this.drawn.values()) this.input.setDraggable(entry.hit, mode === "build");
+    if (mode === "explore") this.startPlacing(null);
+    if (this.state) this.refreshPlots(this.state);
+  }
+
+  /** Suit le pointeur avec le fantôme du bâtiment à construire ; `null` l'abandonne. */
+  startPlacing(kind: BuildingKind | null) {
+    this.placing = kind;
+    this.ghost?.destroy();
+    this.ghost = undefined;
+    this.guide?.clear();
+    if (!kind) return;
+    this.ghost = this.add.container(0, 0, this.buildingVisual(kind)).setAlpha(0.6).setDepth(955);
+    this.moveGhost(this.input.activePointer);
+  }
+
+  private moveGhost(pointer: Phaser.Input.Pointer) {
+    if (!this.placing || !this.ghost) return;
+    const world = pointer.positionToCamera(this.cameras.main) as Phaser.Math.Vector2;
+    const { w, h } = FOOTPRINTS[this.placing];
+    const x = Math.round(world.x / TILE - w / 2);
+    const y = Math.round(world.y / TILE - h / 2);
+    this.ghost.setPosition(px(x), px(y));
+    this.drawGuide(this.placing, x, y);
+  }
+
+  private refreshPlots(state: GameState) {
+    const cost = describeCost(plotCost(state));
+    for (const [index, plot] of this.locked) {
+      if (state.domain.plots.includes(index)) {
+        for (const object of plot.objects) object.destroy();
+        plot.overlay.destroy();
+        plot.label.destroy();
+        this.locked.delete(index);
+        continue;
+      }
+      const buyable = canBuyPlot(state, index);
+      plot.label
+        .setText(
+          this.mode === "build"
+            ? buyable
+              ? `Parcelle à vendre\nClique pour l'acheter : ${cost}`
+              : "Parcelle à vendre\nAchète d'abord une parcelle voisine"
+            : "Parcelle à vendre",
+        )
+        .setAlpha(this.mode === "build" ? 1 : 0.7);
+      plot.overlay.setFillStyle(0x1d2b1a, this.mode === "build" && buyable ? 0.2 : 0.35);
     }
   }
 
-  private textStyle(color: string): Phaser.Types.GameObjects.Text.TextStyle {
-    return { fontFamily: "system-ui, sans-serif", fontSize: "8px", fontStyle: "bold", color };
+  private labelFor(state: GameState, placed: Placed) {
+    if (placed.kind === "center") return "Place";
+    if (placed.kind === "daycare") {
+      const eggs = state.daycare.eggs.length;
+      return `Pension · ${state.daycare.parents.length}/2${eggs ? ` · ${eggs} œuf${eggs > 1 ? "s" : ""}` : ""}`;
+    }
+    const kind = productionKind(state, placed.id)!;
+    const copy = placed.id.match(/-(\d+)$/)?.[1];
+    const level = levelOf(state, placed.id);
+    const workers = state.mons.filter((mon) => mon.job === placed.id).length;
+    return `${BUILDINGS[kind].name}${copy ? ` ${copy}` : ""} · niv. ${level} · ${workers}/${slotsForLevel(level)}`;
   }
 
   /** Met la carte à jour depuis l'état du jeu ; appelée à chaque rendu React. */
@@ -281,19 +504,41 @@ export class DomainScene extends Phaser.Scene {
       this.pending = state;
       return;
     }
+    this.state = state;
     this.night?.setVisible(!isDay(state.lastTick));
-    const eggs = state.daycare.eggs.length;
-    this.labels
-      .get("daycare")
-      ?.setText(
-        `Pension · ${state.daycare.parents.length}/2${eggs ? ` · ${eggs} œuf${eggs > 1 ? "s" : ""}` : ""}`,
-      );
-    for (const id of BUILDING_IDS) {
-      const workers = state.mons.filter((mon) => mon.job === id).length;
-      const level = state.buildings[id];
-      this.labels
-        .get(id)
-        ?.setText(`${BUILDINGS[id].name} · niv. ${level} · ${workers}/${slotsForLevel(level)}`);
+    this.refreshPlots(state);
+
+    const seen = new Set<string>();
+    for (const placed of state.domain.placed) {
+      seen.add(placed.id);
+      let entry = this.drawn.get(placed.id);
+      if (!entry) {
+        this.addBuilding(placed);
+        entry = this.drawn.get(placed.id)!;
+      } else if (
+        this.dragging !== placed.id &&
+        (entry.placed.x !== placed.x || entry.placed.y !== placed.y)
+      ) {
+        entry.placed = { ...placed };
+        this.positionBuilding(entry, placed.x, placed.y);
+        for (const walker of this.walkers.values()) {
+          if (walker.home === placed.id) this.walk(walker, true);
+        }
+      }
+      entry.label.setText(this.labelFor(state, placed));
+    }
+    for (const [id, entry] of this.drawn) {
+      if (seen.has(id)) continue;
+      entry.container.destroy();
+      entry.label.destroy();
+      entry.hit.destroy();
+      this.drawn.delete(id);
+    }
+    this.highlight(this.selected);
+
+    if (!this.framed) {
+      this.framed = true;
+      this.recenter();
     }
 
     const alive = new Set<number>();
@@ -301,20 +546,22 @@ export class DomainScene extends Phaser.Scene {
     for (const mon of state.mons) {
       if (away.has(mon.uid)) continue;
       alive.add(mon.uid);
-      const area: ZoneId = state.daycare.parents.includes(mon.uid)
+      const home = state.daycare.parents.includes(mon.uid)
         ? "daycare"
-        : (mon.job ?? "plaza");
+        : mon.job && this.drawn.has(mon.job)
+          ? mon.job
+          : "center";
       const existing = this.walkers.get(mon.uid);
       if (existing && existing.speciesId === mon.speciesId && existing.shiny === mon.shiny) {
-        if (existing.zone !== area) {
-          existing.zone = area;
+        if (existing.home !== home) {
+          existing.home = home;
           this.walk(existing, true);
         }
         this.setResting(existing, mon.resting && !!mon.job);
         continue;
       }
       if (existing) this.removeWalker(existing);
-      const walker = this.addWalker(mon.uid, mon.speciesId, mon.shiny, area);
+      const walker = this.addWalker(mon.uid, mon.speciesId, mon.shiny, home);
       this.setResting(walker, mon.resting && !!mon.job);
     }
     for (const walker of this.walkers.values()) {
@@ -322,31 +569,39 @@ export class DomainScene extends Phaser.Scene {
     }
   }
 
-  highlight(id: Plot | null) {
+  highlight(id: string | null) {
+    this.selected = id;
     this.selection?.clear();
-    if (!id || !this.selection) return;
-    const area = ZONES[id];
+    const entry = id ? this.drawn.get(id) : undefined;
+    if (!entry || !this.selection) return;
+    const { w, h } = FOOTPRINTS[entry.placed.kind];
     this.selection
       .lineStyle(2, 0xffffff, 1)
-      .strokeRect(px(area.x) + 1, px(area.y) + 1, px(area.w) - 2, px(area.h) - 2);
+      .strokeRect(px(entry.placed.x) - 2, px(entry.placed.y) - 2, px(w) + 4, px(h) + 4);
   }
 
-  private randomPoint(zoneId: ZoneId) {
-    const area = this.walkAreas.get(zoneId)!;
-    return new Phaser.Math.Vector2(
-      Phaser.Math.Between(area.x, area.right),
-      Phaser.Math.Between(area.y, area.bottom),
-    );
+  // ───────────────────────────── Pokémon ─────────────────────────────
+
+  /** Un point au hasard devant le bâtiment (sous lui et sur sa gauche). */
+  private randomPoint(home: string) {
+    const entry = this.drawn.get(home) ?? this.drawn.get("center");
+    if (!entry) return new Phaser.Math.Vector2(px(WORLD_W / 2), px(WORLD_H / 2));
+    const { w, h } = FOOTPRINTS[entry.placed.kind];
+    const x0 = px(entry.placed.x) - 36;
+    const x1 = px(entry.placed.x + w);
+    const y0 = px(entry.placed.y + h) + 6;
+    return new Phaser.Math.Vector2(Phaser.Math.Between(x0, x1), Phaser.Math.Between(y0, y0 + 20));
   }
 
-  private addWalker(uid: number, speciesId: number, shiny: boolean, zoneId: ZoneId): Walker {
-    const start = this.randomPoint(zoneId);
+  private addWalker(uid: number, speciesId: number, shiny: boolean, home: string): Walker {
+    const start = this.randomPoint(home);
     const container = this.add.container(start.x, start.y).setDepth(start.y);
     container.add(this.add.ellipse(0, 0, 14, 5, 0x000000, 0.25));
     container.setSize(24, 28).setInteractive({ useHandCursor: true });
     container.on(
-      "pointerdown",
+      "pointerup",
       (_pointer: unknown, _x: number, _y: number, event: Phaser.Types.Input.EventData) => {
+        if (this.mode !== "explore" || this.placing) return;
         event.stopPropagation();
         this.callbacks.onSelectMon(uid);
       },
@@ -355,7 +610,7 @@ export class DomainScene extends Phaser.Scene {
       uid,
       speciesId,
       shiny,
-      zone: zoneId,
+      home,
       container,
       animated: false,
       direction: 0,
@@ -529,11 +784,11 @@ export class DomainScene extends Phaser.Scene {
     }
   }
 
-  /** Petits trajets aléatoires dans la parcelle, avec une pause entre chacun. */
+  /** Petits trajets aléatoires devant son bâtiment, avec une pause entre chacun. */
   private walk(walker: Walker, immediate: boolean) {
     walker.tween?.stop();
     if (!walker.container.active || (walker.resting && !immediate)) return;
-    const target = this.randomPoint(walker.zone);
+    const target = this.randomPoint(walker.home);
     const dx = target.x - walker.container.x;
     const dy = target.y - walker.container.y;
     const distance = Math.hypot(dx, dy);

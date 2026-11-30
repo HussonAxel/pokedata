@@ -14,6 +14,10 @@ import {
   isAway,
   isDay,
   natureOf,
+  placedName,
+  productionKind,
+  productionPlaced,
+  type BuildingId,
   isFull,
   typeAffinity,
   unassign,
@@ -104,6 +108,9 @@ function MonDetail({
     (a, b) => b.value - a.value,
   );
   const nature = mon ? natureOf(mon) : null;
+  /** Premier exemplaire de ce bâtiment qui a encore un poste libre. */
+  const openSpot = (kind: BuildingId) =>
+    productionPlaced(state).find((placed) => placed.kind === kind && !isFull(state, placed.id))?.id;
   const ability = mon ? abilityOf(mon, species) : null;
   const abilityEffect = ability ? FOYER_ABILITIES[ability] : undefined;
   const evolutions = evolutionsOf(dex, species.id);
@@ -140,8 +147,10 @@ function MonDetail({
             <span className="text-muted-foreground">En expédition</span>
           ) : mon.job ? (
             <>
-              Au poste : <strong>{BUILDINGS[mon.job].name}</strong>
-              <EfficiencyPill value={rate(species, BUILDINGS[mon.job])} />
+              Au poste : <strong>{placedName(state, mon.job)}</strong>
+              {productionKind(state, mon.job) && (
+                <EfficiencyPill value={rate(species, BUILDINGS[productionKind(state, mon.job)!])} />
+              )}
               <Button
                 size="xs"
                 variant="ghost"
@@ -262,17 +271,19 @@ function MonDetail({
                   </span>
                 </span>
                 <EfficiencyPill value={value} />
-                {mon && mon.job !== id && (
+                {mon && (mon.job ? productionKind(state, mon.job) : undefined) !== id && (
                   <Button
                     size="xs"
-                    disabled={away || isFull(state, id)}
-                    title={isFull(state, id) ? "Bâtiment complet" : undefined}
-                    onClick={() =>
+                    disabled={away || !openSpot(id)}
+                    title={openSpot(id) ? undefined : "Tous les postes sont pris"}
+                    onClick={() => {
+                      const spot = openSpot(id);
+                      if (!spot) return;
                       apply(
-                        assign(state, mon.uid, id),
-                        `${species.name} travaille à : ${building.name}.`,
-                      )
-                    }
+                        assign(state, mon.uid, spot),
+                        `${species.name} travaille à : ${placedName(state, spot)}.`,
+                      );
+                    }}
                   >
                     Affecter
                   </Button>
