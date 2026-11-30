@@ -1,5 +1,4 @@
 import {
-  BUILDING_IDS,
   BUILDINGS,
   RECIPES,
   REGIONS,
@@ -11,6 +10,7 @@ import {
   type RecipeId,
   type ResourceId,
 } from "./data";
+import { levelOf, placedById, productionKind, productionPlaced } from "./domain";
 import { workerEfficiency } from "./efficiency";
 import { evolutionCost, evolutionsOf } from "./evolution";
 import { isAway, register, workersOf, type GameState } from "./state";
@@ -39,16 +39,19 @@ export const scaleCost = (cost: Cost, times: number): Cost =>
     Object.entries(cost).map(([resource, quantity]) => [resource, quantity * times]),
   );
 
-export const isFull = (state: GameState, building: BuildingId) =>
-  workersOf(state, building).length >= slotsForLevel(state.buildings[building]);
+/** Le bâtiment placé `building` a-t-il pourvu tous ses postes ? */
+export const isFull = (state: GameState, building: string) =>
+  workersOf(state, building).length >= slotsForLevel(levelOf(state, building));
 
-export function assign(state: GameState, uid: number, building: BuildingId): ActionResult {
+export function assign(state: GameState, uid: number, building: string): ActionResult {
   const mon = state.mons.find((candidate) => candidate.uid === uid);
   if (!mon) return fail("Ce Pokémon n'est plus dans la boîte.");
+  const kind = productionKind(state, building);
+  if (!kind || !placedById(state, building)) return fail("Ce bâtiment n'existe pas.");
   if (mon.job === building) return { ok: true, state };
   if (isAway(state, uid)) return fail("Ce Pokémon est en expédition.");
   if (isFull(state, building)) {
-    return fail(`${BUILDINGS[building].name} est complet. Agrandis-le pour ajouter un poste.`);
+    return fail(`${BUILDINGS[kind].name} est complet. Agrandis-le pour ajouter un poste.`);
   }
   const next = structuredClone(state);
   next.mons.find((candidate) => candidate.uid === uid)!.job = building;
@@ -70,10 +73,10 @@ export function autoAssign(state: GameState, dex: Dex): ActionResult {
   const pairs = next.mons.flatMap((mon) => {
     const species = dex.get(mon.speciesId);
     if (!species || isAway(next, mon.uid)) return [];
-    return BUILDING_IDS.map((id) => ({
+    return productionPlaced(next).map((placed) => ({
       mon,
-      id,
-      value: workerEfficiency(species, BUILDINGS[id], mon),
+      id: placed.id,
+      value: workerEfficiency(species, BUILDINGS[placed.kind as BuildingId], mon),
     }));
   });
   pairs.sort((a, b) => b.value - a.value);
@@ -83,12 +86,13 @@ export function autoAssign(state: GameState, dex: Dex): ActionResult {
   return { ok: true, state: next };
 }
 
-export function upgrade(state: GameState, building: BuildingId): ActionResult {
-  const cost = upgradeCost(state.buildings[building]);
+export function upgrade(state: GameState, building: string): ActionResult {
+  if (!productionKind(state, building)) return fail("Ce bâtiment ne s'agrandit pas.");
+  const cost = upgradeCost(levelOf(state, building));
   if (!canPay(state, cost)) return fail("Il manque des ressources pour agrandir ce bâtiment.");
   const next = structuredClone(state);
   pay(next, cost);
-  next.buildings[building] += 1;
+  next.buildings[building] = levelOf(next, building) + 1;
   return { ok: true, state: next };
 }
 

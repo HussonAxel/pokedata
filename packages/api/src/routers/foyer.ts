@@ -35,7 +35,12 @@ const foyerProcedure = protectedProcedure.use(({ context, next }) => {
   return next();
 });
 
-const buildingId = z.enum(BUILDING_IDS);
+/** Identifiant d'un bâtiment placé : le type (« orchard ») ou un exemplaire (« orchard-2 »). */
+const buildingId = z
+  .string()
+  .regex(/^[a-z]+(-\d+)?$/)
+  .max(24);
+const buildingKind = z.enum([...BUILDING_IDS, "center", "daycare"]);
 const pokemonTypeSchema = z.enum(POKEMON_TYPES);
 const count = z.number().finite().min(0);
 const nodeKind = z.enum(["wild", "elite", "gather", "camp", "treasure", "event", "boss"]);
@@ -60,9 +65,21 @@ const gameStateSchema = z.object({
       }),
     )
     .max(5000),
-  buildings: z.object(
-    Object.fromEntries(BUILDING_IDS.map((id) => [id, z.number().int().min(1).max(100)])) as never,
-  ),
+  buildings: z.record(buildingId, z.number().int().min(1).max(100)),
+  domain: z.object({
+    placed: z
+      .array(
+        z.object({
+          id: buildingId,
+          kind: buildingKind,
+          x: z.number().int().min(0).max(200),
+          y: z.number().int().min(0).max(200),
+        }),
+      )
+      .max(80),
+    plots: z.array(z.number().int().min(0).max(99)).max(100),
+    nextId: z.number().int().positive(),
+  }),
   caught: z.array(z.number().int().positive()).max(2000),
   seen: z.array(z.number().int().positive()).max(2000),
   regions: z.array(z.number().int().min(1).max(9)).max(9),

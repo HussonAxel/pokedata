@@ -1,4 +1,5 @@
 import type { BuildingId } from "./data";
+import { gapBetween, placedById, productionKind } from "./domain";
 import type { GameState } from "./state";
 import type { Dex, PokemonType } from "./types";
 
@@ -92,23 +93,42 @@ export const SYNERGIES: readonly Synergy[] = [
   },
 ];
 
-/** La synergie joue-t-elle ? Il suffit d'un travailleur qui convient, même en pause. */
-export function isSynergyActive(state: GameState, dex: Dex, synergy: Synergy): boolean {
-  return state.mons.some((mon) => {
-    if (mon.job !== synergy.source) return false;
-    if (!synergy.types) return true;
-    const species = dex.get(mon.speciesId);
-    return !!species?.types.some((type) => synergy.types!.includes(type));
+/** Distance maximale, en tuiles, entre les bords de deux bâtiments pour qu'ils s'aident. */
+export const SYNERGY_RANGE = 8;
+
+/**
+ * La synergie joue-t-elle pour ce bâtiment ? Il faut un bâtiment source à portée
+ * (SYNERGY_RANGE) avec un travailleur qui convient, même en pause.
+ */
+export function isSynergyActive(
+  state: GameState,
+  dex: Dex,
+  synergy: Synergy,
+  targetId: string = synergy.target,
+): boolean {
+  const target = placedById(state, targetId);
+  return state.domain.placed.some((source) => {
+    if (source.kind !== synergy.source) return false;
+    if (target && gapBetween(source, target) > SYNERGY_RANGE) return false;
+    return state.mons.some((mon) => {
+      if (mon.job !== source.id) return false;
+      if (!synergy.types) return true;
+      const species = dex.get(mon.speciesId);
+      return !!species?.types.some((type) => synergy.types!.includes(type));
+    });
   });
 }
 
 export const synergiesFor = (target: BuildingId) =>
   SYNERGIES.filter((synergy) => synergy.target === target);
 
-/** Multiplicateur de production d'un bâtiment : les bonus des synergies actives s'additionnent. */
-export function synergyMultiplier(state: GameState, dex: Dex, target: BuildingId): number {
-  return synergiesFor(target).reduce(
-    (total, synergy) => (isSynergyActive(state, dex, synergy) ? total + synergy.bonus : total),
+/** Multiplicateur de production d'un bâtiment placé : les bonus des synergies actives s'additionnent. */
+export function synergyMultiplier(state: GameState, dex: Dex, targetId: string): number {
+  const kind = productionKind(state, targetId);
+  if (!kind) return 1;
+  return synergiesFor(kind).reduce(
+    (total, synergy) =>
+      isSynergyActive(state, dex, synergy, targetId) ? total + synergy.bonus : total,
     1,
   );
 }

@@ -16,3 +16,5 @@ export * from "./missions";
 export * from "./traits";
 export * from "./daycare";
 export * from "./events";
+export * from "./domain";
+export * from "./construction";
