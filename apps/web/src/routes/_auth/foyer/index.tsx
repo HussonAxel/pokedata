@@ -1,6 +1,7 @@
 import {
   REGIONS,
   createDex,
+  isDay,
   netRates,
   type BuildingId,
   type Dex,
@@ -88,6 +89,10 @@ function Game({ dex, saved }: { dex: Dex; saved: GameState | null }) {
         <PageTitle>Le domaine</PageTitle>
         <PageMeta>
           Pokédex <span className="font-mono tabular-nums">{state.caught.length}</span> / {dex.size}
+          {" · "}
+          {isDay(state.lastTick) ? "il fait jour" : "il fait nuit"}
+          {state.mons.some((mon) => mon.shiny) &&
+            ` · ${state.mons.filter((mon) => mon.shiny).length} chromatique(s)`}
           {state.run && ` · expédition à ${REGIONS[state.run.region - 1]}`}
         </PageMeta>
       </PageHeader>

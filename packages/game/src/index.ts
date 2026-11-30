@@ -13,3 +13,4 @@ export * from "./fatigue";
 export * from "./synergies";
 export * from "./rituals";
 export * from "./missions";
+export * from "./traits";

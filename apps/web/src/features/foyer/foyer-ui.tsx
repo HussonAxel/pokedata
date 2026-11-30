@@ -10,7 +10,7 @@ import {
 import { cn } from "@pokedata/ui/lib/utils";
 import type { CSSProperties } from "react";
 
-import { itemSpriteUrl, spriteUrl } from "@/features/pokedex/sprites";
+import { itemSpriteUrl, shinySpriteUrl, spriteUrl } from "@/features/pokedex/sprites";
 
 const ITEMS = new Set<ResourceId>(["pokeball", "superball", "candy"]);
 
@@ -72,10 +72,19 @@ export function EfficiencyPill({ value, className }: { value: number; className?
   );
 }
 
-export function MonSprite({ speciesId, className }: { speciesId: number; className?: string }) {
+export function MonSprite({
+  speciesId,
+  shiny = false,
+  className,
+}: {
+  speciesId: number;
+  shiny?: boolean;
+  className?: string;
+}) {
   return (
     <img
-      src={spriteUrl(speciesId)}
+      src={shiny ? shinySpriteUrl(speciesId) : spriteUrl(speciesId)}
+      title={shiny ? "Chromatique" : undefined}
       alt=""
       width={48}
       height={48}

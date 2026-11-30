@@ -7,10 +7,11 @@ import {
   type BuildingId,
   type ResourceId,
 } from "./data";
-import { efficiency } from "./efficiency";
+import { workerEfficiency } from "./efficiency";
 import { advanceStamina } from "./fatigue";
 import { isAway, workersOf, type GameState } from "./state";
 import { synergyMultiplier } from "./synergies";
+import { dayShare, isDay } from "./traits";
 
 /** Bonus de production d'un bâtiment où travaille un légendaire (voir rituals.ts). */
 export const GUARDIAN_AURA = 0.25;
@@ -31,7 +32,9 @@ export function workforce(state: GameState, dex: Dex, buildingId: BuildingId): n
   const building = BUILDINGS[buildingId];
   return workersOf(state, buildingId).reduce((sum, mon) => {
     const species = dex.get(mon.speciesId);
-    return species && !mon.resting ? sum + efficiency(species, building, mon.level) : sum;
+    return species && !mon.resting
+      ? sum + workerEfficiency(species, building, mon, isDay(state.lastTick) ? 1 : 0)
+      : sum;
   }, 0);
 }
 
@@ -72,6 +75,7 @@ export function netRates(state: GameState, dex: Dex): Gains {
 export function advanceInPlace(state: GameState, dex: Dex, seconds: number): Gains {
   const gained: Gains = {};
   if (seconds <= 0) return gained;
+  const share = dayShare(state.lastTick, state.lastTick + seconds * 1000);
   // Les multiplicateurs sont lus avant que les pauses ne changent l'état des travailleurs.
   const rates = new Map(PRODUCTION_ORDER.map((id) => [id, unitRate(state, dex, id)]));
   // Effort de chaque bâtiment : efficacité × secondes réellement travaillées.
@@ -82,7 +86,7 @@ export function advanceInPlace(state: GameState, dex: Dex, seconds: number): Gai
     const working = !!mon.job && !isAway(state, mon.uid);
     const worked = advanceStamina(mon, species, seconds, working);
     if (working && worked > 0) {
-      const value = efficiency(species, BUILDINGS[mon.job!], mon.level) * worked;
+      const value = workerEfficiency(species, BUILDINGS[mon.job!], mon, share) * worked;
       effort.set(mon.job!, (effort.get(mon.job!) ?? 0) + value);
     }
   }

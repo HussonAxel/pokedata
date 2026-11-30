@@ -22,3 +22,10 @@ export const foyerMoveNamesOptions = () =>
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: Number.POSITIVE_INFINITY,
   });
+
+/** Noms français des talents. */
+export const foyerAbilityNamesOptions = () =>
+  orpc.foyer.abilityNames.queryOptions({
+    staleTime: Number.POSITIVE_INFINITY,
+    gcTime: Number.POSITIVE_INFINITY,
+  });

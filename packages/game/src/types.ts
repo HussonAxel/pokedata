@@ -64,6 +64,8 @@ export interface Species {
   legendary: boolean;
   /** Fabuleux (Mew, Célébi…) : son rituel demande toute la région. */
   mythical?: boolean;
+  /** Talents par emplacement (identifiants PokéAPI) : premier, second, caché. */
+  abilities?: readonly (string | null)[];
 }
 
 export type Dex = ReadonlyMap<number, Species>;

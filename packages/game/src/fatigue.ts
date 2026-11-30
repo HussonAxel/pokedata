@@ -1,4 +1,5 @@
 import type { Mon } from "./state";
+import { abilityOf, staminaFactors } from "./traits";
 import type { Species } from "./types";
 
 /*
@@ -14,14 +15,21 @@ export const BASE_WORK_SECONDS = 30 * 60;
 
 export const endurance = (species: Species) => (species.stats.hp + species.stats.defense) / 2;
 
-/** Temps de travail entre deux pauses, de 0 à pleine forme. */
-export const workSeconds = (species: Species) =>
-  (BASE_WORK_SECONDS * Math.max(20, endurance(species))) / 70;
+type Worker = Pick<Mon, "abilitySlot">;
+
+/** Temps de travail entre deux pauses, de 0 à pleine forme ; certains talents l'allongent. */
+export const workSeconds = (species: Species, mon?: Worker) =>
+  ((BASE_WORK_SECONDS * Math.max(20, endurance(species))) / 70) *
+  (mon ? staminaFactors(abilityOf(mon, species)).work : 1);
+
+/** Durée d'une pause complète ; Matinal la raccourcit. */
+export const restSeconds = (species: Species, mon?: Worker) =>
+  REST_SECONDS * (mon ? staminaFactors(abilityOf(mon, species)).rest : 1);
 
 /** Part du temps passée à travailler sur un cycle complet. */
-export function uptime(species: Species): number {
-  const work = workSeconds(species);
-  return work / (work + REST_SECONDS);
+export function uptime(species: Species, mon?: Worker): number {
+  const work = workSeconds(species, mon);
+  return work / (work + restSeconds(species, mon));
 }
 
 /**
@@ -34,20 +42,21 @@ export function advanceStamina(
   seconds: number,
   working: boolean,
 ): number {
+  const rest = restSeconds(species, mon);
   if (!working) {
-    mon.stamina = Math.min(1, mon.stamina + seconds / REST_SECONDS);
+    mon.stamina = Math.min(1, mon.stamina + seconds / rest);
     if (mon.stamina >= 1) mon.resting = false;
     return 0;
   }
-  const work = workSeconds(species);
+  const work = workSeconds(species, mon);
   let left = seconds;
   let worked = 0;
   // Au plus quelques dizaines de cycles, même sur les 8 h de rattrapage hors ligne.
   while (left > 1e-9) {
     if (mon.resting) {
-      const need = (1 - mon.stamina) * REST_SECONDS;
+      const need = (1 - mon.stamina) * rest;
       if (left < need) {
-        mon.stamina += left / REST_SECONDS;
+        mon.stamina += left / rest;
         left = 0;
       } else {
         left -= need;

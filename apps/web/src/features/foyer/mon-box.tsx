@@ -1,7 +1,8 @@
 import {
   BUILDINGS,
-  bestBuilding,
-  efficiency,
+  bestWorkerBuilding,
+  isDay,
+  workerEfficiency,
   isAway,
   type Dex,
   type GameState,
@@ -23,6 +24,7 @@ export function MonBox({
   const [query, setQuery] = useState("");
   const [freeOnly, setFreeOnly] = useState(true);
   const search = useDeferredValue(query.trim().toLowerCase());
+  const day = isDay(state.lastTick) ? 1 : 0;
 
   const rows = state.mons
     .map((mon) => ({ mon, species: dex.get(mon.speciesId) }))
@@ -33,9 +35,9 @@ export function MonBox({
         (!search || row.species.name.toLowerCase().includes(search)),
     )
     .map((row) => {
-      const best = bestBuilding(row.species, row.mon.level);
+      const best = bestWorkerBuilding(row.species, row.mon, day);
       const value = row.mon.job
-        ? efficiency(row.species, BUILDINGS[row.mon.job], row.mon.level)
+        ? workerEfficiency(row.species, BUILDINGS[row.mon.job], row.mon, day)
         : best.value;
       return { ...row, best, value, away: isAway(state, row.mon.uid) };
     })
@@ -88,7 +90,7 @@ export function MonBox({
               onClick={() => onSelectMon(mon.uid)}
               className="flex w-full items-center gap-2 rounded-lg px-1.5 py-1 text-left hover:bg-muted"
             >
-              <MonSprite speciesId={species.id} className="size-10" />
+              <MonSprite speciesId={species.id} shiny={mon.shiny} className="size-10" />
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate text-sm font-medium">
                   {species.name}{" "}

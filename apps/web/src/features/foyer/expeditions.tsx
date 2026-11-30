@@ -192,7 +192,7 @@ function Preparation({ state, dex, apply }: { state: GameState; dex: Dex; apply:
                   onClick={() => toggle(mon.uid)}
                   className="flex w-full items-center gap-2 rounded-lg border border-transparent px-1.5 py-1 text-left hover:bg-muted aria-pressed:border-primary aria-pressed:bg-muted"
                 >
-                  <MonSprite speciesId={species.id} className="size-10" />
+                  <MonSprite speciesId={species.id} shiny={mon.shiny} className="size-10" />
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate text-sm font-medium">
                       {species.name}{" "}
@@ -502,6 +502,7 @@ function RunView({
               <div key={member.uid} className="flex items-center gap-2">
                 <MonSprite
                   speciesId={species.id}
+                  shiny={mon.shiny}
                   className={cn("size-12", member.hp <= 0 && "opacity-40 grayscale")}
                 />
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
