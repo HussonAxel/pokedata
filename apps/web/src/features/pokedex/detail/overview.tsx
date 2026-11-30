@@ -19,7 +19,6 @@ import { Fact, FactList } from "@/components/fact-list";
 import {
   Section,
   SectionContent,
-  SectionDescription,
   SectionEmpty,
   SectionHeader,
   SectionTitle,
@@ -81,9 +80,6 @@ export function StatsSection() {
     <Section id="statistiques">
       <SectionHeader>
         <SectionTitle>Statistiques de base</SectionTitle>
-        <SectionDescription>
-          Génération {gen} · Valeurs de base, avant le niveau, la nature et l’entraînement.
-        </SectionDescription>
       </SectionHeader>
       <SectionContent>
         <dl className="flex flex-col gap-3">
@@ -129,18 +125,9 @@ export function TypeRelationsSection() {
     <Section id="relations">
       <SectionHeader>
         <SectionTitle>Relations de types</SectionTitle>
-        <SectionDescription>
-          Génération {gen} · Multiplicateurs d’efficacité entre types. Hors talents, objets et
-          effets de combat.
-        </SectionDescription>
       </SectionHeader>
       <SectionContent>
-        <TypeRelations
-          types={pokemon.types}
-          defense={pokemon.matchups}
-          offense={pokemon.offensiveMatchups}
-          gen={gen}
-        />
+        <TypeRelations defense={pokemon.matchups} offense={pokemon.offensiveMatchups} gen={gen} />
       </SectionContent>
     </Section>
   );
