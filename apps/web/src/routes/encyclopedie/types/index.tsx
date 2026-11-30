@@ -1,13 +1,11 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Button } from "@pokedata/ui/components/button";
-import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { z } from "zod";
 
 import { TypeChart } from "@/components/charts/type-chart";
 import { GenerationSelect } from "@/components/generation-select";
 import { PageContainer } from "@/components/page-container";
-import { PageEyebrow, PageHeader, PageTitle } from "@/components/page-header";
-import { TypeBadge } from "@/features/pokedex/type-badge";
+import { PageHeader, PageTitle } from "@/components/page-header";
 import { pokedexReferenceOptions, pokedexTypeChartOptions } from "@/features/pokedex/queries";
 import { LATEST_GENERATION } from "@/features/pokedex/search";
 
@@ -43,12 +41,7 @@ function Page() {
     <PageContainer>
       <div className="flex flex-wrap items-end justify-between gap-6">
         <PageHeader>
-          <PageEyebrow>types ( {chart.types.length} )</PageEyebrow>
-          <PageTitle>Table des types</PageTitle>
-          <p className="max-w-2xl text-muted-foreground">
-            Une ligne par type d'attaque, une colonne par type défenseur ; la dernière colonne
-            compte les types touchés ×2.
-          </p>
+          <PageTitle>Table des types ({chart.types.length})</PageTitle>
         </PageHeader>
         <GenerationSelect
           value={gen}
@@ -58,30 +51,6 @@ function Page() {
           }
         />
       </div>
-
-      <nav aria-label="Fiches des types">
-        <ul className="flex flex-wrap gap-2">
-          {chart.types.map((entry) => (
-            <li key={entry.identifier}>
-              <Button
-                variant="outline"
-                size="sm"
-                nativeButton={false}
-                render={
-                  <Link
-                    to="/encyclopedie/types/$typeId"
-                    params={{ typeId: entry.identifier }}
-                    search={{ gen }}
-                  />
-                }
-              >
-                <TypeBadge identifier={entry.identifier} label={entry.name} />
-                {entry.name}
-              </Button>
-            </li>
-          ))}
-        </ul>
-      </nav>
 
       {/* La table garde une largeur minimale lisible : sur petit écran elle
           défile horizontalement plutôt que d'écraser ses colonnes. */}
