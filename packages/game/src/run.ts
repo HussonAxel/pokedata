@@ -1,0 +1,381 @@
+import { canPay, fail, isFull, pay, type ActionResult } from "./actions";
+import { fight, xpReward, type Fighter } from "./combat";
+import { RESOURCES, NEW_SPECIES_WEIGHT, type Cost, type ResourceId } from "./data";
+import { evolutionsOf } from "./evolution";
+import { levelForXp } from "./levels";
+import { nextRandom, weightedPick } from "./random";
+import {
+  newMon,
+  register,
+  type Ball,
+  type GameState,
+  type NodeKind,
+  type Run,
+  type RunEvent,
+  type RunNode,
+} from "./state";
+import type { Dex, Species } from "./types";
+
+/*
+ * Expéditions en roguelite : une carte de salles à embranchements, générée à partir
+ * de la graine de la partie. Chaque salle se résout dès qu'on y entre.
+ */
+
+export const RUN_LAYERS = 7;
+export const TEAM_MAX = 3;
+/** Provisions emportées au départ. */
+export const RUN_COST: Cost = { berries: 10, water: 5 };
+/** Part du butin gardée quand l'équipe est vaincue ou rentre hors d'un campement. */
+export const RETREAT_SHARE = 0.5;
+
+export const NODE_LABELS: Record<NodeKind, string> = {
+  wild: "Combat sauvage",
+  elite: "Élite",
+  gather: "Gisement",
+  camp: "Campement",
+  treasure: "Trésor",
+  boss: "Gardien",
+};
+
+/** Niveau des adversaires : il monte avec la région et l'étage. */
+export function enemyLevel(region: number, layer: number, kind: NodeKind): number {
+  const bonus = kind === "boss" ? 3 : kind === "elite" ? 2 : 0;
+  return 3 + (region - 1) * 8 + layer + bonus;
+}
+
+/** Espèces qu'on peut croiser à l'état sauvage dans une région (formes de base). */
+export function wildPool(dex: Dex, region: number, legendary = false): Species[] {
+  return [...dex.values()].filter(
+    (species) =>
+      species.generation === region &&
+      species.evolvesFrom === null &&
+      species.legendary === legendary,
+  );
+}
+
+/** Les élites sont des Pokémon déjà évolués de la région. */
+const elitePool = (dex: Dex, region: number) =>
+  [...dex.values()].filter(
+    (species) =>
+      species.generation === region && species.evolvesFrom !== null && !species.legendary,
+  );
+
+/** Les gardiens sont des formes finales : plus d'évolution possible. */
+const bossPool = (dex: Dex, region: number) =>
+  elitePool(dex, region).filter((species) => evolutionsOf(dex, species.id).length === 0);
+
+/** Chance de capture d'un Pokémon affaibli : 25 % de base, plus le taux officiel. */
+export function captureChance(species: Species, ball: Ball): number {
+  return Math.min(0.95, 0.25 + (species.captureRate / 255) * (ball === "superball" ? 2 : 1) * 0.7);
+}
+
+function pickKind(state: GameState, layer: number): NodeKind {
+  const kinds: NodeKind[] = ["wild", "gather", "treasure", "elite", "camp"];
+  const weights = [45, 20, 11, layer >= 2 ? 14 : 0, layer >= 1 ? 10 : 0];
+  return weightedPick(state, kinds, weights);
+}
+
+/** Carte d'une run : 2 à 4 salles par étage, un campement garanti avant le gardien. */
+export function generateMap(state: GameState): RunNode[] {
+  const layers: RunNode[][] = [];
+  let id = 0;
+  for (let layer = 0; layer < RUN_LAYERS; layer++) {
+    const last = layer === RUN_LAYERS - 1;
+    const count = last ? 1 : 2 + Math.floor(nextRandom(state) * 3);
+    const row: RunNode[] = [];
+    for (let index = 0; index < count; index++) {
+      row.push({ id: id++, layer, kind: last ? "boss" : pickKind(state, layer), next: [] });
+    }
+    if (layer === RUN_LAYERS - 2 && !row.some((node) => node.kind === "camp")) {
+      row[Math.floor(nextRandom(state) * row.length)]!.kind = "camp";
+    }
+    layers.push(row);
+  }
+
+  // Chaque salle mène à la salle « en face » à l'étage suivant, parfois à sa voisine.
+  for (let layer = 0; layer < RUN_LAYERS - 1; layer++) {
+    const row = layers[layer]!;
+    const next = layers[layer + 1]!;
+    row.forEach((node, index) => {
+      const target =
+        row.length === 1 ? 0 : Math.round((index * (next.length - 1)) / (row.length - 1));
+      node.next.push(next[target]!.id);
+      const neighbour = target + (nextRandom(state) < 0.5 ? -1 : 1);
+      if (next[neighbour] && nextRandom(state) < 0.55) node.next.push(next[neighbour]!.id);
+    });
+    next.forEach((node, index) => {
+      if (row.some((previous) => previous.next.includes(node.id))) return;
+      const source =
+        next.length === 1 ? 0 : Math.round((index * (row.length - 1)) / (next.length - 1));
+      row[source]!.next.push(node.id);
+    });
+    for (const node of row) node.next.sort((a, b) => a - b);
+  }
+  return layers.flat();
+}
+
+export function startRun(state: GameState, region: number, teamUids: number[]): ActionResult {
+  if (state.run) return fail("Une expédition est déjà en cours.");
+  if (!state.regions.includes(region)) return fail("Cette région n'est pas encore ouverte.");
+  const team = [...new Set(teamUids)];
+  if (team.length < 1 || team.length > TEAM_MAX) {
+    return fail(`Choisis de 1 à ${TEAM_MAX} Pokémon pour l'équipe.`);
+  }
+  if (!team.every((uid) => state.mons.some((mon) => mon.uid === uid))) {
+    return fail("Un Pokémon de l'équipe n'est plus dans la boîte.");
+  }
+  if (!canPay(state, RUN_COST)) return fail("Il manque des provisions : 10 baies et 5 eau.");
+
+  const next = structuredClone(state);
+  pay(next, RUN_COST);
+  const jobs = new Map(next.mons.map((mon) => [mon.uid, mon.job]));
+  for (const mon of next.mons) if (team.includes(mon.uid)) mon.job = null;
+  next.run = {
+    region,
+    nodes: generateMap(next),
+    position: null,
+    visited: [],
+    team: team.map((uid) => ({ uid, hp: 1, job: jobs.get(uid) ?? null })),
+    loot: {},
+    captured: [],
+    status: "active",
+    log: [],
+  };
+  return { ok: true, state: next };
+}
+
+/** Salles où l'équipe peut entrer maintenant. */
+export function reachableNodes(run: Run): RunNode[] {
+  if (run.status !== "active") return [];
+  if (run.position === null) return run.nodes.filter((node) => node.layer === 0);
+  const current = run.nodes.find((node) => node.id === run.position);
+  return run.nodes.filter((node) => current?.next.includes(node.id));
+}
+
+function addLoot(run: Run, gains: Cost) {
+  for (const [resource, quantity] of Object.entries(gains)) {
+    const key = resource as ResourceId;
+    run.loot[key] = (run.loot[key] ?? 0) + quantity;
+  }
+}
+
+const describe = (gains: Cost) =>
+  Object.entries(gains)
+    .map(([id, quantity]) => `+${quantity} ${RESOURCES[id as ResourceId].name.toLowerCase()}`)
+    .join(", ");
+
+const HARVEST: ResourceId[] = ["berries", "water", "ore", "fibers"];
+
+function chooseEnemy(state: GameState, dex: Dex, run: Run, kind: NodeKind): Species | undefined {
+  const pool =
+    kind === "boss"
+      ? bossPool(dex, run.region)
+      : kind === "elite"
+        ? elitePool(dex, run.region)
+        : [];
+  const candidates = pool.length > 0 ? pool : wildPool(dex, run.region);
+  if (candidates.length === 0) return undefined;
+  const caught = new Set(state.caught);
+  const weights = candidates.map(
+    (species) =>
+      Math.max(3, species.captureRate) * (caught.has(species.id) ? 1 : NEW_SPECIES_WEIGHT),
+  );
+  return weightedPick(state, candidates, weights);
+}
+
+function resolveCombat(state: GameState, dex: Dex, run: Run, node: RunNode, event: RunEvent) {
+  const species = chooseEnemy(state, dex, run, node.kind);
+  if (!species) {
+    event.details.push("La salle est vide.");
+    return;
+  }
+  const level = enemyLevel(run.region, node.layer, node.kind);
+  const enemy: Fighter = { species, level, hp: 1 };
+  event.enemy = { speciesId: species.id, level };
+  event.title = `${NODE_LABELS[node.kind]} : ${species.name} niv. ${level}`;
+  register(state, species.id, false);
+
+  const fighters = run.team
+    .filter((member) => member.hp > 0)
+    .map((member) => {
+      const mon = state.mons.find((candidate) => candidate.uid === member.uid)!;
+      return {
+        uid: member.uid,
+        fighter: { species: dex.get(mon.speciesId)!, level: mon.level, hp: member.hp },
+      };
+    });
+  const result = fight(state, fighters, enemy);
+  event.duels = result.duels;
+  event.won = result.won;
+  for (const member of run.team) {
+    if (result.hp.has(member.uid)) member.hp = result.hp.get(member.uid)!;
+  }
+
+  if (!result.won) {
+    event.details.push(`${species.name} a mis l'équipe en déroute.`);
+    return;
+  }
+
+  // L'expérience revient aux Pokémon qui ont combattu, partagée à parts égales.
+  const participants = [...new Set(result.duels.map((entry) => entry.uid))];
+  const share = Math.floor(xpReward(enemy) / Math.max(1, participants.length));
+  event.levelUps = [];
+  for (const uid of participants) {
+    const mon = state.mons.find((candidate) => candidate.uid === uid)!;
+    const before = mon.level;
+    mon.xp += share;
+    mon.level = levelForXp(mon.xp);
+    if (mon.level > before) event.levelUps.push({ uid, level: mon.level });
+  }
+  event.details.push(`+${share} XP par participant.`);
+
+  // Un adversaire vaincu est affaibli : on tente de le capturer avec la meilleure ball.
+  const ball: Ball | null =
+    node.kind !== "wild" && state.resources.superball >= 1
+      ? "superball"
+      : state.resources.pokeball >= 1
+        ? "pokeball"
+        : state.resources.superball >= 1
+          ? "superball"
+          : null;
+  if (ball) {
+    state.resources[ball] -= 1;
+    const chance = captureChance(species, ball) * (node.kind === "boss" ? 0.5 : 1);
+    event.captured = nextRandom(state) < chance;
+    const ballName = ball === "superball" ? "Super Ball" : "Poké Ball";
+    if (event.captured) {
+      const isNew = !state.caught.includes(species.id);
+      state.mons.push(newMon(state.nextUid, species.id, level));
+      run.captured.push(state.nextUid);
+      state.nextUid += 1;
+      register(state, species.id, true);
+      event.details.push(
+        `${species.name} est capturé avec une ${ballName}${isNew ? " : nouveau dans le Pokédex !" : "."}`,
+      );
+    } else {
+      event.details.push(
+        `${species.name} s'échappe de la ${ballName} (${Math.round(chance * 100)} %).`,
+      );
+    }
+  } else {
+    event.details.push("Plus de ball pour tenter une capture.");
+  }
+
+  const reward: Cost =
+    node.kind === "boss"
+      ? { candy: 2, knowledge: 20 + run.region * 5, energy: 10 }
+      : node.kind === "elite"
+        ? { candy: 1, ingots: 2 + run.region }
+        : {};
+  if (Object.keys(reward).length > 0) {
+    addLoot(run, reward);
+    event.details.push(`Butin : ${describe(reward)}.`);
+  }
+}
+
+/** Entre dans une salle accessible et la résout. */
+export function enterNode(state: GameState, dex: Dex, nodeId: number): ActionResult {
+  if (!state.run) return fail("Aucune expédition en cours.");
+  if (!reachableNodes(state.run).some((node) => node.id === nodeId)) {
+    return fail("Cette salle n'est pas accessible d'ici.");
+  }
+  const next = structuredClone(state);
+  const run = next.run!;
+  const node = run.nodes.find((candidate) => candidate.id === nodeId)!;
+  run.position = nodeId;
+  run.visited.push(nodeId);
+  const event: RunEvent = { nodeId, kind: node.kind, title: NODE_LABELS[node.kind], details: [] };
+
+  switch (node.kind) {
+    case "wild":
+    case "elite":
+    case "boss":
+      resolveCombat(next, dex, run, node, event);
+      break;
+    case "gather": {
+      const first = weightedPick(next, HARVEST, [1, 1, 1, 1]);
+      const second = weightedPick(
+        next,
+        HARVEST.filter((id) => id !== first),
+        [1, 1, 1],
+      );
+      const gains: Cost = {
+        [first]: 8 + run.region * 4 + Math.floor(nextRandom(next) * 8),
+        [second]: 4 + run.region * 2 + Math.floor(nextRandom(next) * 6),
+      };
+      addLoot(run, gains);
+      event.details.push(`Récolte : ${describe(gains)}.`);
+      break;
+    }
+    case "camp":
+      for (const member of run.team) member.hp = member.hp > 0 ? Math.min(1, member.hp + 0.5) : 0.3;
+      event.details.push("L'équipe se repose : +50 % PV, les K.O. se relèvent à 30 %.");
+      event.details.push("Rentrer d'ici permet de garder tout le butin.");
+      break;
+    case "treasure": {
+      const roll = nextRandom(next);
+      const gains: Cost =
+        roll < 0.55 ? { candy: 1 } : roll < 0.85 ? { superball: 1 } : { knowledge: 15 };
+      addLoot(run, gains);
+      event.details.push(`Trésor : ${describe(gains)}.`);
+      break;
+    }
+  }
+
+  run.log.unshift(event);
+  if (run.team.every((member) => member.hp <= 0)) run.status = "lost";
+  else if (node.kind === "boss" && event.won) {
+    run.status = "won";
+    next.clears[run.region] = (next.clears[run.region] ?? 0) + 1;
+  }
+  return { ok: true, state: next };
+}
+
+/** Le butin entier n'est gardé qu'après le gardien, ou en rentrant depuis un campement. */
+export function keepsFullLoot(run: Run): boolean {
+  if (run.status === "won") return true;
+  if (run.status === "lost") return false;
+  return run.nodes.find((node) => node.id === run.position)?.kind === "camp";
+}
+
+export interface RunSummary {
+  region: number;
+  status: Run["status"] | "retreated";
+  loot: Cost;
+  captured: number[];
+  fullLoot: boolean;
+}
+
+/** Ramène l'équipe au foyer et verse le butin. Les Pokémon capturés restent acquis. */
+export function finishRun(state: GameState): ActionResult<{ summary: RunSummary }> {
+  const run = state.run;
+  if (!run) return fail("Aucune expédition en cours.");
+  const fullLoot = keepsFullLoot(run);
+  const loot: Cost = Object.fromEntries(
+    Object.entries(run.loot).map(([id, quantity]) => [
+      id,
+      fullLoot ? quantity : Math.floor(quantity * RETREAT_SHARE),
+    ]),
+  );
+  const next = structuredClone(state);
+  for (const [id, quantity] of Object.entries(loot)) {
+    next.resources[id as ResourceId] += quantity;
+  }
+  next.run = null;
+  // Chacun reprend son poste s'il n'a pas été pourvu entre-temps.
+  for (const member of run.team) {
+    const mon = next.mons.find((candidate) => candidate.uid === member.uid);
+    if (mon && member.job && !isFull(next, member.job)) mon.job = member.job;
+  }
+  return {
+    ok: true,
+    state: next,
+    summary: {
+      region: run.region,
+      status: run.status === "active" ? "retreated" : run.status,
+      loot,
+      captured: run.captured,
+      fullLoot,
+    },
+  };
+}
