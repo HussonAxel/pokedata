@@ -357,10 +357,16 @@ export class DomainScene extends Phaser.Scene {
     const attach = () => {
       if (!walker.container.active || walker.body) return;
       if (this.pmd.get(id)) {
-        walker.body = this.add.sprite(0, 2, pmdKey, `${pmdKey}-0-0`).setOrigin(0.5, 1);
+        const frame = `${pmdKey}-0-0`;
+        walker.body = this.add
+          .sprite(0, 1, pmdKey, frame)
+          .setOrigin(0.5, this.feetOrigin(pmdKey, frame));
         walker.animated = true;
       } else {
-        walker.body = this.add.image(0, 2, `static-${id}`).setScale(0.4).setOrigin(0.5, 0.85);
+        walker.body = this.add
+          .image(0, 1, `static-${id}`)
+          .setScale(0.4)
+          .setOrigin(0.5, this.feetOrigin(`static-${id}`));
       }
       walker.container.add(walker.body);
       this.face(walker, walker.direction, !!walker.tween?.isPlaying());
@@ -397,6 +403,32 @@ export class DomainScene extends Phaser.Scene {
     this.load.once(`filecomplete-xml-${dataKey}`, done);
     this.load.once(`filecomplete-image-${pmdKey}`, done);
     this.load.start();
+  }
+
+  /**
+   * Hauteur des pattes dans l'image, en fraction : les sprites laissent souvent du vide
+   * sous le Pokémon, et le poser par le bas de l'image le ferait flotter au-dessus de
+   * son ombre. Mesurée une fois par image, sur la première vue de face.
+   */
+  private feetCache = new Map<string, number>();
+  private feetOrigin(key: string, frameName?: string): number {
+    const cacheKey = `${key}:${frameName ?? ""}`;
+    const known = this.feetCache.get(cacheKey);
+    if (known !== undefined) return known;
+    const frame = this.textures.getFrame(key, frameName);
+    let origin = 1;
+    if (frame) {
+      outer: for (let y = frame.height - 1; y >= 0; y--) {
+        for (let x = 0; x < frame.width; x++) {
+          if ((this.textures.getPixelAlpha(x, y, key, frameName) ?? 0) > 0) {
+            origin = (y + 1) / frame.height;
+            break outer;
+          }
+        }
+      }
+    }
+    this.feetCache.set(cacheKey, origin);
+    return origin;
   }
 
   private loadStatic(id: number, done: () => void) {
