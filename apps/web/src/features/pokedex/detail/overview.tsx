@@ -26,19 +26,31 @@ import {
 import { STAT_LABELS, formatAbilitySlot } from "@/features/pokedex/detail-format";
 import { usePokemonDetail } from "@/features/pokedex/detail/context";
 import { statRange } from "@/features/pokedex/stat-range";
+import { GameVersionBadge } from "@/features/pokedex/game-version";
 import { TypeRelations } from "@/features/pokedex/type-relations";
+
+function GameVersions({ versionIds }: { versionIds: number[] }) {
+  return (
+    <div className="flex flex-wrap gap-1">
+      {[...versionIds].reverse().map((id) => (
+        <GameVersionBadge key={id} versionId={id} />
+      ))}
+    </div>
+  );
+}
 
 /** La dernière version disponible sert d'introduction ; les variantes restent consultables. */
 export function DescriptionSection() {
   const { pokemon } = usePokemonDetail();
-  const [description, ...others] = [
-    ...new Set(
-      [...pokemon.descriptions]
-        .sort((a, b) => b.versionId - a.versionId)
-        .map(({ flavorText }) => flavorText.replace(/\s+/g, " ").trim())
-        .filter(Boolean),
-    ),
-  ];
+  // Un même texte revient souvent d'un jeu à l'autre : on le garde une fois, avec ses versions.
+  const byText = new Map<string, number[]>();
+  for (const { versionId, flavorText } of [...pokemon.descriptions].sort(
+    (a, b) => b.versionId - a.versionId,
+  )) {
+    const text = flavorText.replace(/\s+/g, " ").trim();
+    if (text) byText.set(text, [...(byText.get(text) ?? []), versionId]);
+  }
+  const [description, ...others] = [...byText];
 
   return (
     <Section id="descriptions">
@@ -49,16 +61,23 @@ export function DescriptionSection() {
         <div className="flex flex-col gap-4">
           {description ? (
             <>
-              <p className="font-heading text-lg/relaxed">{description}</p>
+              <div className="flex flex-col gap-2">
+                <p className="font-heading text-lg/relaxed">{description[0]}</p>
+                <GameVersions versionIds={description[1]} />
+              </div>
               {others.length ? (
                 <details>
                   <summary className="label-mono cursor-pointer text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-4">
                     Autres descriptions ({others.length})
                   </summary>
                   <ul className="mt-3 flex flex-col gap-3">
-                    {others.map((text) => (
-                      <li key={text} className="border-l-2 border-dashed pl-3">
+                    {others.map(([text, versionIds]) => (
+                      <li
+                        key={text}
+                        className="flex flex-col gap-1.5 border-l-2 border-dashed pl-3"
+                      >
                         {text}
+                        <GameVersions versionIds={versionIds} />
                       </li>
                     ))}
                   </ul>
