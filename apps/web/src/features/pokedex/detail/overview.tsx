@@ -179,7 +179,7 @@ export function AbilitiesSection() {
                     closeDelay={200}
                     render={
                       <Item
-                        variant="outline"
+                        variant={ability.isHidden ? "signal" : "outline"}
                         className="h-full"
                         render={
                           <Link
