@@ -1,4 +1,5 @@
 import { BUILDING_IDS, RESOURCE_IDS, type BuildingId, type Cost, type ResourceId } from "./data";
+import { newDomain, type DomainState } from "./domain";
 import { BASE_LEVEL, xpForLevel } from "./levels";
 import { NATURES } from "./traits";
 import type { PokemonType } from "./types";
@@ -15,13 +16,14 @@ function seededDraw(seed: number) {
   };
 }
 
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 /** Un individu de la boîte. Plusieurs individus peuvent partager une espèce. */
 export interface Mon {
   uid: number;
   speciesId: number;
-  job: BuildingId | null;
+  /** Bâtiment placé où il travaille (identifiant d'instance, voir domain.ts). */
+  job: string | null;
   level: number;
   /** Expérience totale ; le niveau suit la courbe n³. */
   xp: number;
@@ -101,7 +103,7 @@ export interface Run {
    * Équipe dans l'ordre choisi, avec les PV restants en fraction (0 = K.O.) et le poste
    * quitté au départ, repris au retour s'il est encore libre.
    */
-  team: { uid: number; hp: number; job: BuildingId | null }[];
+  team: { uid: number; hp: number; job: string | null }[];
   /** Ressources gagnées pendant la run, versées au retour. */
   loot: Cost;
   /** Pokémon capturés pendant la run ; ils rejoignent la boîte aussitôt. */
@@ -183,7 +185,10 @@ export interface GameState {
   resources: Record<ResourceId, number>;
   mons: Mon[];
   /** Niveau de chaque bâtiment. */
-  buildings: Record<BuildingId, number>;
+  /** Niveau de chaque bâtiment de production placé, par identifiant d'instance. */
+  buildings: Record<string, number>;
+  /** Parcelles possédées et bâtiments placés. */
+  domain: DomainState;
   /** Espèces capturées au moins une fois (Pokédex). */
   caught: number[];
   /** Espèces rencontrées, capturées ou non. */
@@ -257,7 +262,8 @@ export function newGame(now: number, seed: number): GameState {
     version: SAVE_VERSION,
     resources,
     mons,
-    buildings: Object.fromEntries(BUILDING_IDS.map((id) => [id, 1])) as Record<BuildingId, number>,
+    buildings: Object.fromEntries(BUILDING_IDS.map((id) => [id, 1])),
+    domain: newDomain(),
     caught: [...new Set(mons.map((mon) => mon.speciesId))],
     seen: [...new Set(mons.map((mon) => mon.speciesId))],
     regions: [1],
@@ -280,6 +286,7 @@ export function newGame(now: number, seed: number): GameState {
  * v4 → v5 : arrivée du tableau des missions et des objets clés.
  * v5 → v6 : natures, talents et chromatiques ; tirés de l'uid pour les Pokémon existants.
  * v6 → v7 : arrivée de la Pension.
+ * v7 → v8 : domaine libre ; les bâtiments reprennent leur place de la carte d'origine.
  */
 export function migrateSave(raw: unknown): unknown {
   if (!raw || typeof raw !== "object") return raw;
@@ -331,10 +338,11 @@ export function migrateSave(raw: unknown): unknown {
     };
   }
   if (save.version === 6) save = { ...save, version: 7, daycare: newDaycare() };
+  if (save.version === 7) save = { ...save, version: 8, domain: newDomain() };
   return save;
 }
 
-export const workersOf = (state: GameState, building: BuildingId) =>
+export const workersOf = (state: GameState, building: string) =>
   state.mons.filter((mon) => mon.job === building);
 
 /** Un Pokémon parti en expédition ou laissé à la Pension ne peut pas travailler. */
