@@ -37,3 +37,6 @@ export const typeDetailOptions = (scope: DetailScope) =>
 /** Taille du catalogue, pour l'accueil. */
 export const catalogStatsOptions = (scope: CatalogScope) =>
   orpc.catalog.stats.queryOptions({ input: scope, staleTime: CATALOG_STALE_TIME });
+
+export const eggGroupDetailOptions = (scope: DetailScope) =>
+  orpc.eggGroups.detail.queryOptions({ input: scope, staleTime: CATALOG_STALE_TIME });
