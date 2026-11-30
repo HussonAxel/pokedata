@@ -1,12 +1,13 @@
 "use client";
 
+import { Link } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "motion/react";
 import { type CSSProperties, type ReactNode } from "react";
 import { EASE_OUT, SPRING_PRESS } from "@/lib/ease";
 import { cn } from "@pokedata/ui/lib/utils";
 import { useTypeChart } from "./context";
+import type { TypeChartType } from "./types";
 import {
-  abbreviate,
   accentOf,
   cellStyle,
   COVERAGE,
@@ -49,23 +50,23 @@ export function TypeChartGrid({
       className={cn("data-chart-grid relative grid gap-1", className)}
       style={
         {
-          "--data-chart-columns": `76px repeat(${types.length}, minmax(22px, 1fr)) 44px`,
+          "--data-chart-columns": `28px repeat(${types.length}, minmax(22px, 38px)) 44px`,
         } as CSSProperties
       }
       onPointerLeave={() => setHover(null)}
     >
-      <span className="pb-1 pr-1.5 text-right text-xs text-muted-foreground">Att. ╲ Déf.</span>
+      <span
+        title="Attaquant en ligne, défenseur en colonne"
+        className="pb-1 text-center text-xs text-muted-foreground"
+      >
+        ╲
+      </span>
       {types.map((column, x) => (
-        <span
+        <TypeIcon
           key={column.id}
-          title={column.name}
-          className={cn(
-            "pb-1 text-center text-xs transition-colors duration-200",
-            hot?.x === x ? "text-foreground" : "text-muted-foreground",
-          )}
-        >
-          {abbreviate(column.name)}
-        </span>
+          type={column}
+          className={cn("mx-auto mb-1", hot?.x === x ? "opacity-100" : "opacity-70")}
+        />
       ))}
       <span
         className={cn(
@@ -78,14 +79,10 @@ export function TypeChartGrid({
 
       {types.map((attacker, y) => (
         <div key={attacker.id} className="contents">
-          <span
-            className={cn(
-              "flex items-center justify-end truncate pr-1.5 text-xs transition-colors duration-200",
-              hot?.y === y ? "text-foreground" : "text-muted-foreground",
-            )}
-          >
-            {attacker.name}
-          </span>
+          <TypeIcon
+            type={attacker}
+            className={cn("m-auto", hot?.y === y ? "opacity-100" : "opacity-70")}
+          />
 
           {types.map((defender, x) => {
             const factor = factorAt(y, x);
@@ -119,7 +116,11 @@ export function TypeChartGrid({
                   whileTap={reduce ? undefined : { scale: 0.92, transition: SPRING_PRESS }}
                 >
                   <motion.span
-                    className="data-chart-cell-surface pointer-events-none absolute inset-0.5 grid place-items-center rounded-xs font-mono text-xs font-semibold tabular-nums"
+                    className={cn(
+                      "data-chart-cell-surface pointer-events-none absolute inset-0.5 grid place-items-center rounded-xs font-mono font-semibold tabular-nums",
+                      // Les glyphes ½ et ¼ sont dessinés en petit : un cran au-dessus pour rester lisibles.
+                      factor > 0 && factor < 100 ? "text-base" : "text-xs",
+                    )}
                     style={
                       {
                         "--data-chart-background": cellStyle(factor, on).background,
@@ -238,5 +239,30 @@ export function TypeChartGrid({
 
       {children}
     </div>
+  );
+}
+
+/** Icône du type, lien vers sa fiche (même génération) ; le nom reste au survol et aux lecteurs d'écran. */
+function TypeIcon({ type, className }: { type: TypeChartType; className?: string }) {
+  return (
+    <Link
+      to="/encyclopedie/types/$typeId"
+      params={{ typeId: type.identifier }}
+      search={true}
+      title={type.name}
+      className={cn(
+        "grid size-6 self-center place-items-center rounded-full outline-none transition duration-200 hover:scale-110 hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring",
+        className,
+      )}
+    >
+      <img
+        src={`/pokemon-types/${type.identifier}.svg`}
+        alt={type.name}
+        width={20}
+        height={20}
+        decoding="async"
+        className="size-5 object-contain"
+      />
+    </Link>
   );
 }

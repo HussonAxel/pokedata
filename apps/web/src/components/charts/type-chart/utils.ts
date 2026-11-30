@@ -87,7 +87,4 @@ export const cellStyle = (factor: number, on: boolean): { background: string; co
 export const same = (cell: TypeChartCell | null, y: number, x: number) =>
   cell?.y === y && cell?.x === x;
 
-/** Trois lettres suffisent en tête de colonne, le libellé complet reste au survol. */
-export const abbreviate = (name: string) => name.slice(0, 3);
-
 export const RING = "inset 0 0 0 1.5px var(--foreground)";
