@@ -39,6 +39,8 @@ services:
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?BETTER_AUTH_SECRET manquant}
       BETTER_AUTH_URL: https://${APP_DOMAIN:?APP_DOMAIN manquant}
       CORS_ORIGIN: https://${APP_DOMAIN}
+      # Joueurs du Foyer ; vide, le jeu reste fermé à tout le monde.
+      FOYER_ALLOWED_EMAILS: ${FOYER_ALLOWED_EMAILS:-}
     depends_on:
       postgres:
         condition: service_healthy
