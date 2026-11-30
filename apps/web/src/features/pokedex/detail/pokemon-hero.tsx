@@ -42,7 +42,7 @@ export function PokemonPager() {
               to="/pokedex/$pokemonId"
               params={{ pokemonId: previous.identifier }}
               search={search}
-              onClick={() => play("navigate", { direction: "back" })}
+              onClick={() => play("navigate", { direction: "back", emphasis: "subtle" })}
             />
           }
         >
@@ -62,7 +62,7 @@ export function PokemonPager() {
               to="/pokedex/$pokemonId"
               params={{ pokemonId: next.identifier }}
               search={search}
-              onClick={() => play("navigate")}
+              onClick={() => play("navigate", { direction: "forward", emphasis: "subtle" })}
             />
           }
         >
