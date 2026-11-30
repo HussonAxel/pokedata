@@ -133,7 +133,7 @@ class Sheet:
 def main():
     primary = Tileset("primary/general")
     sheets = {"general": Sheet(primary, None)}
-    for name in ("petalburg", "lavaridge", "fortree", "mauville"):
+    for name in ("petalburg", "lavaridge", "fortree", "mauville", "rustboro"):
         sheets[name] = Sheet(primary, Tileset(f"secondary/{name}"))
 
     # Tuiles de sol, dans l'ordre attendu par la carte (domain-scene.ts, GROUND).
@@ -154,10 +154,10 @@ def main():
         "tree": ("general", 6, 1, 2, 2),  # arbres du Verger
         "spring": ("lavaridge", 1, 19, 5, 4),  # source chaude de Vermilava
         "quarry": ("general", 0, 13, 3, 3),  # rocher
-        "forge": ("petalburg", 0, 1, 4, 5),  # maison de Bourg-en-Vol
+        "forge": ("rustboro", 0, 13, 5, 4),  # atelier en bois de Mérouville
         "generator": ("general", 0, 1, 3, 4),  # maison au toit rouge
         "spinnery": ("fortree", 3, 4, 5, 4),  # cabane de Cimetronelle
-        "lab": ("fortree", 4, 20, 3, 6),  # institut météorologique
+        "lab": ("rustboro", 0, 19, 7, 4),  # siège de Devon SARL, à Mérouville
         "center": ("general", 0, 9, 4, 4),  # Centre Pokémon (place)
         "daycare": ("lavaridge", 0, 4, 3, 5),  # maison de Vermilava (Pension)
     }
@@ -166,6 +166,10 @@ def main():
     tiles.save(OUT / "tiles.png", optimize=True)
     for name, (sheet, col, row, width, height) in buildings.items():
         sheets[sheet].block(col, row, width, height).save(OUT / "buildings" / f"{name}.png", optimize=True)
+    # Icône des salles de combat sauvage sur la carte d'expédition : les hautes herbes.
+    (OUT / "icons").mkdir(parents=True, exist_ok=True)
+    sheets["general"].block(5, 1, 1, 1).save(OUT / "icons" / "tall-grass.png", optimize=True)
+
     (OUT / "battle").mkdir(parents=True, exist_ok=True)
     for name in BATTLE_BACKGROUNDS:
         target = OUT / "battle" / f"{name}.png"

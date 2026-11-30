@@ -78,7 +78,7 @@ export function DomainMap({
       ref={hostRef}
       role="img"
       aria-label="Carte du domaine : chaque bâtiment et les Pokémon qui y travaillent"
-      className="aspect-32/23 w-full overflow-hidden rounded-xl border bg-muted"
+      className="mx-auto aspect-40/31 w-full max-w-[calc((100svh-9rem)*40/31)] overflow-hidden rounded-xl border bg-muted"
     />
   );
 }

@@ -77,7 +77,7 @@ export function BuildingPanel({
   return (
     <section className="flex flex-col gap-4" aria-labelledby="building-title">
       <header className="flex flex-col gap-2">
-        <div className="flex items-baseline justify-between gap-3">
+        <div className="flex items-baseline justify-between gap-3 pr-8">
           <h2 id="building-title" className="font-heading text-2xl font-medium">
             {building.name}
           </h2>

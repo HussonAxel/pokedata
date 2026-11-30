@@ -14,8 +14,8 @@ import { shinySpriteUrl, spriteUrl } from "@/features/pokedex/sprites";
  */
 
 const TILE = 16;
-export const MAP_COLS = 32;
-export const MAP_ROWS = 23;
+export const MAP_COLS = 40;
+export const MAP_ROWS = 31;
 
 /** Index des tuiles de public/foyer/tiles.png. */
 const GROUND = {
@@ -34,7 +34,12 @@ export type Plot = BuildingId | "daycare";
 type ZoneId = Plot | "plaza";
 
 /** Trois colonnes de 10 tuiles, trois rangées de 7, séparées par des chemins de sable. */
-const zone = (col: number, row: number): Zone => ({ x: col * 11, y: row * 8, w: 10, h: 7 });
+const zone = (col: number, row: number): Zone => ({
+  x: 1 + col * 13,
+  y: 1 + row * 10,
+  w: 12,
+  h: 9,
+});
 const ZONES: Record<ZoneId, Zone> = {
   orchard: zone(0, 0),
   spring: zone(1, 0),
@@ -156,7 +161,9 @@ export class DomainScene extends Phaser.Scene {
       );
     for (let y = 0; y < MAP_ROWS; y++) {
       for (let x = 0; x < MAP_COLS; x++) {
-        const path = y === 7 || y === 15 || x === 10 || x === 21;
+        // Chemins de sable entre les parcelles ; le pourtour reste en prairie.
+        const inside = x > 0 && y > 0 && x < MAP_COLS - 1 && y < MAP_ROWS - 1;
+        const path = inside && (y === 10 || y === 20 || x === 13 || x === 26);
         this.tile(x, y, path ? GROUND.sand : GROUND.grass);
         // Quelques hautes herbes et fleurs hors des parcelles, le long des chemins.
         if (!path && !inZone(x, y)) {
@@ -179,20 +186,20 @@ export class DomainScene extends Phaser.Scene {
     );
 
     if (id === "orchard") {
-      // Le Verger : deux rangées d'arbres à droite, des fleurs entre eux.
+      // Le Verger : trois rangées d'arbres en quinconce à droite, des fleurs à gauche.
       for (let row = 0; row < 3; row++) {
-        for (let col = 0; col < 2; col++) {
+        for (let col = 0; col < 3; col++) {
           const tx = area.x + 5 + col * 2 + (row % 2);
-          const ty = area.y + 1 + row * 2;
-          if (tx + 2 > area.x + area.w) continue;
+          const ty = area.y + 2 + row * 2;
+          if (tx + 2 > area.x + area.w - 1) continue;
           this.add
             .image(px(tx), px(ty), "building-tree")
             .setOrigin(0)
             .setDepth(px(ty + 2));
         }
       }
-      for (let y = area.y + 1; y < area.y + area.h; y++) {
-        for (let x = area.x; x < area.x + 4; x++) {
+      for (let y = area.y + 2; y < area.y + area.h - 1; y++) {
+        for (let x = area.x + 1; x < area.x + 5; x++) {
           if (random() < 0.3)
             this.tile(x, y, random() < 0.5 ? GROUND.pinkFlowers : GROUND.yellowFlowers, 1);
         }
@@ -205,11 +212,11 @@ export class DomainScene extends Phaser.Scene {
       const texture = this.textures.get(`building-${image}`).getSourceImage();
       const width = texture.width;
       const height = texture.height;
-      // Aligné sur la grille : bord droit de la parcelle, centré verticalement.
-      const bx = bounds.right - width;
-      const by =
-        bounds.y + Math.max(px(1), Math.floor((bounds.height - height) / TILE / 2) * TILE + px(1));
-      const top = Math.min(by, bounds.bottom - height);
+      // Aligné sur la grille, à une tuile du bord droit, centré sous l'étiquette :
+      // le bâtiment tient toujours entier dans sa parcelle.
+      const bx = bounds.right - px(1) - width;
+      const room = bounds.height - px(2) - height;
+      const top = bounds.y + px(1) + Math.max(0, Math.floor(room / 2 / TILE) * TILE);
       this.add
         .image(bx, top, `building-${image}`)
         .setOrigin(0)
@@ -224,8 +231,8 @@ export class DomainScene extends Phaser.Scene {
     if (id === "quarry") {
       for (let i = 0; i < 4; i++) {
         this.tile(
-          area.x + 1 + Math.floor(random() * 4),
-          area.y + 2 + Math.floor(random() * 4),
+          area.x + 1 + Math.floor(random() * 5),
+          area.y + 2 + Math.floor(random() * 6),
           GROUND.boulder,
           1,
         );
@@ -241,8 +248,8 @@ export class DomainScene extends Phaser.Scene {
 
     if (id === "daycare") {
       // Autour de la Pension, la prairie reste sauvage : hautes herbes sur le bas de la parcelle.
-      for (let y = area.y + area.h - 2; y < area.y + area.h; y++) {
-        for (let x = area.x; x < area.x + 6; x++) {
+      for (let y = area.y + area.h - 3; y < area.y + area.h - 1; y++) {
+        for (let x = area.x + 1; x < area.x + 6; x++) {
           this.tile(x, y, random() < 0.15 ? GROUND.redFlowers : GROUND.tallGrass, 1);
         }
       }
