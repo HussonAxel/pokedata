@@ -466,16 +466,24 @@ export function TabsContent({
   children,
   className,
   preserveLayout = false,
+  lazy = false,
 }: {
   value: string;
   children: ReactNode;
   className?: string;
   /** Keep panels in a shared grid, without remounting or an entrance animation. */
   preserveLayout?: boolean;
+  /**
+   * Render the panel only once it has been opened, then keep it mounted. For heavy
+   * panels: they leave the server HTML and the hydration until first visited.
+   */
+  lazy?: boolean;
 }) {
   const { value: current, layoutId, switched } = useTabs();
   const reduce = useReducedMotion();
   const active = current === value;
+  const [visited, setVisited] = useState(active);
+  if (active && !visited) setVisited(true);
   const aria = {
     id: panelId(layoutId, value),
     role: "tabpanel",
@@ -499,7 +507,7 @@ export function TabsContent({
   if (!active) {
     return (
       <div hidden {...aria} className={className}>
-        {children}
+        {lazy && !visited ? null : children}
       </div>
     );
   }
