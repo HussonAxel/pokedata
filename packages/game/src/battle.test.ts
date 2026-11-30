@@ -111,6 +111,19 @@ describe("combat au tour par tour", () => {
     expect(again.team.map((member) => member.hp)).toEqual(played.view!.team.map((m) => m.hp));
   });
 
+  it("garde le bon Pokémon après un changement, malgré le réordonnancement du simulateur", () => {
+    let state = ok(startBattle(encounter([3, 5]), dex)).state;
+    expect(battleView(state, dex)!.team.find((member) => member.active)?.uid).toBe(3);
+    state = ok(playBattleChoice(state, dex, "switch 2")).state;
+    const view = battleView(state, dex)!;
+    const active = view.team.find((member) => member.active)!;
+    expect(active.uid).toBe(5);
+    expect(active.speciesId).toBe(4);
+    expect(active.name).toBe("Salamèche");
+    const bench = view.team.find((member) => !member.active)!;
+    expect(bench).toMatchObject({ uid: 3, speciesId: 7, name: "Carapuce" });
+  });
+
   it("capture avec une ball ou fuit", () => {
     let state = ok(startBattle(encounter([3]), dex)).state;
     for (let tries = 0; tries < 5 && state.run?.encounter; tries++) {
