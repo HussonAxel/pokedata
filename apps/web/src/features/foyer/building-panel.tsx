@@ -9,16 +9,19 @@ import {
   assign,
   canPay,
   isAway,
+  isSynergyActive,
+  synergiesFor,
   type BuildingId,
   type Dex,
   type GameState,
   type ActionResult,
 } from "@pokedata/game";
 import { Button } from "@pokedata/ui/components/button";
+import { cn } from "@pokedata/ui/lib/utils";
 
 import { TypeBadge } from "@/features/pokedex/type-badge";
 
-import { CostList, EfficiencyPill, MonSprite } from "./foyer-ui";
+import { CostList, EfficiencyPill, MonSprite, StaminaBar } from "./foyer-ui";
 
 const STAT_LABELS = {
   hp: "PV",
@@ -62,6 +65,11 @@ export function BuildingPanel({
     )
     .slice(0, 8);
 
+  const synergies = synergiesFor(id).map((synergy) => ({
+    synergy,
+    active: isSynergyActive(state, dex, synergy),
+  }));
+
   return (
     <section className="flex flex-col gap-4" aria-labelledby="building-title">
       <header className="flex flex-col gap-2">
@@ -86,6 +94,31 @@ export function BuildingPanel({
         </p>
       </header>
 
+      {synergies.length > 0 && (
+        <div className="flex flex-col gap-1.5">
+          <h3 className="label-mono text-muted-foreground">Synergies</h3>
+          <ul className="flex flex-col gap-1">
+            {synergies.map(({ synergy, active }) => (
+              <li
+                key={synergy.id}
+                className={cn(
+                  "flex flex-col rounded-lg px-2 py-1.5 text-sm",
+                  active ? "bg-success/10" : "border border-dashed text-muted-foreground",
+                )}
+              >
+                <span className="flex items-baseline justify-between gap-2">
+                  <span className="font-medium">{synergy.name}</span>
+                  <span className={cn("font-mono text-xs", active && "text-success")}>
+                    +{Math.round(synergy.bonus * 100)} %{active ? "" : " · inactive"}
+                  </span>
+                </span>
+                <span className="text-xs text-muted-foreground">{synergy.description}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <div className="flex flex-col gap-1.5">
         <h3 className="label-mono text-muted-foreground">Au travail</h3>
         {workers.length === 0 && (
@@ -101,9 +134,19 @@ export function BuildingPanel({
               onClick={() => onSelectMon(mon.uid)}
               className="flex items-center gap-2 rounded-lg bg-muted px-2 py-1 text-left hover:bg-accent"
             >
-              <MonSprite speciesId={species.id} className="size-10" />
-              <span className="min-w-0 flex-1 truncate text-sm font-medium">{species.name}</span>
-              <span className="font-mono text-xs text-muted-foreground">niv. {mon.level}</span>
+              <MonSprite
+                speciesId={species.id}
+                className={cn("size-10", mon.resting && "opacity-50")}
+              />
+              <span className="flex min-w-0 flex-1 flex-col gap-1">
+                <span className="flex items-baseline gap-2">
+                  <span className="truncate text-sm font-medium">{species.name}</span>
+                  <span className="font-mono text-xs text-muted-foreground">
+                    {mon.resting ? "en pause" : `niv. ${mon.level}`}
+                  </span>
+                </span>
+                <StaminaBar mon={mon} />
+              </span>
               <EfficiencyPill value={efficiency(species, building, mon.level)} />
             </button>
           );

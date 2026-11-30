@@ -1,0 +1,72 @@
+import type { Mon } from "./state";
+import type { Species } from "./types";
+
+/*
+ * Fatigue : un Pokémon au travail use son endurance, puis se repose seul jusqu'à être
+ * remis sur pied, et reprend. Les PV et la Défense font l'endurance : un Pokémon
+ * robuste travaille plus longtemps entre deux pauses.
+ */
+
+/** Durée d'une pause complète, de 0 à pleine forme. */
+export const REST_SECONDS = 10 * 60;
+/** Durée de travail d'un Pokémon d'endurance moyenne (70), en pleine forme. */
+export const BASE_WORK_SECONDS = 30 * 60;
+
+export const endurance = (species: Species) => (species.stats.hp + species.stats.defense) / 2;
+
+/** Temps de travail entre deux pauses, de 0 à pleine forme. */
+export const workSeconds = (species: Species) =>
+  (BASE_WORK_SECONDS * Math.max(20, endurance(species))) / 70;
+
+/** Part du temps passée à travailler sur un cycle complet. */
+export function uptime(species: Species): number {
+  const work = workSeconds(species);
+  return work / (work + REST_SECONDS);
+}
+
+/**
+ * Avance l'endurance d'un Pokémon de `seconds` secondes, en place, et renvoie le temps
+ * réellement passé à travailler. Sans poste, il récupère.
+ */
+export function advanceStamina(
+  mon: Mon,
+  species: Species,
+  seconds: number,
+  working: boolean,
+): number {
+  if (!working) {
+    mon.stamina = Math.min(1, mon.stamina + seconds / REST_SECONDS);
+    if (mon.stamina >= 1) mon.resting = false;
+    return 0;
+  }
+  const work = workSeconds(species);
+  let left = seconds;
+  let worked = 0;
+  // Au plus quelques dizaines de cycles, même sur les 8 h de rattrapage hors ligne.
+  while (left > 1e-9) {
+    if (mon.resting) {
+      const need = (1 - mon.stamina) * REST_SECONDS;
+      if (left < need) {
+        mon.stamina += left / REST_SECONDS;
+        left = 0;
+      } else {
+        left -= need;
+        mon.stamina = 1;
+        mon.resting = false;
+      }
+    } else {
+      const available = mon.stamina * work;
+      if (left < available) {
+        mon.stamina -= left / work;
+        worked += left;
+        left = 0;
+      } else {
+        worked += available;
+        left -= available;
+        mon.stamina = 0;
+        mon.resting = true;
+      }
+    }
+  }
+  return worked;
+}

@@ -1,5 +1,6 @@
 import {
   BASE_LEVEL,
+  REST_SECONDS,
   BUILDING_IDS,
   BUILDINGS,
   REGIONS,
@@ -14,6 +15,8 @@ import {
   isFull,
   typeAffinity,
   unassign,
+  uptime,
+  workSeconds,
   xpForLevel,
   type ActionResult,
   type Dex,
@@ -34,7 +37,7 @@ import type { CSSProperties } from "react";
 import { TypeBadge } from "@/features/pokedex/type-badge";
 
 import { STAT_LABELS } from "./building-panel";
-import { EfficiencyPill, MonSprite } from "./foyer-ui";
+import { EfficiencyPill, MonSprite, StaminaBar } from "./foyer-ui";
 
 export type MonTarget = { uid: number } | { speciesId: number };
 
@@ -169,6 +172,13 @@ function MonDetail({
           ))}
         </dl>
       </section>
+
+      <p className="text-sm text-muted-foreground">
+        Endurance : travaille {Math.round(workSeconds(species) / 60)} min, puis se repose{" "}
+        {Math.round(REST_SECONDS / 60)} min, soit {Math.round(uptime(species) * 100)} % du temps au
+        travail.
+      </p>
+      {mon && <StaminaBar mon={mon} />}
 
       <section className="flex flex-col gap-2">
         <h3 className="label-mono text-muted-foreground">Efficacité par bâtiment</h3>

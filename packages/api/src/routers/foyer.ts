@@ -37,7 +37,7 @@ const foyerProcedure = protectedProcedure.use(({ context, next }) => {
 
 const buildingId = z.enum(BUILDING_IDS);
 const count = z.number().finite().min(0);
-const nodeKind = z.enum(["wild", "elite", "gather", "camp", "treasure", "boss"]);
+const nodeKind = z.enum(["wild", "elite", "gather", "camp", "treasure", "event", "boss"]);
 
 /** Forme d'une sauvegarde : refuse tout ce que le jeu ne saurait pas relire. */
 const gameStateSchema = z.object({
@@ -51,6 +51,8 @@ const gameStateSchema = z.object({
         job: buildingId.nullable(),
         level: z.number().int().min(1).max(100),
         xp: z.number().int().min(0),
+        stamina: z.number().min(0).max(1),
+        resting: z.boolean(),
       }),
     )
     .max(5000),
@@ -87,6 +89,10 @@ const gameStateSchema = z.object({
       loot: z.partialRecord(z.enum(RESOURCE_IDS), count),
       captured: z.array(z.number().int().positive()).max(60),
       status: z.enum(["active", "won", "lost"]),
+      pending: z
+        .object({ nodeId: z.number().int().min(0), eventId: z.string().max(40) })
+        .nullable()
+        .default(null),
       // Le journal est réaffiché tel quel : sa forme exacte n'engage pas la partie.
       log: z
         .array(z.looseObject({ nodeId: z.number(), kind: nodeKind, title: z.string() }))

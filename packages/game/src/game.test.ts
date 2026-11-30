@@ -5,14 +5,18 @@ import { damage, duel, fight } from "./combat";
 import { BUILDINGS, OFFLINE_CAP_SECONDS, upgradeCost } from "./data";
 import { bestBuilding, efficiency, typeAffinity } from "./efficiency";
 import { evolutionCost, evolutionsOf, stage } from "./evolution";
+import { REST_SECONDS, advanceStamina, uptime, workSeconds } from "./fatigue";
 import { advanceInPlace, catchUp, netRates, productionRate } from "./simulation";
+import { isSynergyActive, SYNERGIES, synergyMultiplier } from "./synergies";
 import { levelFactor, levelForXp, statAtLevel } from "./levels";
 import {
   RUN_LAYERS,
   captureChance,
+  chooseEventOption,
   enterNode,
   finishRun,
   generateMap,
+  pendingEvent,
   reachableNodes,
   startRun,
 } from "./run";
@@ -132,6 +136,51 @@ describe("simulation", () => {
     expect(result.state.lastTick).toBe(later);
     expect(result.state.resources.berries).toBeGreaterThan(state.resources.berries);
     expect(state.lastTick).toBe(NOW);
+  });
+});
+
+describe("fatigue", () => {
+  it("donne plus d'endurance aux Pokémon robustes", () => {
+    expect(workSeconds(species(74))).toBeGreaterThan(workSeconds(species(63)));
+    expect(uptime(species(74))).toBeGreaterThan(uptime(species(63)));
+  });
+
+  it("alterne travail et pause, puis repart en pleine forme", () => {
+    const mon = newMon(1, 69);
+    const work = workSeconds(species(69));
+    expect(advanceStamina(mon, species(69), work, true)).toBeCloseTo(work, 6);
+    expect(mon.resting).toBe(true);
+    expect(advanceStamina(mon, species(69), REST_SECONDS / 2, true)).toBe(0);
+    expect(mon.stamina).toBeCloseTo(0.5, 6);
+    advanceStamina(mon, species(69), REST_SECONDS / 2, true);
+    expect(mon.resting).toBe(false);
+    expect(mon.stamina).toBeCloseTo(1, 6);
+  });
+
+  it("produit au rythme de l'endurance sur une longue absence", () => {
+    const state = newGame(NOW, 1);
+    state.mons = [{ ...newMon(1, 69), job: "orchard" }];
+    state.resources.berries = 0;
+    const rate = productionRate(state, dex, "orchard");
+    const seconds = 8 * 3600;
+    advanceInPlace(state, dex, seconds);
+    const expected = rate * seconds * uptime(species(69));
+    expect(state.resources.berries).toBeGreaterThan(expected * 0.95);
+    expect(state.resources.berries).toBeLessThan(expected * 1.1);
+  });
+});
+
+describe("synergies", () => {
+  it("activent leur bonus quand le bon type travaille dans la source", () => {
+    const state = newGame(NOW, 1);
+    state.mons = [{ ...newMon(1, 69), job: "orchard" }];
+    expect(synergyMultiplier(state, dex, "orchard")).toBe(1);
+    state.mons.push({ ...newMon(2, 7), job: "spring" });
+    expect(synergyMultiplier(state, dex, "orchard")).toBeCloseTo(1.15, 9);
+    state.mons.push({ ...newMon(3, 43), job: "lab" });
+    expect(synergyMultiplier(state, dex, "orchard")).toBeCloseTo(1.35, 9);
+    const frost = SYNERGIES.find((synergy) => synergy.id === "frost")!;
+    expect(isSynergyActive(state, dex, frost)).toBe(false);
   });
 });
 
@@ -274,6 +323,11 @@ describe("expéditions", () => {
       state.mons.push({ ...newMon(99, 134, 40) });
       state = ok(startRun(state, 1, [99])).state;
       while (state.run?.status === "active") {
+        if (state.run.pending) {
+          const options = pendingEvent(state.run)!.options;
+          state = ok(chooseEventOption(state, dex, options.length - 1)).state;
+          continue;
+        }
         const [node] = reachableNodes(state.run);
         if (!node) break;
         state = ok(enterNode(state, dex, node.id)).state;
@@ -303,6 +357,23 @@ describe("expéditions", () => {
     expect(lost.state.resources.berries).toBe(state.resources.berries + 4);
   });
 
+  it("bloque la carte tant qu'un événement attend une réponse", () => {
+    let state: GameState = newGame(NOW, 4);
+    state = ok(startRun(state, 1, [1, 3])).state;
+    const first = reachableNodes(state.run!)[0]!;
+    state.run!.nodes.find((node) => node.id === first.id)!.kind = "event";
+    state = ok(enterNode(state, dex, first.id)).state;
+    expect(state.run!.pending).not.toBeNull();
+    expect(reachableNodes(state.run!)).toHaveLength(0);
+    const shown = pendingEvent(state.run!)!;
+    expect(shown.options.length).toBeGreaterThanOrEqual(2);
+    expect(chooseEventOption(state, dex, 9).ok).toBe(false);
+    state = ok(chooseEventOption(state, dex, 0)).state;
+    expect(state.run!.pending).toBeNull();
+    expect(state.run!.log[0]!.details.some((line) => line.startsWith("Choix :"))).toBe(true);
+    expect(reachableNodes(state.run!).length).toBeGreaterThan(0);
+  });
+
   it("rejoue les mêmes salles avec la même graine", () => {
     const map = () => generateMap(newGame(NOW, 21)).map((node) => `${node.kind}:${node.next}`);
     expect(map()).toEqual(map());
@@ -323,9 +394,9 @@ describe("sauvegarde", () => {
       expedition: { region: 1, ball: "pokeball", startedAt: 0, endsAt: 1 },
     };
     const migrated = migrateSave(old) as GameState;
-    expect(migrated.version).toBe(2);
+    expect(migrated.version).toBe(3);
     expect(migrated.resources.pokeball).toBe(3);
-    expect(migrated.mons[0]).toMatchObject({ level: 5, xp: 125 });
+    expect(migrated.mons[0]).toMatchObject({ level: 5, xp: 125, stamina: 1, resting: false });
     expect(migrated.run).toBeNull();
     expect("expedition" in migrated).toBe(false);
   });

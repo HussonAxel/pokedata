@@ -1,7 +1,7 @@
 import { BUILDING_IDS, RESOURCE_IDS, type BuildingId, type Cost, type ResourceId } from "./data";
 import { BASE_LEVEL, xpForLevel } from "./levels";
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 /** Un individu de la boîte. Plusieurs individus peuvent partager une espèce. */
 export interface Mon {
@@ -11,11 +11,15 @@ export interface Mon {
   level: number;
   /** Expérience totale ; le niveau suit la courbe n³. */
   xp: number;
+  /** Endurance, de 0 à 1. */
+  stamina: number;
+  /** En pause : il ne travaille pas avant d'avoir retrouvé toute son endurance. */
+  resting: boolean;
 }
 
 export type Ball = "pokeball" | "superball";
 
-export type NodeKind = "wild" | "elite" | "gather" | "camp" | "treasure" | "boss";
+export type NodeKind = "wild" | "elite" | "gather" | "camp" | "treasure" | "event" | "boss";
 
 /** Une salle de la carte d'expédition. */
 export interface RunNode {
@@ -70,6 +74,8 @@ export interface Run {
   /** Pokémon capturés pendant la run ; ils rejoignent la boîte aussitôt. */
   captured: number[];
   status: RunStatus;
+  /** Événement qui attend la décision du joueur ; on ne peut pas avancer avant. */
+  pending: { nodeId: number; eventId: string } | null;
   log: RunEvent[];
 }
 
@@ -115,6 +121,8 @@ export const newMon = (uid: number, speciesId: number, level = BASE_LEVEL): Mon 
   job: null,
   level,
   xp: xpForLevel(level),
+  stamina: 1,
+  resting: false,
 });
 
 export function newGame(now: number, seed: number): GameState {
@@ -145,22 +153,23 @@ export function newGame(now: number, seed: number): GameState {
 }
 
 /**
- * Remet une ancienne sauvegarde au format courant. La version 1 avait des expéditions
- * minutées et pas de niveaux : la ball d'une expédition en cours est rendue.
+ * Remet une ancienne sauvegarde au format courant, version après version.
+ * v1 → v2 : plus d'expéditions minutées (la ball engagée est rendue), arrivée des niveaux.
+ * v2 → v3 : arrivée de la fatigue, tout le monde repart en pleine forme.
  */
 export function migrateSave(raw: unknown): unknown {
   if (!raw || typeof raw !== "object") return raw;
-  const save = raw as Record<string, unknown>;
+  let save = raw as Record<string, unknown>;
   if (save.version === 1) {
     const expedition = save.expedition as { ball?: Ball } | null | undefined;
     const resources = { ...(save.resources as Record<string, number>) };
     if (expedition?.ball) resources[expedition.ball] = (resources[expedition.ball] ?? 0) + 1;
     const { expedition: _dropped, ...rest } = save;
-    return {
+    save = {
       ...rest,
       version: 2,
       resources,
-      mons: (save.mons as Omit<Mon, "level" | "xp">[]).map((mon) => ({
+      mons: (save.mons as Record<string, unknown>[]).map((mon) => ({
         ...mon,
         level: BASE_LEVEL,
         xp: xpForLevel(BASE_LEVEL),
@@ -169,7 +178,18 @@ export function migrateSave(raw: unknown): unknown {
       clears: {},
     };
   }
-  return raw;
+  if (save.version === 2) {
+    save = {
+      ...save,
+      version: 3,
+      mons: (save.mons as Record<string, unknown>[]).map((mon) => ({
+        ...mon,
+        stamina: 1,
+        resting: false,
+      })),
+    };
+  }
+  return save;
 }
 
 export const workersOf = (state: GameState, building: BuildingId) =>

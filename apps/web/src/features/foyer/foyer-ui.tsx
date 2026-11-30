@@ -3,10 +3,12 @@ import {
   RESOURCE_IDS,
   type Cost,
   type GameState,
+  type Mon,
   type Gains,
   type ResourceId,
 } from "@pokedata/game";
 import { cn } from "@pokedata/ui/lib/utils";
+import type { CSSProperties } from "react";
 
 import { spriteUrl } from "@/features/pokedex/sprites";
 
@@ -100,5 +102,27 @@ export function CostList({ cost, state }: { cost: Cost; state: GameState }) {
         );
       })}
     </ul>
+  );
+}
+
+/** Endurance d'un Pokémon : elle se vide au travail et se remplit pendant la pause. */
+export function StaminaBar({ mon, className }: { mon: Mon; className?: string }) {
+  return (
+    <span
+      role="meter"
+      aria-label={mon.resting ? "Endurance, en pause" : "Endurance"}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(mon.stamina * 100)}
+      className={cn("block h-1 overflow-hidden rounded-full bg-border", className)}
+    >
+      <span
+        className={cn(
+          "block h-full w-(--stamina) rounded-full",
+          mon.resting ? "bg-chart-2" : "bg-success",
+        )}
+        style={{ "--stamina": `${mon.stamina * 100}%` } as CSSProperties}
+      />
+    </span>
   );
 }

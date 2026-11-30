@@ -98,7 +98,7 @@ export function MonBox({
                   {away
                     ? "En expédition"
                     : mon.job
-                      ? `Au poste : ${BUILDINGS[mon.job].name}`
+                      ? `${mon.resting ? "En pause" : "Au poste"} : ${BUILDINGS[mon.job].name}`
                       : `Idéal : ${best.building.name}`}
                 </span>
               </span>
