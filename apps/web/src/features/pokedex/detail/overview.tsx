@@ -25,6 +25,7 @@ import {
 } from "@/components/section";
 import { STAT_LABELS, formatAbilitySlot } from "@/features/pokedex/detail-format";
 import { usePokemonDetail } from "@/features/pokedex/detail/context";
+import { statRange } from "@/features/pokedex/stat-range";
 import { TypeRelations } from "@/features/pokedex/type-relations";
 
 /** La dernière version disponible sert d'introduction ; les variantes restent consultables. */
@@ -86,7 +87,7 @@ export function StatsSection() {
           {pokemon.stats.map((line) => (
             <div
               key={line.identifier}
-              className="grid grid-cols-[minmax(0,7rem)_3ch_minmax(0,1fr)] items-center gap-3"
+              className="grid grid-cols-[minmax(0,7rem)_3ch_minmax(0,1fr)_3ch_3ch] items-center gap-3"
             >
               <dt className="label-mono text-muted-foreground">
                 {STAT_LABELS[line.identifier] ?? line.identifier}
@@ -96,7 +97,8 @@ export function StatsSection() {
               </dd>
               <dd aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-muted">
                 <div
-                  className="h-full w-(--stat-width) rounded-full bg-primary"
+                  data-stat={line.identifier}
+                  className="h-full w-(--stat-width) rounded-full bg-(--stat)"
                   style={
                     {
                       "--stat-width": `${Math.min((line.baseStat / 255) * 100, 100)}%`,
@@ -104,13 +106,38 @@ export function StatsSection() {
                   }
                 />
               </dd>
+              {(() => {
+                const range = statRange(line.identifier, line.baseStat, gen);
+                return (
+                  <>
+                    <dd className="text-right text-xs text-muted-foreground tabular-nums">
+                      <span className="sr-only">minimum </span>
+                      {range.min}
+                    </dd>
+                    <dd className="text-right text-xs text-muted-foreground tabular-nums">
+                      <span className="sr-only">maximum </span>
+                      {range.max}
+                    </dd>
+                  </>
+                );
+              })()}
             </div>
           ))}
-          <div className="grid grid-cols-[minmax(0,7rem)_3ch_minmax(0,1fr)] items-center gap-3 border-t border-dashed pt-3">
+          <div className="grid grid-cols-[minmax(0,7rem)_3ch_minmax(0,1fr)_3ch_3ch] items-center gap-3 border-t border-dashed pt-3">
             <dt className="label-mono">Total</dt>
             <dd className="text-right font-dot text-base font-black tabular-nums">
               {pokemon.statTotal}
             </dd>
+            {/* En-têtes des deux dernières colonnes, au pied comme sur Pokémon Database. */}
+            <span
+              aria-hidden="true"
+              className="col-start-4 text-right label-mono text-muted-foreground"
+            >
+              Min
+            </span>
+            <span aria-hidden="true" className="text-right label-mono text-muted-foreground">
+              Max
+            </span>
           </div>
         </dl>
       </SectionContent>

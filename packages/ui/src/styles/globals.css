@@ -86,6 +86,30 @@
   --type: #14b8a6;
 }
 
+/* Couleur de chaque statistique de base, posée par data-stat (repli : primary). */
+[data-stat] {
+  --stat: var(--primary);
+}
+[data-stat="hp"] {
+  --stat: #ff5959;
+}
+[data-stat="attack"] {
+  --stat: #f5ac78;
+}
+[data-stat="defense"] {
+  --stat: #fae078;
+}
+[data-stat="special"],
+[data-stat="special-attack"] {
+  --stat: #9db7f5;
+}
+[data-stat="special-defense"] {
+  --stat: #a7db8d;
+}
+[data-stat="speed"] {
+  --stat: #fa92b2;
+}
+
 @utility content-visibility-auto {
   content-visibility: auto;
 }
@@ -283,6 +307,9 @@
   --font-heading: var(--font-serif);
   --font-dot: "Doto", "Geist Mono", ui-monospace, monospace;
   --color-signal: var(--signal);
+  /* Répartition des sexes (fiche Pokémon). */
+  --color-male: oklch(0.68 0.14 237);
+  --color-female: oklch(0.72 0.15 350);
   --color-signal-foreground: var(--signal-foreground);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -307,9 +334,6 @@
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
   --color-muted: var(--muted);
-  /* Répartition des sexes (fiche Pokémon). */
-  --color-male: oklch(0.68 0.14 237);
-  --color-female: oklch(0.72 0.15 350);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
