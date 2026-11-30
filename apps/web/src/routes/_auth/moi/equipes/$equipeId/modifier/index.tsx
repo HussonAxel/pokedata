@@ -104,7 +104,7 @@ function TeamEditor({ team }: { team: Team }) {
   const save = useMutation(
     orpc.member.teams.update.mutationOptions({
       onSuccess: async () => {
-        play("success");
+        play("success", { emphasis: "subtle" });
         toast.success("Équipe enregistrée.");
         await onSuccess();
       },
