@@ -5,44 +5,68 @@ import Phaser from "phaser";
 import { spriteUrl } from "@/features/pokedex/sprites";
 
 /*
- * Carte du domaine. Phaser ne fait que dessiner : l'état vient de React par
- * `sync()`, et les clics remontent par les callbacks `onSelectBuilding` / `onSelectMon`.
+ * Carte du domaine, en metatiles 16×16 de Pokémon Émeraude (scripts/foyer-assets.py).
+ * Phaser ne fait que dessiner : l'état vient de React par `sync()`, et les clics
+ * remontent par les callbacks `onSelectBuilding` / `onSelectMon`.
+ *
+ * Les Pokémon marchent avec les sprites de PMD SpriteCollab (8 directions) ; une
+ * espèce absente de la collection retombe sur son sprite fixe.
  */
 
-const TILE = 32;
-export const MAP_COLS = 28;
-export const MAP_ROWS = 18;
+const TILE = 16;
+export const MAP_COLS = 32;
+export const MAP_ROWS = 23;
 
-type Area = { x: number; y: number; w: number; h: number };
+/** Index des tuiles de public/foyer/tiles.png. */
+const GROUND = {
+  grass: 0,
+  sand: 1,
+  tallGrass: 2,
+  pinkFlowers: 3,
+  yellowFlowers: 4,
+  boulder: 5,
+  redFlowers: 6,
+} as const;
 
-/** Emplacement de chaque bâtiment en tuiles, plus la place centrale des Pokémon libres. */
-const AREAS: Record<BuildingId | "plaza", Area> = {
-  orchard: { x: 1, y: 1, w: 8, h: 5 },
-  spring: { x: 10, y: 1, w: 8, h: 5 },
-  quarry: { x: 19, y: 1, w: 8, h: 5 },
-  lab: { x: 1, y: 7, w: 8, h: 4 },
-  plaza: { x: 10, y: 7, w: 8, h: 4 },
-  generator: { x: 19, y: 7, w: 8, h: 4 },
-  forge: { x: 1, y: 12, w: 8, h: 5 },
-  spinnery: { x: 10, y: 12, w: 8, h: 5 },
+type Zone = { x: number; y: number; w: number; h: number };
+type ZoneId = BuildingId | "plaza" | "extra";
+
+/** Trois colonnes de 10 tuiles, trois rangées de 7, séparées par des chemins de sable. */
+const zone = (col: number, row: number): Zone => ({ x: col * 11, y: row * 8, w: 10, h: 7 });
+const ZONES: Record<ZoneId, Zone> = {
+  orchard: zone(0, 0),
+  spring: zone(1, 0),
+  quarry: zone(2, 0),
+  lab: zone(0, 1),
+  plaza: zone(1, 1),
+  generator: zone(2, 1),
+  forge: zone(0, 2),
+  spinnery: zone(1, 2),
+  extra: zone(2, 2),
 };
-const EXTRA_AREA: Area = { x: 19, y: 12, w: 8, h: 5 };
 
-const STYLE: Record<BuildingId, { ground: number; edge: number; accent: number }> = {
-  orchard: { ground: 0x7cb85a, edge: 0x3f7a2c, accent: 0x2f6b25 },
-  spring: { ground: 0x7fb6d9, edge: 0x2f6f9c, accent: 0x3e8fcf },
-  quarry: { ground: 0xb3a791, edge: 0x6f6553, accent: 0x8a8070 },
-  forge: { ground: 0xc9906a, edge: 0x8a4b2a, accent: 0xe0612f },
-  generator: { ground: 0xd9c46e, edge: 0x9a8320, accent: 0xf2c418 },
-  spinnery: { ground: 0xa9bf7a, edge: 0x5f7a2c, accent: 0xe8e2c8 },
-  lab: { ground: 0xb7a3d1, edge: 0x6b4f94, accent: 0x9a6fd6 },
+/** Image de chaque bâtiment, posée sur la droite de sa parcelle. */
+const BUILDING_IMAGE: Partial<Record<ZoneId, string>> = {
+  spring: "spring",
+  quarry: "quarry",
+  lab: "lab",
+  generator: "generator",
+  forge: "forge",
+  spinnery: "spinnery",
+  plaza: "center",
 };
 
-interface MonSprite {
+const SPRITE_COLLAB = "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/master/sprite";
+/** Rangées d'un Walk-Anim.png de PMD : bas, bas-droite, droite, haut-droite, haut, haut-gauche, gauche, bas-gauche. */
+
+interface Walker {
   uid: number;
   speciesId: number;
-  area: BuildingId | "plaza";
+  zone: ZoneId;
   container: Phaser.GameObjects.Container;
+  body?: Phaser.GameObjects.Sprite | Phaser.GameObjects.Image;
+  animated: boolean;
+  direction: number;
   tween?: Phaser.Tweens.Tween;
   resting: boolean;
   snore?: Phaser.GameObjects.Text;
@@ -53,14 +77,29 @@ export interface DomainCallbacks {
   onSelectMon: (uid: number) => void;
 }
 
-const rect = (area: Area) =>
-  new Phaser.Geom.Rectangle(area.x * TILE, area.y * TILE, area.w * TILE, area.h * TILE);
+const px = (tiles: number) => tiles * TILE;
+
+/** Générateur déterministe : le décor est le même à chaque visite. */
+function seeded(seed: number) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 
 export class DomainScene extends Phaser.Scene {
   private callbacks: DomainCallbacks;
-  private mons = new Map<number, MonSprite>();
+  private walkers = new Map<number, Walker>();
   private labels = new Map<BuildingId, Phaser.GameObjects.Text>();
+  /** Zone de promenade de chaque parcelle (à gauche du bâtiment), en pixels. */
+  private walkAreas = new Map<ZoneId, Phaser.Geom.Rectangle>();
   private selection?: Phaser.GameObjects.Graphics;
+  /** Espèces dont le sprite PMD est chargé (true), manquant (false) ou en cours (absent). */
+  private pmd = new Map<number, boolean>();
   private pending: GameState | null = null;
   private ready = false;
 
@@ -71,13 +110,16 @@ export class DomainScene extends Phaser.Scene {
 
   preload() {
     this.load.setCORS("anonymous");
+    this.load.spritesheet("ground", "/foyer/tiles.png", { frameWidth: TILE, frameHeight: TILE });
+    for (const name of new Set([...Object.values(BUILDING_IMAGE), "tree"])) {
+      this.load.image(`building-${name}`, `/foyer/buildings/${name}.png`);
+    }
   }
 
   create() {
     this.drawGround();
-    for (const id of BUILDING_IDS) this.drawBuilding(id);
-    this.drawPlaza();
-    this.selection = this.add.graphics().setDepth(5);
+    for (const [id, area] of Object.entries(ZONES) as [ZoneId, Zone][]) this.drawZone(id, area);
+    this.selection = this.add.graphics().setDepth(900);
     this.fitCamera();
     this.scale.on("resize", () => this.fitCamera());
     this.ready = true;
@@ -86,176 +128,144 @@ export class DomainScene extends Phaser.Scene {
 
   private fitCamera() {
     const camera = this.cameras.main;
-    const zoom = Math.min(camera.width / (MAP_COLS * TILE), camera.height / (MAP_ROWS * TILE));
+    const zoom = Math.min(camera.width / px(MAP_COLS), camera.height / px(MAP_ROWS));
     camera.setZoom(zoom);
-    camera.centerOn((MAP_COLS * TILE) / 2, (MAP_ROWS * TILE) / 2);
+    camera.centerOn(px(MAP_COLS) / 2, px(MAP_ROWS) / 2);
+  }
+
+  private tile(x: number, y: number, frame: number, depth = 0) {
+    return this.add.image(px(x), px(y), "ground", frame).setOrigin(0).setDepth(depth);
   }
 
   private drawGround() {
-    const g = this.add.graphics();
+    const random = seeded(2026);
+    const inZone = (x: number, y: number) =>
+      Object.values(ZONES).some(
+        (area) => x >= area.x && x < area.x + area.w && y >= area.y && y < area.y + area.h,
+      );
     for (let y = 0; y < MAP_ROWS; y++) {
       for (let x = 0; x < MAP_COLS; x++) {
-        g.fillStyle((x + y) % 2 === 0 ? 0x8fc46a : 0x86bc62, 1);
-        g.fillRect(x * TILE, y * TILE, TILE, TILE);
+        const path = y === 7 || y === 15 || x === 10 || x === 21;
+        this.tile(x, y, path ? GROUND.sand : GROUND.grass);
+        // Quelques hautes herbes et fleurs hors des parcelles, le long des chemins.
+        if (!path && !inZone(x, y)) {
+          const roll = random();
+          if (roll < 0.35) this.tile(x, y, GROUND.tallGrass, 1);
+          else if (roll < 0.45) this.tile(x, y, GROUND.redFlowers, 1);
+        }
       }
     }
-    // Touffes d'herbe, toujours au même endroit d'une partie à l'autre.
-    const random = new Phaser.Math.RandomDataGenerator(["foyer"]);
-    g.fillStyle(0x6fa84c, 1);
-    for (let i = 0; i < 140; i++) {
-      const x = random.between(0, MAP_COLS * TILE);
-      const y = random.between(0, MAP_ROWS * TILE);
-      g.fillTriangle(x, y, x + 3, y - 7, x + 6, y);
-      g.fillTriangle(x + 4, y, x + 7, y - 5, x + 10, y);
-    }
-    // Chemins entre les rangées de bâtiments.
-    g.fillStyle(0xd9c79b, 1);
-    g.fillRect(0, 6 * TILE + 6, MAP_COLS * TILE, TILE - 12);
-    g.fillRect(0, 11 * TILE + 6, MAP_COLS * TILE, TILE - 12);
-    g.fillRect(9 * TILE + 6, 0, TILE - 12, MAP_ROWS * TILE);
-    g.fillRect(18 * TILE + 6, 0, TILE - 12, MAP_ROWS * TILE);
   }
 
-  private drawBuilding(id: BuildingId) {
-    const area = rect(AREAS[id]);
-    const style = STYLE[id];
-    const g = this.add.graphics();
-    g.fillStyle(style.ground, 1).fillRoundedRect(area.x, area.y, area.width, area.height, 10);
-    g.lineStyle(3, style.edge, 1).strokeRoundedRect(area.x, area.y, area.width, area.height, 10);
-    this.decorate(g, id, area, style.accent);
+  private drawZone(id: ZoneId, area: Zone) {
+    const bounds = new Phaser.Geom.Rectangle(px(area.x), px(area.y), px(area.w), px(area.h));
+    const random = seeded(area.x * 31 + area.y);
+    let walk = new Phaser.Geom.Rectangle(
+      bounds.x + 4,
+      bounds.y + 18,
+      bounds.width - 8,
+      bounds.height - 22,
+    );
 
+    if (id === "orchard") {
+      // Le Verger : deux rangées d'arbres à droite, des fleurs entre eux.
+      for (let row = 0; row < 3; row++) {
+        for (let col = 0; col < 2; col++) {
+          const tx = area.x + 5 + col * 2 + (row % 2);
+          const ty = area.y + 1 + row * 2;
+          if (tx + 2 > area.x + area.w) continue;
+          this.add
+            .image(px(tx), px(ty), "building-tree")
+            .setOrigin(0)
+            .setDepth(px(ty + 2));
+        }
+      }
+      for (let y = area.y + 1; y < area.y + area.h; y++) {
+        for (let x = area.x; x < area.x + 4; x++) {
+          if (random() < 0.3)
+            this.tile(x, y, random() < 0.5 ? GROUND.pinkFlowers : GROUND.yellowFlowers, 1);
+        }
+      }
+      walk = new Phaser.Geom.Rectangle(bounds.x + 4, bounds.y + 18, px(5) - 8, bounds.height - 22);
+    }
+
+    const image = BUILDING_IMAGE[id];
+    if (image) {
+      const texture = this.textures.get(`building-${image}`).getSourceImage();
+      const width = texture.width;
+      const height = texture.height;
+      // Aligné sur la grille : bord droit de la parcelle, centré verticalement.
+      const bx = bounds.right - width;
+      const by =
+        bounds.y + Math.max(px(1), Math.floor((bounds.height - height) / TILE / 2) * TILE + px(1));
+      const top = Math.min(by, bounds.bottom - height);
+      this.add
+        .image(bx, top, `building-${image}`)
+        .setOrigin(0)
+        .setDepth(top + height);
+      walk = new Phaser.Geom.Rectangle(
+        bounds.x + 4,
+        bounds.y + 18,
+        Math.max(px(2), bx - bounds.x - 8),
+        bounds.height - 22,
+      );
+    }
+    if (id === "quarry") {
+      for (let i = 0; i < 4; i++) {
+        this.tile(
+          area.x + 1 + Math.floor(random() * 4),
+          area.y + 2 + Math.floor(random() * 4),
+          GROUND.boulder,
+          1,
+        );
+      }
+    }
+    this.walkAreas.set(id, walk);
+
+    // Contour discret de la parcelle et son étiquette.
+    const frame = this.add.graphics().setDepth(2);
+    frame
+      .lineStyle(1, 0x3f6b2c, 0.45)
+      .strokeRect(bounds.x + 0.5, bounds.y + 0.5, bounds.width - 1, bounds.height - 1);
+
+    if (id === "extra") {
+      // Le terrain à bâtir est encore une prairie sauvage : hautes herbes et quelques fleurs.
+      for (let y = area.y; y < area.y + area.h; y++) {
+        for (let x = area.x; x < area.x + area.w; x++) {
+          const roll = random();
+          this.tile(x, y, roll < 0.08 ? GROUND.redFlowers : GROUND.tallGrass, 1);
+        }
+      }
+      this.add
+        .text(bounds.centerX, bounds.centerY, "Terrain à bâtir", {
+          ...this.textStyle("#ffffff"),
+          backgroundColor: "#1d2b1acc",
+          padding: { x: 3, y: 1 },
+        })
+        .setOrigin(0.5)
+        .setResolution(4)
+        .setDepth(950);
+      return;
+    }
     const label = this.add
-      .text(area.x + 10, area.y + 6, "", {
-        fontFamily: "system-ui, sans-serif",
-        fontSize: "14px",
-        fontStyle: "bold",
-        color: "#ffffff",
-        backgroundColor: "#00000055",
-        padding: { x: 6, y: 2 },
+      .text(bounds.x + 3, bounds.y + 3, id === "plaza" ? "Place" : "", {
+        ...this.textStyle("#ffffff"),
+        backgroundColor: "#1d2b1acc",
+        padding: { x: 3, y: 1 },
       })
-      .setDepth(4);
-    this.labels.set(id, label);
+      .setResolution(4)
+      .setDepth(950);
+    if (id !== "plaza") this.labels.set(id, label);
 
-    const zone = this.add.zone(area.centerX, area.centerY, area.width, area.height);
-    zone.setInteractive({ useHandCursor: true });
-    zone.on("pointerdown", () => this.callbacks.onSelectBuilding(id));
-  }
-
-  /** Quelques formes pour reconnaître chaque bâtiment d'un coup d'œil. */
-  private decorate(
-    g: Phaser.GameObjects.Graphics,
-    id: BuildingId,
-    area: Phaser.Geom.Rectangle,
-    accent: number,
-  ) {
-    const right = area.right - 20;
-    const bottom = area.bottom - 16;
-    switch (id) {
-      case "orchard":
-        for (let i = 0; i < 3; i++) {
-          g.fillStyle(0x7a5230, 1).fillRect(right - i * 34 - 3, bottom - 14, 6, 14);
-          g.fillStyle(accent, 1).fillCircle(right - i * 34, bottom - 22, 13);
-          g.fillStyle(0xd2455f, 1).fillCircle(right - i * 34 + 5, bottom - 20, 3);
-        }
-        break;
-      case "spring":
-        g.fillStyle(accent, 1).fillEllipse(right - 40, bottom - 18, 90, 34);
-        g.fillStyle(0xbfe3f7, 1).fillEllipse(right - 50, bottom - 22, 30, 8);
-        break;
-      case "quarry":
-        g.fillStyle(accent, 1).fillTriangle(
-          right - 90,
-          bottom,
-          right - 55,
-          bottom - 44,
-          right - 20,
-          bottom,
-        );
-        g.fillStyle(0x9d9483, 1).fillTriangle(
-          right - 50,
-          bottom,
-          right - 25,
-          bottom - 30,
-          right,
-          bottom,
-        );
-        break;
-      case "forge":
-        g.fillStyle(0x6b4a3a, 1).fillRect(right - 70, bottom - 40, 60, 40);
-        g.fillStyle(accent, 1).fillTriangle(
-          right - 52,
-          bottom - 8,
-          right - 40,
-          bottom - 34,
-          right - 28,
-          bottom - 8,
-        );
-        g.fillStyle(0xf2c418, 1).fillTriangle(
-          right - 46,
-          bottom - 8,
-          right - 40,
-          bottom - 22,
-          right - 34,
-          bottom - 8,
-        );
-        break;
-      case "generator":
-        g.fillStyle(0x5d5a4e, 1).fillRect(right - 60, bottom - 36, 50, 36);
-        g.fillStyle(accent, 1).fillTriangle(
-          right - 34,
-          bottom - 32,
-          right - 46,
-          bottom - 14,
-          right - 36,
-          bottom - 14,
-        );
-        g.fillTriangle(right - 36, bottom - 18, right - 24, bottom - 18, right - 38, bottom - 2);
-        break;
-      case "spinnery":
-        for (let i = 0; i < 3; i++) {
-          g.fillStyle(0x8a6a44, 1).fillRect(right - i * 28 - 10, bottom - 26, 20, 26);
-          g.fillStyle(accent, 1).fillRect(right - i * 28 - 10, bottom - 20, 20, 12);
-        }
-        break;
-      case "lab":
-        g.fillStyle(0xf4f1fa, 1).fillRect(right - 66, bottom - 40, 56, 40);
-        g.fillStyle(accent, 1).fillTriangle(
-          right - 72,
-          bottom - 40,
-          right - 38,
-          bottom - 58,
-          right - 4,
-          bottom - 40,
-        );
-        g.fillStyle(0x6b4f94, 1).fillRect(right - 44, bottom - 18, 12, 18);
-        break;
+    if (id !== "plaza") {
+      const hit = this.add.zone(bounds.centerX, bounds.centerY, bounds.width, bounds.height);
+      hit.setInteractive({ useHandCursor: true });
+      hit.on("pointerdown", () => this.callbacks.onSelectBuilding(id));
     }
   }
 
-  private drawPlaza() {
-    const area = rect(AREAS.plaza);
-    const g = this.add.graphics();
-    g.fillStyle(0xe6d6ad, 1).fillRoundedRect(area.x, area.y, area.width, area.height, 14);
-    g.lineStyle(2, 0xb8a575, 1).strokeRoundedRect(area.x, area.y, area.width, area.height, 14);
-    this.add
-      .text(area.centerX, area.y + 8, "Place · Pokémon libres", {
-        fontFamily: "system-ui, sans-serif",
-        fontSize: "13px",
-        color: "#6b5a2e",
-      })
-      .setOrigin(0.5, 0)
-      .setDepth(4);
-    // Le dernier carré : un futur bâtiment.
-    const extra = rect(EXTRA_AREA);
-    g.lineStyle(2, 0x5f8f45, 1).strokeRoundedRect(extra.x, extra.y, extra.width, extra.height, 10);
-    this.add
-      .text(extra.centerX, extra.centerY, "Terrain à bâtir", {
-        fontFamily: "system-ui, sans-serif",
-        fontSize: "13px",
-        color: "#3f6b2c",
-      })
-      .setOrigin(0.5)
-      .setAlpha(0.8);
+  private textStyle(color: string): Phaser.Types.GameObjects.Text.TextStyle {
+    return { fontFamily: "system-ui, sans-serif", fontSize: "8px", fontStyle: "bold", color };
   }
 
   /** Met la carte à jour depuis l'état du jeu ; appelée à chaque rendu React. */
@@ -277,42 +287,47 @@ export class DomainScene extends Phaser.Scene {
     for (const mon of state.mons) {
       if (away.has(mon.uid)) continue;
       alive.add(mon.uid);
-      const area = mon.job ?? "plaza";
-      const existing = this.mons.get(mon.uid);
+      const area: ZoneId = mon.job ?? "plaza";
+      const existing = this.walkers.get(mon.uid);
       if (existing && existing.speciesId === mon.speciesId) {
-        if (existing.area !== area) {
-          existing.area = area;
-          this.wander(existing, true);
+        if (existing.zone !== area) {
+          existing.zone = area;
+          this.walk(existing, true);
         }
         this.setResting(existing, mon.resting && !!mon.job);
         continue;
       }
-      if (existing) this.removeMon(existing);
-      const sprite = this.addMon(mon.uid, mon.speciesId, area);
-      this.setResting(sprite, mon.resting && !!mon.job);
+      if (existing) this.removeWalker(existing);
+      const walker = this.addWalker(mon.uid, mon.speciesId, area);
+      this.setResting(walker, mon.resting && !!mon.job);
     }
-    for (const sprite of this.mons.values()) {
-      if (!alive.has(sprite.uid)) this.removeMon(sprite);
+    for (const walker of this.walkers.values()) {
+      if (!alive.has(walker.uid)) this.removeWalker(walker);
     }
   }
 
   highlight(id: BuildingId | null) {
     this.selection?.clear();
     if (!id || !this.selection) return;
-    const area = rect(AREAS[id]);
+    const area = ZONES[id];
     this.selection
-      .lineStyle(4, 0xffffff, 1)
-      .strokeRoundedRect(area.x - 3, area.y - 3, area.width + 6, area.height + 6, 12);
+      .lineStyle(2, 0xffffff, 1)
+      .strokeRect(px(area.x) + 1, px(area.y) + 1, px(area.w) - 2, px(area.h) - 2);
   }
 
-  private addMon(uid: number, speciesId: number, area: BuildingId | "plaza") {
-    const key = `species-${speciesId}`;
-    const box = rect(AREAS[area]);
-    const start = this.randomPoint(box);
-    const container = this.add.container(start.x, start.y).setDepth(3);
-    const shadow = this.add.ellipse(0, 22, 36, 10, 0x000000, 0.25);
-    container.add(shadow);
-    container.setSize(56, 56).setInteractive({ useHandCursor: true });
+  private randomPoint(zoneId: ZoneId) {
+    const area = this.walkAreas.get(zoneId)!;
+    return new Phaser.Math.Vector2(
+      Phaser.Math.Between(area.x, area.right),
+      Phaser.Math.Between(area.y, area.bottom),
+    );
+  }
+
+  private addWalker(uid: number, speciesId: number, zoneId: ZoneId): Walker {
+    const start = this.randomPoint(zoneId);
+    const container = this.add.container(start.x, start.y).setDepth(start.y);
+    container.add(this.add.ellipse(0, 0, 14, 5, 0x000000, 0.25));
+    container.setSize(24, 28).setInteractive({ useHandCursor: true });
     container.on(
       "pointerdown",
       (_pointer: unknown, _x: number, _y: number, event: Phaser.Types.Input.EventData) => {
@@ -320,78 +335,173 @@ export class DomainScene extends Phaser.Scene {
         this.callbacks.onSelectMon(uid);
       },
     );
-    const sprite: MonSprite = { uid, speciesId, area, container, resting: false };
-    this.mons.set(uid, sprite);
-
-    const attach = () => {
-      if (!container.active) return;
-      const image = this.add.image(0, 0, key).setScale(0.9).setOrigin(0.5, 0.6);
-      container.add(image);
+    const walker: Walker = {
+      uid,
+      speciesId,
+      zone: zoneId,
+      container,
+      animated: false,
+      direction: 0,
+      resting: false,
     };
-    if (this.textures.exists(key)) attach();
-    else {
-      this.load.image(key, spriteUrl(speciesId));
-      this.load.once(`filecomplete-image-${key}`, attach);
-      this.load.start();
+    this.walkers.set(uid, walker);
+    this.loadBody(walker);
+    this.walk(walker, false);
+    return walker;
+  }
+
+  /** Sprite de marche PMD si la collection l'a, sinon le sprite fixe de PokéAPI. */
+  private loadBody(walker: Walker) {
+    const id = walker.speciesId;
+    const pmdKey = `pmd-${id}`;
+    const attach = () => {
+      if (!walker.container.active || walker.body) return;
+      if (this.pmd.get(id)) {
+        walker.body = this.add.sprite(0, 2, pmdKey, `${pmdKey}-0-0`).setOrigin(0.5, 1);
+        walker.animated = true;
+      } else {
+        walker.body = this.add.image(0, 2, `static-${id}`).setScale(0.4).setOrigin(0.5, 0.85);
+      }
+      walker.container.add(walker.body);
+      this.face(walker, walker.direction, !!walker.tween?.isPlaying());
+    };
+    if (this.pmd.has(id)) {
+      if (this.pmd.get(id) || this.textures.exists(`static-${id}`)) attach();
+      else this.loadStatic(id, attach);
+      return;
     }
-    this.wander(sprite, false);
-    return sprite;
+    const folder = `${SPRITE_COLLAB}/${String(id).padStart(4, "0")}`;
+    const dataKey = `pmd-data-${id}`;
+    const fallback = () => {
+      this.pmd.set(id, false);
+      this.loadStatic(id, attach);
+    };
+    const onError = (file: Phaser.Loader.File) => {
+      if (file.key !== pmdKey && file.key !== dataKey) return;
+      this.load.off("loaderror", onError);
+      fallback();
+    };
+    this.load.on("loaderror", onError);
+    // Les dimensions d'une image de marche varient d'une espèce à l'autre : AnimData.xml les donne.
+    this.load.xml(dataKey, `${folder}/AnimData.xml`);
+    this.load.image(pmdKey, `${folder}/Walk-Anim.png`);
+    let pending = 2;
+    const done = () => {
+      if (--pending > 0) return;
+      this.load.off("loaderror", onError);
+      if (this.registerPmd(id)) {
+        this.pmd.set(id, true);
+        attach();
+      } else fallback();
+    };
+    this.load.once(`filecomplete-xml-${dataKey}`, done);
+    this.load.once(`filecomplete-image-${pmdKey}`, done);
+    this.load.start();
   }
 
-  private removeMon(sprite: MonSprite) {
-    sprite.tween?.stop();
-    sprite.container.destroy();
-    this.mons.delete(sprite.uid);
+  private loadStatic(id: number, done: () => void) {
+    const key = `static-${id}`;
+    if (this.textures.exists(key)) return done();
+    this.load.image(key, spriteUrl(id));
+    this.load.once(`filecomplete-image-${key}`, done);
+    this.load.start();
   }
 
-  private randomPoint(box: Phaser.Geom.Rectangle) {
-    // On reste à l'écart de l'étiquette en haut et du décor à droite.
-    return new Phaser.Math.Vector2(
-      Phaser.Math.Between(box.x + 22, box.right - 110),
-      Phaser.Math.Between(box.y + 40, box.bottom - 18),
+  /** Découpe le Walk-Anim (8 rangées de directions) et crée une animation par direction. */
+  private registerPmd(id: number): boolean {
+    const key = `pmd-${id}`;
+    const data = this.cache.xml.get(`pmd-data-${id}`) as Document | undefined;
+    const walk = [...(data?.querySelectorAll("Anim") ?? [])].find(
+      (anim) => anim.querySelector("Name")?.textContent === "Walk",
     );
-  }
-
-  /** Petits déplacements aléatoires dans la zone du Pokémon, avec une pause entre chacun. */
-  /** Un Pokémon en pause s'assoit sur place, un peu pâli, avec des « z » au-dessus. */
-  private setResting(sprite: MonSprite, resting: boolean) {
-    if (sprite.resting === resting) return;
-    sprite.resting = resting;
-    sprite.container.setAlpha(resting ? 0.65 : 1);
-    if (resting) {
-      sprite.tween?.stop();
-      sprite.snore = this.add.text(10, -34, "z z", {
-        fontFamily: "system-ui, sans-serif",
-        fontSize: "13px",
-        fontStyle: "bold",
-        color: "#2f4a6b",
+    const width = Number(walk?.querySelector("FrameWidth")?.textContent);
+    const height = Number(walk?.querySelector("FrameHeight")?.textContent);
+    if (!width || !height || !this.textures.exists(key)) return false;
+    const texture = this.textures.get(key);
+    const source = texture.getSourceImage();
+    const frames = Math.floor(source.width / width);
+    const rows = Math.min(8, Math.floor(source.height / height));
+    if (frames < 1 || rows < 1) return false;
+    for (let row = 0; row < 8; row++) {
+      // Une feuille à une seule rangée regarde toujours dans la même direction.
+      const sourceRow = row < rows ? row : 0;
+      for (let col = 0; col < frames; col++) {
+        texture.add(`${key}-${row}-${col}`, 0, col * width, sourceRow * height, width, height);
+      }
+      this.anims.create({
+        key: `${key}-walk-${row}`,
+        frames: Array.from({ length: frames }, (_, col) => ({
+          key,
+          frame: `${key}-${row}-${col}`,
+        })),
+        frameRate: 8,
+        repeat: -1,
       });
-      sprite.container.add(sprite.snore);
-    } else {
-      sprite.snore?.destroy();
-      sprite.snore = undefined;
-      this.wander(sprite, false);
+    }
+    return true;
+  }
+
+  private face(walker: Walker, direction: number, moving: boolean) {
+    walker.direction = direction;
+    if (!walker.animated || !(walker.body instanceof Phaser.GameObjects.Sprite)) return;
+    const key = `pmd-${walker.speciesId}`;
+    if (moving && !walker.resting) walker.body.play(`${key}-walk-${direction}`, true);
+    else {
+      walker.body.stop();
+      walker.body.setFrame(`${key}-${direction}-0`);
     }
   }
 
-  private wander(sprite: MonSprite, immediate: boolean) {
-    sprite.tween?.stop();
-    if (!sprite.container.active || (sprite.resting && !immediate)) return;
-    const target = this.randomPoint(rect(AREAS[sprite.area]));
-    const distance = Phaser.Math.Distance.Between(
-      sprite.container.x,
-      sprite.container.y,
-      target.x,
-      target.y,
-    );
-    sprite.tween = this.tweens.add({
-      targets: sprite.container,
+  private removeWalker(walker: Walker) {
+    walker.tween?.stop();
+    walker.container.destroy();
+    this.walkers.delete(walker.uid);
+  }
+
+  /** Un Pokémon en pause s'arrête, un peu pâli, avec des « z » au-dessus. */
+  private setResting(walker: Walker, resting: boolean) {
+    if (walker.resting === resting) return;
+    walker.resting = resting;
+    walker.container.setAlpha(resting ? 0.7 : 1);
+    if (resting) {
+      walker.tween?.stop();
+      this.face(walker, 0, false);
+      walker.snore = this.add
+        .text(6, -30, "z z", { ...this.textStyle("#2f4a6b"), fontSize: "9px" })
+        .setResolution(4);
+      walker.container.add(walker.snore);
+    } else {
+      walker.snore?.destroy();
+      walker.snore = undefined;
+      this.walk(walker, false);
+    }
+  }
+
+  /** Petits trajets aléatoires dans la parcelle, avec une pause entre chacun. */
+  private walk(walker: Walker, immediate: boolean) {
+    walker.tween?.stop();
+    if (!walker.container.active || (walker.resting && !immediate)) return;
+    const target = this.randomPoint(walker.zone);
+    const dx = target.x - walker.container.x;
+    const dy = target.y - walker.container.y;
+    const distance = Math.hypot(dx, dy);
+    // Angle → rangée PMD : 0 bas, 2 droite, 4 haut, 6 gauche.
+    const octant = Math.round(Math.atan2(dy, dx) / (Math.PI / 4));
+    const direction = (((2 - octant) % 8) + 8) % 8;
+    const delay = immediate ? 0 : Phaser.Math.Between(600, 3000);
+    walker.tween = this.tweens.add({
+      targets: walker.container,
       x: target.x,
       y: target.y,
-      duration: immediate ? 600 : Math.max(800, distance * 25),
-      delay: immediate ? 0 : Phaser.Math.Between(400, 2600),
-      ease: "Sine.easeInOut",
-      onComplete: () => this.wander(sprite, false),
+      duration: Math.max(400, distance * (immediate ? 12 : 45)),
+      delay,
+      ease: "Linear",
+      onStart: () => this.face(walker, direction, true),
+      onUpdate: () => walker.container.setDepth(walker.container.y),
+      onComplete: () => {
+        this.face(walker, walker.direction, false);
+        this.walk(walker, false);
+      },
     });
   }
 }

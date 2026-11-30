@@ -44,12 +44,13 @@ export function DomainMap({
       game = new Phaser.Game({
         type: Phaser.AUTO,
         parent: hostRef.current,
-        transparent: true,
-        pixelArt: false,
+        backgroundColor: "#6fae5c",
+        pixelArt: true,
+        roundPixels: true,
         scale: {
           mode: Phaser.Scale.RESIZE,
-          width: MAP_COLS * 32,
-          height: MAP_ROWS * 32,
+          width: MAP_COLS * 16,
+          height: MAP_ROWS * 16,
         },
         scene,
         banner: false,
@@ -77,7 +78,7 @@ export function DomainMap({
       ref={hostRef}
       role="img"
       aria-label="Carte du domaine : chaque bâtiment et les Pokémon qui y travaillent"
-      className="aspect-14/9 w-full overflow-hidden rounded-xl border bg-muted"
+      className="aspect-32/23 w-full overflow-hidden rounded-xl border bg-muted"
     />
   );
 }
