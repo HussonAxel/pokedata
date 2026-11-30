@@ -99,8 +99,12 @@ function setFor(
 
 interface Built {
   battle: Battle;
-  /** uid de chaque Pokémon de l'équipe, dans l'ordre du simulateur. */
-  uids: number[];
+  /**
+   * uid de chaque Pokémon de l'équipe. Le simulateur réordonne `p1.pokemon` à chaque
+   * changement (le Pokémon en jeu passe en tête) : on suit donc les objets eux-mêmes,
+   * jamais leur position dans la liste.
+   */
+  owner: WeakMap<object, number>;
 }
 
 /** Reconstruit le combat en cours à partir de la partie. */
@@ -129,14 +133,16 @@ function build(state: GameState, dex: Dex): Built {
   battle.choose("p1", "team 1");
   battle.choose("p2", "team 1");
   // Les PV perdus dans les salles précédentes restent perdus.
+  const owner = new WeakMap<object, number>();
   members.forEach((member, index) => {
     const pokemon = battle.p1.pokemon[index]!;
+    owner.set(pokemon, member.uid);
     pokemon.hp = Math.max(1, Math.round(pokemon.maxhp * member.hp));
   });
   for (const [side, choice] of stored.choices) {
     if (!battle.choose(side, choice)) throw new Error("Combat enregistré illisible.");
   }
-  return { battle, uids: members.map((member) => member.uid) };
+  return { battle, owner };
 }
 
 const waiting = (battle: Battle, side: BattleSide) => {
@@ -239,7 +245,7 @@ export function playerLog(log: readonly string[]): string[] {
 }
 
 function view(state: GameState, built: Built): BattleView {
-  const { battle, uids } = built;
+  const { battle, owner } = built;
   const encounter = state.run!.encounter!;
   const enemy = battle.p2.pokemon[0]!;
   const request = battle.p1.activeRequest as {
@@ -249,10 +255,11 @@ function view(state: GameState, built: Built): BattleView {
   const mustSwitch = !!request?.forceSwitch?.[0];
   const active = battle.p1.active[0];
   const team = battle.p1.pokemon.map((pokemon, index) => {
-    const mon = state.mons.find((candidate) => candidate.uid === uids[index])!;
+    const uid = owner.get(pokemon)!;
+    const mon = state.mons.find((candidate) => candidate.uid === uid)!;
     const available = !pokemon.fainted && !pokemon.isActive && !battle.ended;
     return {
-      uid: uids[index]!,
+      uid,
       speciesId: mon.speciesId,
       name: pokemon.name,
       level: pokemon.level,
@@ -302,11 +309,11 @@ function view(state: GameState, built: Built): BattleView {
 }
 
 function outcomeOf(built: Built, result: BattleOutcome["result"], ball?: Ball): BattleOutcome {
-  const { battle, uids } = built;
+  const { battle, owner } = built;
   const hp: Record<number, number> = {};
   const participants: number[] = [];
-  battle.p1.pokemon.forEach((pokemon, index) => {
-    const uid = uids[index]!;
+  battle.p1.pokemon.forEach((pokemon) => {
+    const uid = owner.get(pokemon)!;
     hp[uid] = pokemon.fainted ? 0 : pokemon.hp / pokemon.maxhp;
     if (pokemon.isActive || pokemon.previouslySwitchedIn > 0) participants.push(uid);
   });
@@ -328,13 +335,14 @@ export function battleView(state: GameState, dex: Dex): BattleView | null {
 
 /**
  * Joue un choix du joueur (« move 2 », « switch 3 »). Le Pokémon sauvage répond, le
- * tour se résout, et le combat se règle s'il est terminé.
+ * tour se résout, et le combat se règle s'il est terminé ; la vue renvoyée est alors
+ * celle du dernier tour (`view.ended`), pour l'animer avant l'écran de fin.
  */
 export function playBattleChoice(
   state: GameState,
   dex: Dex,
   choice: string,
-): ActionResult<{ view: BattleView | null }> {
+): ActionResult<{ view: BattleView }> {
   if (!state.run?.encounter?.battle) return fail("Aucun combat en cours.");
   const next = structuredClone(state);
   const built = build(next, dex);
@@ -360,9 +368,11 @@ export function playBattleChoice(
   if (!recorded.ok) return recorded;
   if (battle.ended) {
     const result = battle.winner === PLAYER ? "won" : "lost";
+    // La vue du dernier tour est prise avant le règlement, pour pouvoir l'animer.
+    const last = view(recorded.state, built);
     const settled = settleBattle(recorded.state, dex, outcomeOf(built, result));
     if (!settled.ok) return settled;
-    return { ok: true, state: settled.state, view: null };
+    return { ok: true, state: settled.state, view: last };
   }
   return { ok: true, state: recorded.state, view: view(recorded.state, built) };
 }
@@ -372,7 +382,7 @@ export function throwBattleBall(
   state: GameState,
   dex: Dex,
   ball: Ball,
-): ActionResult<{ caught: boolean; chance: number; view: BattleView | null }> {
+): ActionResult<{ caught: boolean; chance: number; view: BattleView }> {
   if (!state.run?.encounter?.battle) return fail("Aucun combat en cours.");
   const built = build(state, dex);
   const enemy = built.battle.p2.pokemon[0]!;
@@ -381,9 +391,10 @@ export function throwBattleBall(
   if (!thrown.caught) {
     return { ...thrown, view: view(thrown.state, build(thrown.state, dex)) };
   }
+  const last = view(thrown.state, built);
   const settled = settleBattle(thrown.state, dex, outcomeOf(built, "captured", ball));
   if (!settled.ok) return settled;
-  return { ok: true, state: settled.state, caught: true, chance: thrown.chance, view: null };
+  return { ok: true, state: settled.state, caught: true, chance: thrown.chance, view: last };
 }
 
 /** Fuit le combat (impossible face à un gardien) : les PV perdus le restent. */
