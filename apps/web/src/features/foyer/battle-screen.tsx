@@ -13,7 +13,7 @@ import { useQuery } from "@tanstack/react-query";
 import { type CSSProperties, useEffect, useState } from "react";
 import { toast } from "sonner";
 
-import { backSpriteUrl, spriteUrl } from "@/features/pokedex/sprites";
+import { animatedSpriteUrl, backSpriteUrl, spriteUrl } from "@/features/pokedex/sprites";
 import { TypeBadge } from "@/features/pokedex/type-badge";
 
 import { formatAmount } from "./foyer-ui";
@@ -112,6 +112,50 @@ function narrate(lines: string[], moveNames: Record<string, string>): string[] {
   return out;
 }
 
+/** Fond de combat Showdown : selon la région, plus sombre pour les élites et le gardien. */
+const REGION_BACKGROUNDS = [
+  "meadow",
+  "forest",
+  "beach",
+  "icecave",
+  "route",
+  "river",
+  "desert",
+  "mountain",
+  "deepsea",
+];
+function battleBackground(region: number, kind: string | undefined) {
+  if (kind === "boss") return "volcanocave";
+  if (kind === "elite") return "mountain";
+  return REGION_BACKGROUNDS[(region - 1) % REGION_BACKGROUNDS.length] ?? "meadow";
+}
+
+/** Sprite animé de Showdown ; s'il manque, le sprite fixe de PokéAPI prend le relais. */
+function AnimatedSprite({
+  speciesId,
+  back = false,
+  className,
+}: {
+  speciesId: number;
+  back?: boolean;
+  className?: string;
+}) {
+  const animated = animatedSpriteUrl(speciesId, back);
+  const fallback = back ? backSpriteUrl(speciesId) : spriteUrl(speciesId);
+  return (
+    <img
+      key={animated}
+      src={animated}
+      alt=""
+      decoding="async"
+      className={className}
+      onError={(event) => {
+        if (event.currentTarget.src !== fallback) event.currentTarget.src = fallback;
+      }}
+    />
+  );
+}
+
 function HpBar({ hp, maxhp }: { hp: number; maxhp: number }) {
   const ratio = maxhp ? hp / maxhp : 0;
   return (
@@ -138,7 +182,7 @@ function Combatant({
   status,
   hp,
   maxhp,
-  sprite,
+  speciesId,
   side,
 }: {
   name: string;
@@ -146,7 +190,7 @@ function Combatant({
   status: string;
   hp: number;
   maxhp: number;
-  sprite: string;
+  speciesId: number;
   side: "ally" | "enemy";
 }) {
   return (
@@ -156,12 +200,13 @@ function Combatant({
         side === "enemy" ? "flex-row-reverse self-end text-right" : "self-start",
       )}
     >
-      <img
-        src={sprite}
-        alt=""
-        width={96}
-        height={96}
-        className={cn("size-24 shrink-0 object-contain", hp <= 0 && "opacity-30 grayscale")}
+      <AnimatedSprite
+        speciesId={speciesId}
+        back={side === "ally"}
+        className={cn(
+          "h-24 w-28 shrink-0 object-contain object-bottom",
+          hp <= 0 && "opacity-30 grayscale",
+        )}
       />
       <div className="flex w-44 flex-col gap-1 rounded-lg border bg-background px-3 py-2">
         <span className="flex items-baseline justify-between gap-2 text-sm">
@@ -204,13 +249,7 @@ export function EncounterPanel({
       aria-labelledby="encounter-title"
       className="flex flex-wrap items-center gap-4 rounded-xl border-2 border-primary bg-card p-4"
     >
-      <img
-        src={spriteUrl(encounter.speciesId)}
-        alt=""
-        width={96}
-        height={96}
-        className="size-24 object-contain"
-      />
+      <AnimatedSprite speciesId={encounter.speciesId} className="h-24 w-28 object-contain" />
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <h3 id="encounter-title" className="font-heading text-xl font-medium">
           {species?.name} niv. {encounter.level}
@@ -277,7 +316,12 @@ function BattleScreen({
       aria-label="Combat"
       className="flex flex-col gap-3 rounded-xl border-2 border-primary bg-card p-4"
     >
-      <div className="flex flex-col gap-2 rounded-lg bg-muted p-3">
+      <div className="relative isolate flex flex-col gap-2 overflow-hidden rounded-lg bg-muted p-3">
+        <img
+          src={`/foyer/battle/${battleBackground(run.region, node?.kind)}.png`}
+          alt=""
+          className="absolute inset-0 -z-10 size-full object-cover"
+        />
         <Combatant
           side="enemy"
           name={enemySpecies?.name ?? view.enemy.name}
@@ -285,7 +329,7 @@ function BattleScreen({
           status={view.enemy.status}
           hp={view.enemy.hp}
           maxhp={view.enemy.maxhp}
-          sprite={spriteUrl(view.enemy.speciesId)}
+          speciesId={view.enemy.speciesId}
         />
         {active && (
           <Combatant
@@ -295,7 +339,7 @@ function BattleScreen({
             status={active.status}
             hp={active.hp}
             maxhp={active.maxhp}
-            sprite={backSpriteUrl(active.speciesId)}
+            speciesId={active.speciesId}
           />
         )}
       </div>

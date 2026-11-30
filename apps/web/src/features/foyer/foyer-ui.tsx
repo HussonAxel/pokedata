@@ -10,9 +10,37 @@ import {
 import { cn } from "@pokedata/ui/lib/utils";
 import type { CSSProperties } from "react";
 
-import { spriteUrl } from "@/features/pokedex/sprites";
+import { itemSpriteUrl, spriteUrl } from "@/features/pokedex/sprites";
 
 const ITEMS = new Set<ResourceId>(["pokeball", "superball", "candy"]);
+
+/** Objet officiel qui représente chaque ressource (sprites d'objets de PokéAPI). */
+const RESOURCE_ITEMS: Record<ResourceId, string> = {
+  berries: "oran-berry",
+  water: "fresh-water",
+  ore: "hard-stone",
+  ingots: "metal-coat",
+  energy: "cell-battery",
+  fibers: "silk-scarf",
+  knowledge: "twisted-spoon",
+  pokeball: "poke-ball",
+  superball: "great-ball",
+  candy: "rare-candy",
+};
+
+export function ResourceIcon({ id, className }: { id: ResourceId; className?: string }) {
+  return (
+    <img
+      src={itemSpriteUrl(RESOURCE_ITEMS[id])}
+      alt=""
+      width={30}
+      height={30}
+      loading="lazy"
+      decoding="async"
+      className={cn("size-6 shrink-0 object-contain [image-rendering:pixelated]", className)}
+    />
+  );
+}
 const integer = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
 const decimal = new Intl.NumberFormat("fr-FR", {
   minimumFractionDigits: 2,
@@ -72,6 +100,7 @@ export function ResourceBar({ state, rates }: { state: GameState; rates: Gains }
               ITEMS.has(id) ? "border border-dashed" : "bg-muted",
             )}
           >
+            <ResourceIcon id={id} className="self-center" />
             <span className="text-muted-foreground">{RESOURCES[id].name}</span>
             <span className="font-mono font-medium tabular-nums">
               {formatAmount(state.resources[id])}
@@ -95,7 +124,14 @@ export function CostList({ cost, state }: { cost: Cost; state: GameState }) {
       {Object.entries(cost).map(([id, quantity]) => {
         const missing = state.resources[id as ResourceId] < quantity;
         return (
-          <li key={id} className={cn(missing ? "text-destructive" : "text-muted-foreground")}>
+          <li
+            key={id}
+            className={cn(
+              "flex items-center gap-0.5",
+              missing ? "text-destructive" : "text-muted-foreground",
+            )}
+          >
+            <ResourceIcon id={id as ResourceId} className="size-5" />
             <span className="font-mono tabular-nums">{quantity}</span>{" "}
             {RESOURCES[id as ResourceId].name.toLowerCase()}
           </li>
