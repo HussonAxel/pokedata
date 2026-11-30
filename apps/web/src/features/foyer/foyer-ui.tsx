@@ -1,5 +1,9 @@
 import {
   RESOURCES,
+  eventOf,
+  nextWeekStart,
+  rumorsOf,
+  type Dex,
   RESOURCE_IDS,
   type Cost,
   type GameState,
@@ -169,5 +173,41 @@ export function StaminaBar({ mon, className }: { mon: Mon; className?: string })
         style={{ "--stamina": `${mon.stamina * 100}%` } as CSSProperties}
       />
     </span>
+  );
+}
+
+const weekday = new Intl.DateTimeFormat("fr-FR", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+});
+
+/** L'événement de la semaine et ses rumeurs, en tête de page. */
+export function WeekBanner({ state, dex }: { state: GameState; dex: Dex }) {
+  const event = eventOf(state);
+  const rumors = rumorsOf(state, dex);
+  return (
+    <section
+      aria-label="Cette semaine"
+      className="flex flex-col gap-1 rounded-xl border bg-card px-4 py-3 text-sm"
+    >
+      <p>
+        <span className="label-mono text-muted-foreground">Cette semaine</span>{" "}
+        <strong>{event.name}</strong> : {event.description}{" "}
+        <span className="text-xs text-muted-foreground">
+          Jusqu'au {weekday.format(nextWeekStart(state.lastTick))}.
+        </span>
+      </p>
+      {rumors.length > 0 && (
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground">
+          {rumors.map((rumor) => (
+            <li key={rumor.species.id} className="flex items-center gap-1">
+              <MonSprite speciesId={rumor.species.id} className="size-6" />
+              Rumeur : {rumor.text}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

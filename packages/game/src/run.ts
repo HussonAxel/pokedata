@@ -3,6 +3,7 @@ import { fight, xpReward, type Fighter } from "./combat";
 import { RESOURCES, NEW_SPECIES_WEIGHT, type Cost, type ResourceId } from "./data";
 import { evolutionsOf } from "./evolution";
 import { levelForXp } from "./levels";
+import { eventEncounterWeight, rumorWeight, weeklyEvent } from "./events";
 import { onCapture, onExplore, onGuardian } from "./missions";
 import { NATURES, SHINY_CHANCE } from "./traits";
 import { nextRandom, weightedPick } from "./random";
@@ -131,6 +132,9 @@ export function startRun(state: GameState, region: number, teamUids: number[]): 
   if (!team.every((uid) => state.mons.some((mon) => mon.uid === uid))) {
     return fail("Un Pokémon de l'équipe n'est plus dans la boîte.");
   }
+  if (team.some((uid) => state.daycare.parents.includes(uid))) {
+    return fail("Un Pokémon de l'équipe est à la Pension.");
+  }
   if (!canPay(state, RUN_COST)) return fail("Il manque des provisions : 10 baies et 5 eau.");
 
   const next = structuredClone(state);
@@ -192,16 +196,22 @@ function chooseEnemy(state: GameState, dex: Dex, run: Run, kind: NodeKind): Spec
   const candidates = pool.length > 0 ? pool : wildPool(dex, run.region);
   if (candidates.length === 0) return undefined;
   const caught = new Set(state.caught);
+  const event = weeklyEvent(state.lastTick);
   const weights = candidates.map(
     (species) =>
-      Math.max(3, species.captureRate) * (caught.has(species.id) ? 1 : NEW_SPECIES_WEIGHT),
+      Math.max(3, species.captureRate) *
+      (caught.has(species.id) ? 1 : NEW_SPECIES_WEIGHT * (event.newSpecies ?? 1)) *
+      eventEncounterWeight(state, species, run.region) *
+      rumorWeight(state, dex, species, run.region),
   );
   return weightedPick(state, candidates, weights);
 }
 
 /** L'expérience revient aux participants d'un combat gagné, partagée à parts égales. */
 function awardXp(state: GameState, participants: number[], enemy: Fighter, event: RunEvent) {
-  const share = Math.floor(xpReward(enemy) / Math.max(1, participants.length));
+  const share = Math.floor(
+    (xpReward(enemy) * (weeklyEvent(state.lastTick).xp ?? 1)) / Math.max(1, participants.length),
+  );
   event.levelUps = event.levelUps ?? [];
   for (const uid of participants) {
     const mon = state.mons.find((candidate) => candidate.uid === uid);
@@ -257,7 +267,7 @@ function addCapture(
   // Nature au hasard, talent caché une fois sur vingt, chromatique une fois sur 256.
   const abilities = species.abilities ?? [];
   const hidden = abilities[2] && nextRandom(state) < 0.05;
-  const shiny = nextRandom(state) < SHINY_CHANCE;
+  const shiny = nextRandom(state) < SHINY_CHANCE * (weeklyEvent(state.lastTick).shiny ?? 1);
   state.mons.push(
     newMon(state.nextUid, species.id, level, {
       nature: NATURES[Math.floor(nextRandom(state) * NATURES.length)]!.id,
@@ -749,10 +759,11 @@ export function finishRun(state: GameState): ActionResult<{ summary: RunSummary 
   const run = state.run;
   if (!run) return fail("Aucune expédition en cours.");
   const fullLoot = keepsFullLoot(run);
+  const bonus = weeklyEvent(state.lastTick).loot ?? 1;
   const loot: Cost = Object.fromEntries(
     Object.entries(run.loot).map(([id, quantity]) => [
       id,
-      fullLoot ? quantity : Math.floor(quantity * RETREAT_SHARE),
+      Math.floor(quantity * bonus * (fullLoot ? 1 : RETREAT_SHARE)),
     ]),
   );
   const next = structuredClone(state);

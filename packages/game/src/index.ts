@@ -14,3 +14,5 @@ export * from "./synergies";
 export * from "./rituals";
 export * from "./missions";
 export * from "./traits";
+export * from "./daycare";
+export * from "./events";

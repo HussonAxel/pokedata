@@ -1,12 +1,4 @@
-import {
-  REGIONS,
-  createDex,
-  isDay,
-  netRates,
-  type BuildingId,
-  type Dex,
-  type GameState,
-} from "@pokedata/game";
+import { REGIONS, createDex, isDay, netRates, type Dex, type GameState } from "@pokedata/game";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
@@ -14,8 +6,10 @@ import { useMemo, useState } from "react";
 import { PageContainer } from "@/components/page-container";
 import { PageEyebrow, PageHeader, PageMeta, PageTitle } from "@/components/page-header";
 import { BuildingPanel } from "@/features/foyer/building-panel";
+import { DaycarePanel } from "@/features/foyer/daycare-panel";
 import { DomainMap } from "@/features/foyer/domain-map";
-import { ResourceBar } from "@/features/foyer/foyer-ui";
+import type { Plot } from "@/features/foyer/domain-scene";
+import { ResourceBar, WeekBanner } from "@/features/foyer/foyer-ui";
 import { MonBox } from "@/features/foyer/mon-box";
 import { MonDialog, type MonTarget } from "@/features/foyer/mon-dialog";
 import { foyerAccessOptions, foyerDexOptions, foyerSaveOptions } from "@/features/foyer/queries";
@@ -78,7 +72,7 @@ type Tab = (typeof TABS)[number]["id"];
 function Game({ dex, saved }: { dex: Dex; saved: GameState | null }) {
   const { state, apply } = useFoyerGame(dex, saved);
   const [tab, setTab] = useState<Tab>("domain");
-  const [building, setBuilding] = useState<BuildingId | null>("orchard");
+  const [building, setBuilding] = useState<Plot | null>("orchard");
   const [monTarget, setMonTarget] = useState<MonTarget | null>(null);
   const rates = netRates(state, dex);
 
@@ -96,6 +90,8 @@ function Game({ dex, saved }: { dex: Dex; saved: GameState | null }) {
           {state.run && ` · expédition à ${REGIONS[state.run.region - 1]}`}
         </PageMeta>
       </PageHeader>
+
+      <WeekBanner state={state} dex={dex} />
 
       <ResourceBar state={state} rates={rates} />
 
@@ -129,7 +125,9 @@ function Game({ dex, saved }: { dex: Dex; saved: GameState | null }) {
               <MonBox state={state} dex={dex} onSelectMon={(uid) => setMonTarget({ uid })} />
             </div>
             <aside className="rounded-xl border bg-card p-4 lg:self-start">
-              {building ? (
+              {building === "daycare" ? (
+                <DaycarePanel state={state} dex={dex} apply={apply} />
+              ) : building ? (
                 <BuildingPanel
                   id={building}
                   state={state}
