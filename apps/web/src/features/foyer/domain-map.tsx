@@ -31,7 +31,7 @@ export function DomainMap({
     let destroyed = false;
     let game: import("phaser").Game | null = null;
     void (async () => {
-      const [{ default: Phaser }, { DomainScene, MAP_COLS, MAP_ROWS }] = await Promise.all([
+      const [Phaser, { DomainScene, MAP_COLS, MAP_ROWS }] = await Promise.all([
         import("phaser"),
         import("./domain-scene"),
       ]);

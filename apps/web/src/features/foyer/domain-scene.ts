@@ -1,6 +1,6 @@
 import type { BuildingId, GameState } from "@pokedata/game";
 import { BUILDINGS, BUILDING_IDS, isDay, slotsForLevel } from "@pokedata/game";
-import Phaser from "phaser";
+import * as Phaser from "phaser";
 
 import { shinySpriteUrl, spriteUrl } from "@/features/pokedex/sprites";
 
