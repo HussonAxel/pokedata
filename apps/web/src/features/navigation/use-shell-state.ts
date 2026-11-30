@@ -26,6 +26,7 @@ export function useShellState() {
     .filter(Boolean)
     .at(-1);
   const detail = matches.some((match) => match.staticData.detail);
+  const immersive = matches.some((match) => match.staticData.immersive);
 
   // Sous `xl`, comme sur catalog.design, une seule colonne occupe le panneau : celle
   // du niveau où l'on se trouve. On descend d'un niveau à chaque clic et on
@@ -42,7 +43,7 @@ export function useShellState() {
   // Une fiche ouverte à côté de sa liste : la navigation se replie en rail d'icônes.
   const compact = detail && itemsColumn !== undefined;
 
-  return { section, pages, page, itemsColumn, detail, level, compact };
+  return { section, pages, page, itemsColumn, detail, level, compact, immersive };
 }
 
 export type ShellState = ReturnType<typeof useShellState>;

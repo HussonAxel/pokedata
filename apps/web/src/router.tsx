@@ -45,5 +45,7 @@ declare module "@tanstack/react-router" {
     itemsColumn?: ItemsColumnId;
     /** La route est le détail d'un élément de cette liste. */
     detail?: boolean;
+    /** Page plein écran (le Foyer) : pas de colonnes de navigation, seule la barre du haut reste. */
+    immersive?: boolean;
   }
 }

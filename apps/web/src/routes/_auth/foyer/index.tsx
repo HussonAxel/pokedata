@@ -1,7 +1,17 @@
-import { REGIONS, createDex, isDay, netRates, type Dex, type GameState } from "@pokedata/game";
+import {
+  BUILDINGS,
+  REGIONS,
+  createDex,
+  isDay,
+  netRates,
+  type Dex,
+  type GameState,
+} from "@pokedata/game";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+
+import { Dialog, DialogContent, DialogTitle } from "@pokedata/ui/components/dialog";
 
 import { PageContainer } from "@/components/page-container";
 import { PageEyebrow, PageHeader, PageMeta, PageTitle } from "@/components/page-header";
@@ -20,6 +30,7 @@ import { ExpeditionsView } from "@/features/foyer/expeditions";
 import { DexView, WorkshopView } from "@/features/foyer/views";
 
 export const Route = createFileRoute("/_auth/foyer/")({
+  staticData: { immersive: true },
   loader: async ({ context }) => {
     const { allowed } = await context.queryClient.ensureQueryData(foyerAccessOptions());
     if (!allowed) return;
@@ -72,7 +83,7 @@ type Tab = (typeof TABS)[number]["id"];
 function Game({ dex, saved }: { dex: Dex; saved: GameState | null }) {
   const { state, apply } = useFoyerGame(dex, saved);
   const [tab, setTab] = useState<Tab>("domain");
-  const [building, setBuilding] = useState<Plot | null>("orchard");
+  const [building, setBuilding] = useState<Plot | null>(null);
   const [monTarget, setMonTarget] = useState<MonTarget | null>(null);
   const rates = netRates(state, dex);
 
@@ -114,31 +125,17 @@ function Game({ dex, saved }: { dex: Dex; saved: GameState | null }) {
 
       <div role="tabpanel" id={`foyer-panel-${tab}`} aria-labelledby={`foyer-tab-${tab}`}>
         {tab === "domain" && (
-          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
-            <div className="flex min-w-0 flex-col gap-5">
-              <DomainMap
-                state={state}
-                selected={building}
-                onSelectBuilding={setBuilding}
-                onSelectMon={(uid) => setMonTarget({ uid })}
-              />
-              <MonBox state={state} dex={dex} onSelectMon={(uid) => setMonTarget({ uid })} />
-            </div>
-            <aside className="rounded-xl border bg-card p-4 lg:self-start">
-              {building === "daycare" ? (
-                <DaycarePanel state={state} dex={dex} apply={apply} />
-              ) : building ? (
-                <BuildingPanel
-                  id={building}
-                  state={state}
-                  dex={dex}
-                  apply={apply}
-                  onSelectMon={(uid) => setMonTarget({ uid })}
-                />
-              ) : (
-                <p className="text-sm text-muted-foreground">Choisis un bâtiment sur la carte.</p>
-              )}
-            </aside>
+          <div className="flex min-w-0 flex-col gap-5">
+            <DomainMap
+              state={state}
+              selected={building}
+              onSelectBuilding={setBuilding}
+              onSelectMon={(uid) => setMonTarget({ uid })}
+            />
+            <p className="text-sm text-muted-foreground">
+              Clique sur un bâtiment pour le gérer, ou sur un Pokémon pour voir sa fiche.
+            </p>
+            <MonBox state={state} dex={dex} onSelectMon={(uid) => setMonTarget({ uid })} />
           </div>
         )}
         {tab === "dex" && (
@@ -153,6 +150,26 @@ function Game({ dex, saved }: { dex: Dex; saved: GameState | null }) {
         {tab === "legends" && <RitualsView state={state} dex={dex} apply={apply} />}
         {tab === "workshop" && <WorkshopView state={state} apply={apply} />}
       </div>
+
+      {/* Le bâtiment s'ouvre en fenêtre par-dessus la carte, qui garde toute la largeur. */}
+      <Dialog open={!!building} onOpenChange={(open) => !open && setBuilding(null)}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+          <DialogTitle className="sr-only">
+            {building === "daycare" ? "Pension" : building ? BUILDINGS[building].name : ""}
+          </DialogTitle>
+          {building === "daycare" ? (
+            <DaycarePanel state={state} dex={dex} apply={apply} />
+          ) : building ? (
+            <BuildingPanel
+              id={building}
+              state={state}
+              dex={dex}
+              apply={apply}
+              onSelectMon={(uid) => setMonTarget({ uid })}
+            />
+          ) : null}
+        </DialogContent>
+      </Dialog>
 
       <MonDialog
         target={monTarget}

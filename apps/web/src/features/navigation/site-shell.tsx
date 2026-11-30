@@ -42,6 +42,8 @@ function ShellColumns({ state }: { state: ShellState }) {
     state: { navigationExpanded, listHidden },
   } = useShellLayout();
   const ItemsColumn = state.itemsColumn ? ITEMS_COLUMNS[state.itemsColumn].Column : undefined;
+  // Une page plein écran garde toute la largeur : la navigation passe par la barre du haut.
+  if (state.immersive) return null;
 
   return (
     <>

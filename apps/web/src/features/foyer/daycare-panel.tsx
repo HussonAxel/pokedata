@@ -62,7 +62,7 @@ export function DaycarePanel({ state, dex, apply }: { state: GameState; dex: Dex
   return (
     <section className="flex flex-col gap-4" aria-labelledby="daycare-title">
       <header className="flex flex-col gap-1">
-        <div className="flex items-baseline justify-between gap-3">
+        <div className="flex items-baseline justify-between gap-3 pr-8">
           <h2 id="daycare-title" className="font-heading text-2xl font-medium">
             Pension
           </h2>
