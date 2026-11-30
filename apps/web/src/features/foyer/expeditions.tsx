@@ -31,26 +31,40 @@ import {
 } from "@pokedata/game";
 import { Button } from "@pokedata/ui/components/button";
 import { cn } from "@pokedata/ui/lib/utils";
-import { Crown, Gem, Pickaxe, Shield, Sparkles, Swords, Tent, type LucideIcon } from "lucide-react";
 import { type CSSProperties, useState } from "react";
 import { toast } from "sonner";
 
 import { TypeBadge } from "@/features/pokedex/type-badge";
 
-import { EncounterPanel } from "./battle-screen";
+import { EncounterPanel, FinishedBattlePanel, type FinishedBattle } from "./battle-screen";
 import { CostList, MonSprite, formatAmount } from "./foyer-ui";
 
 type Apply = (result: ActionResult, success?: string) => boolean;
 
-const NODE_ICONS: Record<NodeKind, LucideIcon> = {
-  wild: Swords,
-  elite: Shield,
-  gather: Pickaxe,
-  camp: Tent,
-  treasure: Gem,
-  event: Sparkles,
-  boss: Crown,
+const ITEMS = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items";
+
+/** Sprite de jeu de chaque type de salle : hautes herbes d'Émeraude et objets officiels. */
+const NODE_SPRITES: Record<NodeKind, string> = {
+  wild: "/foyer/icons/tall-grass.png",
+  elite: `${ITEMS}/black-belt.png`,
+  gather: `${ITEMS}/dowsing-machine.png`,
+  camp: `${ITEMS}/potion.png`,
+  treasure: `${ITEMS}/big-nugget.png`,
+  event: `${ITEMS}/letter.png`,
+  boss: `${ITEMS}/master-ball.png`,
 };
+
+function NodeSprite({ kind, className }: { kind: NodeKind; className?: string }) {
+  return (
+    <img
+      src={NODE_SPRITES[kind]}
+      alt=""
+      width={30}
+      height={30}
+      className={cn("shrink-0 object-contain [image-rendering:pixelated]", className)}
+    />
+  );
+}
 
 function Bar({ value, tone = "primary" }: { value: number; tone?: "primary" | "hp" }) {
   return (
@@ -283,7 +297,6 @@ function RunMap({ run, onEnter }: { run: Run; onEnter: (nodeId: number) => void 
         )}
         {run.nodes.map((node) => {
           const { x, y } = position(node.id);
-          const Icon = NODE_ICONS[node.kind];
           const canEnter = reachable.has(node.id);
           const current = run.position === node.id;
           const label = `${NODE_LABELS[node.kind]}, étage ${node.layer + 1}${
@@ -319,17 +332,19 @@ function RunMap({ run, onEnter }: { run: Run; onEnter: (nodeId: number) => void 
                 r={node.kind === "boss" ? 26 : 20}
                 strokeWidth={current || canEnter ? 3 : 1.5}
                 className={cn(
-                  visited.has(node.id) ? "fill-primary" : "fill-background",
+                  visited.has(node.id) ? "fill-muted" : "fill-background",
                   canEnter ? "stroke-primary" : current ? "stroke-foreground" : "stroke-border",
                   canEnter && "motion-safe:animate-pulse",
                 )}
               />
-              <Icon
-                x={x - 10}
-                y={y - 10}
-                width={20}
-                height={20}
-                className={cn(visited.has(node.id) ? "text-primary-foreground" : "text-foreground")}
+              <image
+                href={NODE_SPRITES[node.kind]}
+                x={x - (node.kind === "boss" ? 16 : 13)}
+                y={y - (node.kind === "boss" ? 16 : 13)}
+                width={node.kind === "boss" ? 32 : 26}
+                height={node.kind === "boss" ? 32 : 26}
+                imageRendering="pixelated"
+                pointerEvents="none"
               />
             </g>
           );
@@ -340,11 +355,10 @@ function RunMap({ run, onEnter }: { run: Run; onEnter: (nodeId: number) => void 
 }
 
 function EventCard({ event, dex }: { event: RunEvent; dex: Dex }) {
-  const Icon = NODE_ICONS[event.kind];
   return (
     <li className="flex flex-col gap-1.5 rounded-lg bg-muted px-3 py-2 text-sm">
       <div className="flex items-center gap-2">
-        <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <NodeSprite kind={event.kind} className="size-6" />
         <strong className="min-w-0 flex-1">{event.title}</strong>
         {event.enemy && <MonSprite speciesId={event.enemy.speciesId} className="size-10" />}
       </div>
@@ -394,6 +408,8 @@ function RunView({
 }) {
   const full = keepsFullLoot(run);
   const pending = pendingEvent(run);
+  // Un combat terminé reste à l'écran le temps d'en jouer la fin.
+  const [finished, setFinished] = useState<FinishedBattle | null>(null);
   const finish = () => {
     const result = finishRun(state);
     if (!result.ok) return apply(result);
@@ -431,8 +447,13 @@ function RunView({
                 : "Toute l'équipe est K.O."}
           </span>
         </div>
-        {run.encounter && run.status === "active" && (
-          <EncounterPanel state={state} dex={dex} apply={apply} />
+        {finished ? (
+          <FinishedBattlePanel finished={finished} onClose={() => setFinished(null)} />
+        ) : (
+          run.encounter &&
+          run.status === "active" && (
+            <EncounterPanel state={state} dex={dex} apply={apply} onFinished={setFinished} />
+          )
         )}
         {pending && (
           <section
@@ -440,7 +461,7 @@ function RunView({
             className="flex flex-col gap-3 rounded-xl border-2 border-primary bg-card p-4"
           >
             <div className="flex items-center gap-2">
-              <Sparkles className="size-5 text-primary" aria-hidden="true" />
+              <NodeSprite kind="event" className="size-7" />
               <h3 id="run-event-title" className="font-heading text-xl font-medium">
                 {pending.title}
               </h3>
@@ -468,14 +489,11 @@ function RunView({
         )}
         <RunMap run={run} onEnter={(nodeId) => apply(enterNode(state, dex, nodeId))} />
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-          {(Object.keys(NODE_ICONS) as NodeKind[]).map((kind) => {
-            const Icon = NODE_ICONS[kind];
-            return (
-              <li key={kind} className="flex items-center gap-1">
-                <Icon className="size-3.5" aria-hidden="true" /> {NODE_LABELS[kind]}
-              </li>
-            );
-          })}
+          {(Object.keys(NODE_SPRITES) as NodeKind[]).map((kind) => (
+            <li key={kind} className="flex items-center gap-1">
+              <NodeSprite kind={kind} className="size-5" /> {NODE_LABELS[kind]}
+            </li>
+          ))}
         </ul>
         {run.log.length > 0 && (
           <section className="flex flex-col gap-2">
