@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { Badge } from "@pokedata/ui/components/badge";
 
 import { Fact, FactList } from "@/components/fact-list";
@@ -8,7 +9,7 @@ import {
   SectionHeader,
   SectionTitle,
 } from "@/components/section";
-import { STAT_LABELS, formatGender } from "@/features/pokedex/detail-format";
+import { STAT_LABELS, formatGender, formatNumber } from "@/features/pokedex/detail-format";
 import { usePokemonDetail } from "@/features/pokedex/detail/context";
 
 export function TrainingSection() {
@@ -60,7 +61,9 @@ export function ReproductionSection() {
           </SectionEmpty>
         ) : (
           <FactList className="@lg:grid-cols-2">
-            <Fact label="Répartition des sexes">{formatGender(pokemon.genderRate)}</Fact>
+            <Fact label="Répartition des sexes">
+              <GenderBar rate={pokemon.genderRate} />
+            </Fact>
             <Fact label="Cycles d’éclosion">{pokemon.hatchCounter ?? "Non renseignés"}</Fact>
             <Fact label="Différences visuelles selon le sexe">
               {pokemon.hasGenderDifferences
@@ -97,5 +100,29 @@ export function EggGroupsSection() {
         )}
       </SectionContent>
     </Section>
+  );
+}
+
+/** Barre mâles / femelles ; `rate` en huitièmes de femelles, -1 pour asexué. */
+function GenderBar({ rate }: { rate: number }) {
+  if (rate === -1) return <>{formatGender(rate)}</>;
+  const female = rate * 12.5;
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div
+        role="img"
+        aria-label={formatGender(rate)}
+        className="flex h-2 overflow-hidden rounded-full bg-muted"
+        style={{ "--female": `${female}%` } as CSSProperties}
+      >
+        <div className="h-full flex-1 bg-male" />
+        <div className="h-full w-(--female) bg-female" />
+      </div>
+      <div aria-hidden="true" className="flex justify-between text-xs text-muted-foreground">
+        <span>♂ {formatNumber(100 - female)} %</span>
+        <span>♀ {formatNumber(female)} %</span>
+      </div>
+    </div>
   );
 }
