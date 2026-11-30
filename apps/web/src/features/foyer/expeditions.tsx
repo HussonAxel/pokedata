@@ -8,9 +8,11 @@ import {
   TEAM_MAX,
   baseStatTotal,
   canPay,
+  chooseEventOption,
   enterNode,
   finishRun,
   keepsFullLoot,
+  pendingEvent,
   reachableNodes,
   regionUnlockCost,
   startRun,
@@ -29,7 +31,7 @@ import {
 } from "@pokedata/game";
 import { Button } from "@pokedata/ui/components/button";
 import { cn } from "@pokedata/ui/lib/utils";
-import { Crown, Gem, Pickaxe, Shield, Swords, Tent, type LucideIcon } from "lucide-react";
+import { Crown, Gem, Pickaxe, Shield, Sparkles, Swords, Tent, type LucideIcon } from "lucide-react";
 import { type CSSProperties, useState } from "react";
 import { toast } from "sonner";
 
@@ -45,6 +47,7 @@ const NODE_ICONS: Record<NodeKind, LucideIcon> = {
   gather: Pickaxe,
   camp: Tent,
   treasure: Gem,
+  event: Sparkles,
   boss: Crown,
 };
 
@@ -389,6 +392,7 @@ function RunView({
   apply: Apply;
 }) {
   const full = keepsFullLoot(run);
+  const pending = pendingEvent(run);
   const finish = () => {
     const result = finishRun(state);
     if (!result.ok) return apply(result);
@@ -414,14 +418,48 @@ function RunView({
           </h2>
           <span className="text-sm text-muted-foreground">
             {run.status === "active"
-              ? run.position === null
-                ? "Choisis la première salle."
-                : "Choisis la salle suivante."
+              ? run.pending
+                ? "Un événement attend ta décision."
+                : run.position === null
+                  ? "Choisis la première salle."
+                  : "Choisis la salle suivante."
               : run.status === "won"
                 ? "Le gardien est vaincu."
                 : "Toute l'équipe est K.O."}
           </span>
         </div>
+        {pending && (
+          <section
+            aria-labelledby="run-event-title"
+            className="flex flex-col gap-3 rounded-xl border-2 border-primary bg-card p-4"
+          >
+            <div className="flex items-center gap-2">
+              <Sparkles className="size-5 text-primary" aria-hidden="true" />
+              <h3 id="run-event-title" className="font-heading text-xl font-medium">
+                {pending.title}
+              </h3>
+            </div>
+            <p className="text-sm">{pending.text}</p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {pending.options.map((option, index) => (
+                <button
+                  key={option.label}
+                  type="button"
+                  onClick={() => apply(chooseEventOption(state, dex, index))}
+                  className={cn(
+                    "flex flex-col items-start gap-0.5 rounded-lg border px-3 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    index === 0
+                      ? "border-primary bg-primary text-primary-foreground hover:bg-primary/85"
+                      : "hover:bg-accent",
+                  )}
+                >
+                  <span className="text-sm font-medium">{option.label}</span>
+                  <span className="text-xs opacity-80">{option.hint}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
         <RunMap run={run} onEnter={(nodeId) => apply(enterNode(state, dex, nodeId))} />
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
           {(Object.keys(NODE_ICONS) as NodeKind[]).map((kind) => {

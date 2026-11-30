@@ -9,3 +9,5 @@ export * from "./simulation";
 export * from "./state";
 export * from "./type-chart";
 export * from "./types";
+export * from "./fatigue";
+export * from "./synergies";

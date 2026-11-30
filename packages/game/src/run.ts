@@ -34,6 +34,7 @@ export const NODE_LABELS: Record<NodeKind, string> = {
   gather: "Gisement",
   camp: "Campement",
   treasure: "Trésor",
+  event: "Événement",
   boss: "Gardien",
 };
 
@@ -70,8 +71,8 @@ export function captureChance(species: Species, ball: Ball): number {
 }
 
 function pickKind(state: GameState, layer: number): NodeKind {
-  const kinds: NodeKind[] = ["wild", "gather", "treasure", "elite", "camp"];
-  const weights = [45, 20, 11, layer >= 2 ? 14 : 0, layer >= 1 ? 10 : 0];
+  const kinds: NodeKind[] = ["wild", "gather", "treasure", "elite", "camp", "event"];
+  const weights = [40, 16, 9, layer >= 2 ? 13 : 0, layer >= 1 ? 9 : 0, layer >= 1 ? 13 : 0];
   return weightedPick(state, kinds, weights);
 }
 
@@ -139,6 +140,7 @@ export function startRun(state: GameState, region: number, teamUids: number[]): 
     loot: {},
     captured: [],
     status: "active",
+    pending: null,
     log: [],
   };
   return { ok: true, state: next };
@@ -146,7 +148,7 @@ export function startRun(state: GameState, region: number, teamUids: number[]): 
 
 /** Salles où l'équipe peut entrer maintenant. */
 export function reachableNodes(run: Run): RunNode[] {
-  if (run.status !== "active") return [];
+  if (run.status !== "active" || run.pending) return [];
   if (run.position === null) return run.nodes.filter((node) => node.layer === 0);
   const current = run.nodes.find((node) => node.id === run.position);
   return run.nodes.filter((node) => current?.next.includes(node.id));
@@ -183,18 +185,12 @@ function chooseEnemy(state: GameState, dex: Dex, run: Run, kind: NodeKind): Spec
   return weightedPick(state, candidates, weights);
 }
 
-function resolveCombat(state: GameState, dex: Dex, run: Run, node: RunNode, event: RunEvent) {
-  const species = chooseEnemy(state, dex, run, node.kind);
-  if (!species) {
-    event.details.push("La salle est vide.");
-    return;
-  }
-  const level = enemyLevel(run.region, node.layer, node.kind);
-  const enemy: Fighter = { species, level, hp: 1 };
-  event.enemy = { speciesId: species.id, level };
-  event.title = `${NODE_LABELS[node.kind]} : ${species.name} niv. ${level}`;
-  register(state, species.id, false);
-
+/**
+ * Fait combattre l'équipe contre un adversaire : PV, journal des duels, et expérience
+ * partagée entre les participants en cas de victoire. Renvoie la victoire.
+ */
+function fightEnemy(state: GameState, dex: Dex, run: Run, enemy: Fighter, event: RunEvent) {
+  const species = enemy.species;
   const fighters = run.team
     .filter((member) => member.hp > 0)
     .map((member) => {
@@ -213,7 +209,7 @@ function resolveCombat(state: GameState, dex: Dex, run: Run, node: RunNode, even
 
   if (!result.won) {
     event.details.push(`${species.name} a mis l'équipe en déroute.`);
-    return;
+    return false;
   }
 
   // L'expérience revient aux Pokémon qui ont combattu, partagée à parts égales.
@@ -228,6 +224,23 @@ function resolveCombat(state: GameState, dex: Dex, run: Run, node: RunNode, even
     if (mon.level > before) event.levelUps.push({ uid, level: mon.level });
   }
   event.details.push(`+${share} XP par participant.`);
+
+  return true;
+}
+
+function resolveCombat(state: GameState, dex: Dex, run: Run, node: RunNode, event: RunEvent) {
+  const species = chooseEnemy(state, dex, run, node.kind);
+  if (!species) {
+    event.details.push("La salle est vide.");
+    return;
+  }
+  const level = enemyLevel(run.region, node.layer, node.kind);
+  const enemy: Fighter = { species, level, hp: 1 };
+  event.enemy = { speciesId: species.id, level };
+  event.title = `${NODE_LABELS[node.kind]} : ${species.name} niv. ${level}`;
+  register(state, species.id, false);
+
+  if (!fightEnemy(state, dex, run, enemy, event)) return;
 
   // Un adversaire vaincu est affaibli : on tente de le capturer avec la meilleure ball.
   const ball: Ball | null =
@@ -273,6 +286,201 @@ function resolveCombat(state: GameState, dex: Dex, run: Run, node: RunNode, even
   }
 }
 
+export interface RunEventOption {
+  label: string;
+  /** Ce que le joueur sait avant de choisir. */
+  hint: string;
+}
+
+interface RunEventDef {
+  id: string;
+  title: string;
+  text: string;
+  options: readonly (RunEventOption & {
+    resolve: (state: GameState, dex: Dex, run: Run, event: RunEvent) => void;
+  })[];
+}
+
+const aliveMembers = (run: Run) => run.team.filter((member) => member.hp > 0);
+
+/** Événements à choix : un pari, une ressource contre une autre, ou rien. */
+const RUN_EVENTS: readonly RunEventDef[] = [
+  {
+    id: "berry-bush",
+    title: "Buisson de baies",
+    text: "Un buisson ploie sous les baies. Quelque chose bouge au fond.",
+    options: [
+      {
+        label: "Cueillir",
+        hint: "Des baies, sans risque.",
+        resolve: (state, _dex, run, event) => {
+          const gains: Cost = { berries: 10 + run.region * 3 + Math.floor(nextRandom(state) * 6) };
+          addLoot(run, gains);
+          event.details.push(`Cueillette : ${describe(gains)}.`);
+        },
+      },
+      {
+        label: "Fouiller le fond",
+        hint: "Une chance sur deux de trouver un bonbon, sinon des épines.",
+        resolve: (state, _dex, run, event) => {
+          if (nextRandom(state) < 0.5) {
+            addLoot(run, { candy: 1 });
+            event.details.push("Un bonbon était caché sous les feuilles : +1 bonbon.");
+          } else {
+            for (const member of aliveMembers(run)) member.hp = Math.max(0.01, member.hp - 0.2);
+            event.details.push("Des épines ! L'équipe perd 20 % de PV.");
+          }
+        },
+      },
+    ],
+  },
+  {
+    id: "dark-cave",
+    title: "Grotte sombre",
+    text: "Une grotte s'ouvre sur le côté du chemin. On entend l'eau goutter sur du métal.",
+    options: [
+      {
+        label: "Explorer",
+        hint: "Minerai et lingots, mais un Pokémon de l'équipe se blesse.",
+        resolve: (state, dex, run, event) => {
+          const gains: Cost = { ore: 10 + run.region * 4, ingots: 1 + run.region };
+          addLoot(run, gains);
+          const alive = aliveMembers(run);
+          const hurt = alive[Math.floor(nextRandom(state) * alive.length)];
+          if (hurt) {
+            hurt.hp = Math.max(0.01, hurt.hp - 0.35);
+            const mon = state.mons.find((candidate) => candidate.uid === hurt.uid);
+            const name = mon ? dex.get(mon.speciesId)?.name : undefined;
+            event.details.push(`${name ?? "Un Pokémon"} glisse sur la roche : −35 % PV.`);
+          }
+          event.details.push(`Butin : ${describe(gains)}.`);
+        },
+      },
+      {
+        label: "Contourner",
+        hint: "Rien ne se passe.",
+        resolve: (_state, _dex, _run, event) => {
+          event.details.push("L'équipe passe son chemin.");
+        },
+      },
+    ],
+  },
+  {
+    id: "traveller",
+    title: "Voyageur",
+    text: "Un voyageur fatigué propose d'échanger une Super Ball contre de quoi manger.",
+    options: [
+      {
+        label: "Échanger 10 baies",
+        hint: "Les baies sont prises sur le stock du foyer.",
+        resolve: (state, _dex, _run, event) => {
+          if (state.resources.berries < 10) {
+            event.details.push("Il n'y a pas assez de baies au foyer : le voyageur repart.");
+            return;
+          }
+          state.resources.berries -= 10;
+          state.resources.superball += 1;
+          event.details.push("Marché conclu : −10 baies, +1 Super Ball, utilisable tout de suite.");
+        },
+      },
+      {
+        label: "Refuser",
+        hint: "Rien ne se passe.",
+        resolve: (_state, _dex, _run, event) => {
+          event.details.push("Le voyageur salue et s'éloigne.");
+        },
+      },
+    ],
+  },
+  {
+    id: "hot-spring",
+    title: "Source chaude",
+    text: "Une source fume entre les rochers. L'eau est limpide.",
+    options: [
+      {
+        label: "Se baigner",
+        hint: "+30 % PV pour les Pokémon debout.",
+        resolve: (_state, _dex, run, event) => {
+          for (const member of aliveMembers(run)) member.hp = Math.min(1, member.hp + 0.3);
+          event.details.push("L'équipe se délasse : +30 % PV.");
+        },
+      },
+      {
+        label: "Remplir les gourdes",
+        hint: "De l'eau pour le foyer.",
+        resolve: (_state, _dex, run, event) => {
+          const gains: Cost = { water: 12 + run.region * 4 };
+          addLoot(run, gains);
+          event.details.push(`Gourdes pleines : ${describe(gains)}.`);
+        },
+      },
+    ],
+  },
+  {
+    id: "trainer",
+    title: "Dresseur",
+    text: "Un dresseur barre le chemin et lance un défi. Son Pokémon a l'air entraîné.",
+    options: [
+      {
+        label: "Accepter le duel",
+        hint: "Combat plus dur que d'habitude, sans capture. Savoir et XP en cas de victoire.",
+        resolve: (state, dex, run, event) => {
+          const node = run.nodes.find((candidate) => candidate.id === event.nodeId)!;
+          const species = chooseEnemy(state, dex, run, "elite");
+          if (!species) return;
+          const level = enemyLevel(run.region, node.layer, "elite") + 1;
+          event.enemy = { speciesId: species.id, level };
+          event.details.push(`Le dresseur envoie ${species.name} niv. ${level}.`);
+          register(state, species.id, false);
+          if (fightEnemy(state, dex, run, { species, level, hp: 1 }, event)) {
+            const gains: Cost = { knowledge: 10 + run.region * 3 };
+            addLoot(run, gains);
+            event.details.push(`Le dresseur s'incline : ${describe(gains)}.`);
+          }
+        },
+      },
+      {
+        label: "Décliner",
+        hint: "Rien ne se passe.",
+        resolve: (_state, _dex, _run, event) => {
+          event.details.push("Le dresseur hausse les épaules.");
+        },
+      },
+    ],
+  },
+];
+
+/** L'événement en attente, avec ses options, pour l'afficher. */
+export function pendingEvent(
+  run: Run,
+): { title: string; text: string; options: RunEventOption[] } | null {
+  const definition = run.pending && RUN_EVENTS.find((entry) => entry.id === run.pending!.eventId);
+  if (!definition) return null;
+  return {
+    title: definition.title,
+    text: definition.text,
+    options: definition.options.map(({ label, hint }) => ({ label, hint })),
+  };
+}
+
+/** Le joueur tranche l'événement en attente. */
+export function chooseEventOption(state: GameState, dex: Dex, optionIndex: number): ActionResult {
+  const pending = state.run?.pending;
+  if (!pending) return fail("Aucun événement n'attend de réponse.");
+  const definition = RUN_EVENTS.find((entry) => entry.id === pending.eventId);
+  const option = definition?.options[optionIndex];
+  if (!option) return fail("Ce choix n'existe pas.");
+  const next = structuredClone(state);
+  const run = next.run!;
+  const event = run.log.find((entry) => entry.nodeId === pending.nodeId);
+  if (!event) return fail("L'événement est introuvable dans le journal.");
+  event.details.push(`Choix : ${option.label}.`);
+  option.resolve(next, dex, run, event);
+  run.pending = null;
+  if (run.team.every((member) => member.hp <= 0)) run.status = "lost";
+  return { ok: true, state: next };
+}
+
 /** Entre dans une salle accessible et la résout. */
 export function enterNode(state: GameState, dex: Dex, nodeId: number): ActionResult {
   if (!state.run) return fail("Aucune expédition en cours.");
@@ -312,6 +520,17 @@ export function enterNode(state: GameState, dex: Dex, nodeId: number): ActionRes
       event.details.push("L'équipe se repose : +50 % PV, les K.O. se relèvent à 30 %.");
       event.details.push("Rentrer d'ici permet de garder tout le butin.");
       break;
+    case "event": {
+      const definition = weightedPick(
+        next,
+        RUN_EVENTS,
+        RUN_EVENTS.map(() => 1),
+      );
+      run.pending = { nodeId, eventId: definition.id };
+      event.title = `${NODE_LABELS.event} : ${definition.title}`;
+      event.details.push(definition.text);
+      break;
+    }
     case "treasure": {
       const roll = nextRandom(next);
       const gains: Cost =

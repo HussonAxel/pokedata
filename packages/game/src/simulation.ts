@@ -8,29 +8,35 @@ import {
   type ResourceId,
 } from "./data";
 import { efficiency } from "./efficiency";
-import { workersOf, type GameState } from "./state";
+import { advanceStamina } from "./fatigue";
+import { isAway, workersOf, type GameState } from "./state";
+import { synergyMultiplier } from "./synergies";
 import type { Dex } from "./types";
 
 export type Gains = Partial<Record<ResourceId, number>>;
 
-/** Somme des efficacités des travailleurs d'un bâtiment. */
+/** Somme des efficacités des travailleurs d'un bâtiment qui ne sont pas en pause. */
 export function workforce(state: GameState, dex: Dex, buildingId: BuildingId): number {
   const building = BUILDINGS[buildingId];
   return workersOf(state, buildingId).reduce((sum, mon) => {
     const species = dex.get(mon.speciesId);
-    return species ? sum + efficiency(species, building, mon.level) : sum;
+    return species && !mon.resting ? sum + efficiency(species, building, mon.level) : sum;
   }, 0);
 }
 
-/** Production théorique en unités par seconde, avant manque de matière première. */
-export function productionRate(state: GameState, dex: Dex, buildingId: BuildingId): number {
-  const building = BUILDINGS[buildingId];
+/** Unités produites par seconde et par point d'efficacité, niveau et synergies compris. */
+function unitRate(state: GameState, dex: Dex, buildingId: BuildingId): number {
   return (
-    workforce(state, dex, buildingId) *
     BASE_RATE *
-    building.pace *
-    levelMultiplier(state.buildings[buildingId])
+    BUILDINGS[buildingId].pace *
+    levelMultiplier(state.buildings[buildingId]) *
+    synergyMultiplier(state, dex, buildingId)
   );
+}
+
+/** Production instantanée en unités par seconde, avant manque de matière première. */
+export function productionRate(state: GameState, dex: Dex, buildingId: BuildingId): number {
+  return workforce(state, dex, buildingId) * unitRate(state, dex, buildingId);
 }
 
 /** Bilan net par seconde de chaque ressource, consommation de la forge comprise. */
@@ -55,9 +61,23 @@ export function netRates(state: GameState, dex: Dex): Gains {
 export function advanceInPlace(state: GameState, dex: Dex, seconds: number): Gains {
   const gained: Gains = {};
   if (seconds <= 0) return gained;
+  // Les multiplicateurs sont lus avant que les pauses ne changent l'état des travailleurs.
+  const rates = new Map(PRODUCTION_ORDER.map((id) => [id, unitRate(state, dex, id)]));
+  // Effort de chaque bâtiment : efficacité × secondes réellement travaillées.
+  const effort = new Map<BuildingId, number>();
+  for (const mon of state.mons) {
+    const species = dex.get(mon.speciesId);
+    if (!species) continue;
+    const working = !!mon.job && !isAway(state, mon.uid);
+    const worked = advanceStamina(mon, species, seconds, working);
+    if (working && worked > 0) {
+      const value = efficiency(species, BUILDINGS[mon.job!], mon.level) * worked;
+      effort.set(mon.job!, (effort.get(mon.job!) ?? 0) + value);
+    }
+  }
   for (const id of PRODUCTION_ORDER) {
     const building = BUILDINGS[id];
-    let produced = productionRate(state, dex, id) * seconds;
+    let produced = (effort.get(id) ?? 0) * rates.get(id)!;
     if (produced <= 0) continue;
     const inputs = Object.entries(building.consumes ?? {}) as [ResourceId, number][];
     for (const [resource, quantity] of inputs) {

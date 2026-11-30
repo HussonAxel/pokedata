@@ -44,6 +44,8 @@ interface MonSprite {
   area: BuildingId | "plaza";
   container: Phaser.GameObjects.Container;
   tween?: Phaser.Tweens.Tween;
+  resting: boolean;
+  snore?: Phaser.GameObjects.Text;
 }
 
 export interface DomainCallbacks {
@@ -282,10 +284,12 @@ export class DomainScene extends Phaser.Scene {
           existing.area = area;
           this.wander(existing, true);
         }
+        this.setResting(existing, mon.resting && !!mon.job);
         continue;
       }
       if (existing) this.removeMon(existing);
-      this.addMon(mon.uid, mon.speciesId, area);
+      const sprite = this.addMon(mon.uid, mon.speciesId, area);
+      this.setResting(sprite, mon.resting && !!mon.job);
     }
     for (const sprite of this.mons.values()) {
       if (!alive.has(sprite.uid)) this.removeMon(sprite);
@@ -316,7 +320,7 @@ export class DomainScene extends Phaser.Scene {
         this.callbacks.onSelectMon(uid);
       },
     );
-    const sprite: MonSprite = { uid, speciesId, area, container };
+    const sprite: MonSprite = { uid, speciesId, area, container, resting: false };
     this.mons.set(uid, sprite);
 
     const attach = () => {
@@ -331,6 +335,7 @@ export class DomainScene extends Phaser.Scene {
       this.load.start();
     }
     this.wander(sprite, false);
+    return sprite;
   }
 
   private removeMon(sprite: MonSprite) {
@@ -348,9 +353,30 @@ export class DomainScene extends Phaser.Scene {
   }
 
   /** Petits déplacements aléatoires dans la zone du Pokémon, avec une pause entre chacun. */
+  /** Un Pokémon en pause s'assoit sur place, un peu pâli, avec des « z » au-dessus. */
+  private setResting(sprite: MonSprite, resting: boolean) {
+    if (sprite.resting === resting) return;
+    sprite.resting = resting;
+    sprite.container.setAlpha(resting ? 0.65 : 1);
+    if (resting) {
+      sprite.tween?.stop();
+      sprite.snore = this.add.text(10, -34, "z z", {
+        fontFamily: "system-ui, sans-serif",
+        fontSize: "13px",
+        fontStyle: "bold",
+        color: "#2f4a6b",
+      });
+      sprite.container.add(sprite.snore);
+    } else {
+      sprite.snore?.destroy();
+      sprite.snore = undefined;
+      this.wander(sprite, false);
+    }
+  }
+
   private wander(sprite: MonSprite, immediate: boolean) {
     sprite.tween?.stop();
-    if (!sprite.container.active) return;
+    if (!sprite.container.active || (sprite.resting && !immediate)) return;
     const target = this.randomPoint(rect(AREAS[sprite.area]));
     const distance = Phaser.Math.Distance.Between(
       sprite.container.x,
