@@ -188,7 +188,9 @@ const STEPS: { label: string; sql: string }[] = [
       insert into species_name (species_id, language, name, genus)
       select sn.pokemon_species_id::int, l.code, sn.name, nullif(sn.genus, '')
         from staging.pokemon_species_names sn
-        join (values ${LANGUAGES}) as l(id, code) on l.id = sn.local_language_id::int
+        -- Japonais ici seulement : la fiche affiche les noms dans les trois langues.
+        join (values ${LANGUAGES}, (1, 'ja'), (2, 'ja-roma')) as l(id, code)
+          on l.id = sn.local_language_id::int
     `,
   },
   {
