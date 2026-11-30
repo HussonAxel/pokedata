@@ -57,6 +57,13 @@
       "when": 1796031682466,
       "tag": "0007_foyer_save",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796057662802,
+      "tag": "0008_custom_dex",
+      "breakpoints": true
     }
   ]
 }

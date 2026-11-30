@@ -165,7 +165,7 @@ function formatMoveLevel({ methodId, level }: Move) {
 }
 
 /** Pictogramme physique / spéciale / statut (public/move-categories). */
-function MoveCategoryIcon({ damageClass }: { damageClass: string | null }) {
+export function MoveCategoryIcon({ damageClass }: { damageClass: string | null }) {
   if (!damageClass) return "—";
   const label = formatDamageClass(damageClass);
   return (
