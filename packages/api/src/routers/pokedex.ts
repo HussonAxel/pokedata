@@ -6,6 +6,7 @@ import {
   eggGroupName,
   encounter,
   evolutionTriggerName,
+  item,
   itemName,
   location,
   locationArea,
@@ -155,6 +156,8 @@ function selectStats(db: Context["db"], pokemonId: number, generationId: number)
 // Une condition d'évolution peut viser deux objets (utilisé, tenu) : deux jointures sur la même table.
 const triggerItemName = alias(itemName, "trigger_item_name");
 const heldItemName = alias(itemName, "held_item_name");
+const triggerItem = alias(item, "trigger_item");
+const heldItem = alias(item, "held_item");
 
 const detail = publicProcedure
   .input(z.object({ identifier: z.string().min(1).max(80), locale, generationId }))
@@ -428,7 +431,9 @@ const detail = publicProcedure
           triggerId: pokemonEvolution.triggerId,
           hasTriggerItem: sql<boolean>`${pokemonEvolution.triggerItemId} is not null`,
           triggerItem: triggerItemName.name,
+          triggerItemIdentifier: triggerItem.identifier,
           heldItem: heldItemName.name,
+          heldItemIdentifier: heldItem.identifier,
           triggerName: evolutionTriggerName.name,
           minimumLevel: pokemonEvolution.minimumLevel,
           minimumHappiness: pokemonEvolution.minimumHappiness,
@@ -439,6 +444,8 @@ const detail = publicProcedure
           turnUpsideDown: pokemonEvolution.turnUpsideDown,
         })
         .from(pokemonEvolution)
+        .leftJoin(triggerItem, eq(triggerItem.id, pokemonEvolution.triggerItemId))
+        .leftJoin(heldItem, eq(heldItem.id, pokemonEvolution.heldItemId))
         .leftJoin(
           triggerItemName,
           and(
