@@ -8,6 +8,7 @@
     "ingest:stage": "node src/cli.ts stage",
     "ingest:transform": "node src/cli.ts transform",
     "ingest:strategy": "node src/cli.ts strategy",
+    "ingest:custom-dex": "node src/cli.ts custom-dex",
     "check-types": "tsc --noEmit"
   },
   "dependencies": {
