@@ -15,7 +15,6 @@ import { Link } from "@tanstack/react-router";
 import { EyeOffIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 
-import { Fact, FactList } from "@/components/fact-list";
 import {
   Section,
   SectionContent,
@@ -240,38 +239,3 @@ export function AbilitiesSection() {
     </Section>
   );
 }
-
-export function IdentitySection() {
-  const { pokemon } = usePokemonDetail();
-  const status =
-    [
-      pokemon.isBaby ? "Bébé Pokémon" : null,
-      pokemon.isLegendary ? "Légendaire" : null,
-      pokemon.isMythical ? "Fabuleux" : null,
-    ]
-      .filter(Boolean)
-      .join(" · ") || "Pokémon ordinaire";
-
-  return (
-    <Section id="identite">
-      <SectionHeader>
-        <SectionTitle>Informations complémentaires</SectionTitle>
-      </SectionHeader>
-      <SectionContent>
-        <FactList className="grid-cols-[repeat(auto-fill,minmax(10rem,1fr))]">
-          <Fact label="Statut">{status}</Fact>
-          {pokemon.names.map((entry) => (
-            <Fact
-              key={entry.language}
-              label={`Nom ${LANGUAGE_LABELS[entry.language] ?? entry.language}`}
-            >
-              {entry.name}
-            </Fact>
-          ))}
-        </FactList>
-      </SectionContent>
-    </Section>
-  );
-}
-
-const LANGUAGE_LABELS: Record<string, string> = { fr: "français", en: "anglais" };

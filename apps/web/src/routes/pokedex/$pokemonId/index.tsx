@@ -15,11 +15,10 @@ import { MovesSection } from "@/features/pokedex/detail/moves";
 import {
   AbilitiesSection,
   DescriptionSection,
-  IdentitySection,
   StatsSection,
   TypeRelationsSection,
 } from "@/features/pokedex/detail/overview";
-import { PokemonHero, PokemonPager } from "@/features/pokedex/detail/pokemon-hero";
+import { PokemonHero } from "@/features/pokedex/detail/pokemon-hero";
 import {
   pokedexDetailOptions,
   pokedexIndexOptions,
@@ -80,7 +79,6 @@ function Page() {
         id="contenu"
         className="@container mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-8 px-5 py-6 @2xl:px-8"
       >
-        <PokemonPager />
         <PokemonHero />
 
         <Tabs value={onglet} onValueChange={selectTab} className="flex flex-col gap-6">
@@ -92,13 +90,12 @@ function Page() {
             ))}
           </TabsList>
           <TabsContent value="apercu" className="flex flex-col gap-6">
-            <DescriptionSection />
+            <AbilitiesSection />
             <div className="grid items-start gap-6 @min-[48rem]:grid-cols-2">
               <StatsSection />
               <TypeRelationsSection />
             </div>
-            <AbilitiesSection />
-            <IdentitySection />
+            <DescriptionSection />
           </TabsContent>
           <TabsContent value="famille" className="flex flex-col gap-6">
             <EvolutionSection />

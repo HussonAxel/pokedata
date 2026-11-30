@@ -24,14 +24,20 @@ export function DetailToolbar({ column }: { column: ItemsColumnId }) {
     actions: { toggleList },
   } = useShellLayout();
   const [pickerOpen, setPickerOpen] = useState(false);
-  const { Column, label, pickLabel } = ITEMS_COLUMNS[column];
+  const entry = ITEMS_COLUMNS[column];
+  const { Column, label, pickLabel } = entry;
+  // Avec un pager, les boutons de liste se réduisent à leur icône pour lui laisser la place.
+  const Pager = "Pager" in entry ? entry.Pager : undefined;
+  const listLabel = listHidden ? "Afficher la liste" : "Masquer la liste";
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-dashed px-5 py-2">
       <Button
         variant="ghost"
-        size="sm"
+        size={Pager ? "icon-sm" : "sm"}
         className="hidden xl:inline-flex"
+        aria-label={Pager ? listLabel : undefined}
+        title={Pager ? listLabel : undefined}
         aria-expanded={!listHidden}
         aria-controls="items-list"
         data-cuelume-tap={listHidden ? "open" : "close"}
@@ -42,11 +48,22 @@ export function DetailToolbar({ column }: { column: ItemsColumnId }) {
         ) : (
           <PanelLeftCloseIcon data-icon="inline-start" />
         )}
-        {listHidden ? "Afficher la liste" : "Masquer la liste"}
+        {Pager ? null : listLabel}
       </Button>
       <Dialog open={pickerOpen} onOpenChange={setPickerOpen}>
-        <DialogTrigger render={<Button variant="secondary" size="sm" className="xl:hidden" />}>
-          <PanelLeftOpenIcon data-icon="inline-start" /> {pickLabel}
+        <DialogTrigger
+          render={
+            <Button
+              variant="secondary"
+              size={Pager ? "icon-sm" : "sm"}
+              className="xl:hidden"
+              aria-label={Pager ? pickLabel : undefined}
+              title={Pager ? pickLabel : undefined}
+            />
+          }
+        >
+          <PanelLeftOpenIcon data-icon={Pager ? undefined : "inline-start"} />
+          {Pager ? null : pickLabel}
         </DialogTrigger>
         <DialogContent className="h-[80svh]">
           <DialogHeader>
@@ -62,7 +79,13 @@ export function DetailToolbar({ column }: { column: ItemsColumnId }) {
           </Suspense>
         </DialogContent>
       </Dialog>
-      <span className="label-mono text-muted-foreground">{label}</span>
+      {Pager ? (
+        <Suspense fallback={null}>
+          <Pager />
+        </Suspense>
+      ) : (
+        <span className="label-mono text-muted-foreground">{label}</span>
+      )}
     </div>
   );
 }

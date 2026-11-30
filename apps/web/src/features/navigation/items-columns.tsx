@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 
 import { BerryColumn, ItemColumn, MoveColumn, TalentColumn } from "@/features/encyclopedia/columns";
+import { PokemonPager } from "@/features/pokedex/detail/pokemon-hero";
 import { PokemonColumn } from "@/features/pokedex/pokemon-column";
 
 type ItemsColumnProps = { mobile: boolean; className?: string; onSelect?: () => void };
@@ -10,14 +11,25 @@ type ItemsColumnProps = { mobile: boolean; className?: string; onSelect?: () => 
  * détail. Une route la réclame via `staticData.itemsColumn`.
  */
 export const ITEMS_COLUMNS = {
-  pokemon: { Column: PokemonColumn, label: "Pokédex national", pickLabel: "Changer de Pokémon" },
+  pokemon: {
+    Column: PokemonColumn,
+    label: "Pokédex national",
+    pickLabel: "Changer de Pokémon",
+    // Remplace le libellé de la barre au-dessus de la fiche.
+    Pager: PokemonPager,
+  },
   talents: { Column: TalentColumn, label: "Talents", pickLabel: "Changer de talent" },
   attaques: { Column: MoveColumn, label: "Attaques", pickLabel: "Changer d’attaque" },
   objets: { Column: ItemColumn, label: "Objets", pickLabel: "Changer d’objet" },
   baies: { Column: BerryColumn, label: "Baies", pickLabel: "Changer de baie" },
 } satisfies Record<
   string,
-  { Column: ComponentType<ItemsColumnProps>; label: string; pickLabel: string }
+  {
+    Column: ComponentType<ItemsColumnProps>;
+    label: string;
+    pickLabel: string;
+    Pager?: ComponentType;
+  }
 >;
 
 export type ItemsColumnId = keyof typeof ITEMS_COLUMNS;
