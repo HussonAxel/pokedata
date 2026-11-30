@@ -53,7 +53,7 @@ export function PokemonPreviewCard({
         side="top"
         sideOffset={10}
         animated={false}
-        className="w-72"
+        className="w-96 max-w-[calc(100vw-2rem)]"
       >
         <PokemonPreview identifier={identifier} gen={gen} />
       </PreviewCardPanel>
@@ -144,16 +144,13 @@ export function PokemonPreview({ identifier, gen }: { identifier: string; gen: n
                 values: data.matchups.filter((matchup) => matchup.multiplier === 0),
               },
             ].map((group) => (
-              <div key={group.label} className="flex items-start gap-2">
-                <span className="w-16 shrink-0 pt-0.5 text-muted-foreground">{group.label}</span>
+              <div key={group.label} className="flex items-baseline gap-2">
+                <span className="w-20 shrink-0 text-muted-foreground">{group.label}</span>
                 {group.values.length ? (
                   <ul className="flex flex-wrap gap-1">
                     {group.values.map((matchup) => (
                       <li key={matchup.identifier}>
-                        <TypeBadgeLink
-                          identifier={matchup.identifier}
-                          label={`${matchup.name} ×${matchup.multiplier}`}
-                        />
+                        <TypeBadgeLink identifier={matchup.identifier} label={matchup.name} />
                       </li>
                     ))}
                   </ul>
