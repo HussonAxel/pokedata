@@ -1,4 +1,4 @@
-import { bind, setEnabled, unlock } from "cuelume";
+import { bind, setEnabled, setTheme, unlock } from "cuelume";
 import { createContext, use, useEffect, useState, type ReactNode } from "react";
 
 /** Préférence du visiteur ; cuelume ne la conserve pas lui-même. */
@@ -28,6 +28,9 @@ export function SoundProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     setEnabled(enabled);
   }, [enabled]);
+
+  // Matière « bubble » pour tous les sons, y compris ceux joués par `play()`.
+  useEffect(() => setTheme("bubble"), []);
 
   // `bind()` renvoie sa propre fonction de nettoyage.
   useEffect(() => bind(), []);
