@@ -10,6 +10,7 @@ import { berriesRouter, itemsRouter } from "./items";
 import { memberRouter } from "./member";
 import { movesRouter } from "./moves";
 import { talentsRouter } from "./talents";
+import { strategyRouter } from "./strategy";
 import { typesRouter } from "./types";
 
 export const appRouter = {
@@ -32,6 +33,7 @@ export const appRouter = {
   types: typesRouter,
   eggGroups: eggGroupsRouter,
   foyer: foyerRouter,
+  strategy: strategyRouter,
 };
 export type AppRouter = typeof appRouter;
 export type AppRouterClient = RouterClient<typeof appRouter>;
