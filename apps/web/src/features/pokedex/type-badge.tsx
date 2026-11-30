@@ -65,7 +65,10 @@ export function TypeBadge({ identifier, label }: { identifier: string; label?: s
   );
 }
 
-/** Lien autonome ; dans une ligne déjà cliquable, utiliser TypeBadge. */
+/**
+ * Lien autonome : pastille icône + nom teintée du type. Sous `sm`, l'icône seule.
+ * Dans une ligne déjà cliquable, utiliser TypeBadge.
+ */
 export function TypeBadgeLink({ identifier, label }: { identifier: string; label?: string }) {
   const name = label ?? TYPE_LABELS[identifier] ?? identifier;
 
@@ -74,9 +77,19 @@ export function TypeBadgeLink({ identifier, label }: { identifier: string; label
       to="/encyclopedie/types/$typeId"
       params={{ typeId: identifier }}
       aria-label={`Voir le type ${name}`}
-      className="inline-flex size-6 shrink-0 rounded-full outline-none transition-transform duration-150 hover:scale-110 focus-visible:scale-110 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none"
+      title={name}
+      data-type={identifier}
+      className="inline-flex shrink-0 items-center gap-1 rounded-full text-xs leading-none font-medium uppercase outline-none transition duration-150 hover:brightness-95 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none sm:border sm:py-0.5 sm:pr-2 sm:pl-0.5 sm:type-pill"
     >
-      <TypeBadge identifier={identifier} label={name} />
+      <img
+        src={`/pokemon-types/${identifier}.svg`}
+        alt=""
+        width={16}
+        height={16}
+        decoding="async"
+        className="size-4 shrink-0 object-contain max-sm:size-6"
+      />
+      <span className="max-sm:sr-only">{name}</span>
     </Link>
   );
 }

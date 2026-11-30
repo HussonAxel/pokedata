@@ -104,9 +104,6 @@ function Page() {
         <Section id="saveurs">
           <SectionHeader>
             <SectionTitle>Saveurs</SectionTitle>
-            <SectionDescription>
-              Intensité de chaque saveur, utilisée pour les Poffins et Pokébloc.
-            </SectionDescription>
           </SectionHeader>
           <SectionContent>
             <dl className="flex flex-col gap-3">
@@ -142,21 +139,15 @@ function Page() {
       <Section id="don-naturel">
         <SectionHeader>
           <SectionTitle>Don Naturel</SectionTitle>
-          <SectionDescription>
-            Type et puissance de l’attaque Don Naturel quand le Pokémon tient cette baie.
-          </SectionDescription>
         </SectionHeader>
         <SectionContent>
           <FactList className="grid-flow-col justify-start">
             <Fact label="Type">
               {naturalGiftType ? (
-                <span className="flex items-center gap-2">
-                  <TypeBadgeLink
-                    identifier={naturalGiftType}
-                    label={data.naturalGiftType?.name ?? undefined}
-                  />
-                  {data.naturalGiftType?.name}
-                </span>
+                <TypeBadgeLink
+                  identifier={naturalGiftType}
+                  label={data.naturalGiftType?.name ?? undefined}
+                />
               ) : (
                 "—"
               )}
