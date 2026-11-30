@@ -3,6 +3,7 @@ import { fight, xpReward, type Fighter } from "./combat";
 import { RESOURCES, NEW_SPECIES_WEIGHT, type Cost, type ResourceId } from "./data";
 import { evolutionsOf } from "./evolution";
 import { levelForXp } from "./levels";
+import { onCapture, onExplore, onGuardian } from "./missions";
 import { nextRandom, weightedPick } from "./random";
 import {
   newMon,
@@ -244,6 +245,7 @@ const ballName = (ball: Ball) => (ball === "superball" ? "Super Ball" : "Poké B
 
 function addCapture(
   state: GameState,
+  dex: Dex,
   run: Run,
   species: Species,
   level: number,
@@ -261,6 +263,7 @@ function addCapture(
   event.details.push(
     `${species.name} est capturé avec une ${ballName(ball)}${isNew ? " : nouveau dans le Pokédex !" : "."}`,
   );
+  event.details.push(...onCapture(state, dex, run.region, species));
 }
 
 /** Une salle de combat présente son adversaire ; le joueur choisit comment l'affronter. */
@@ -280,7 +283,7 @@ function startEncounter(state: GameState, dex: Dex, run: Run, node: RunNode, eve
 }
 
 /** Fin d'un combat : butin des élites et du gardien, puis état de la run. */
-function closeEncounter(state: GameState, run: Run, event: RunEvent, won: boolean) {
+function closeEncounter(state: GameState, dex: Dex, run: Run, event: RunEvent, won: boolean) {
   const node = run.nodes.find((candidate) => candidate.id === run.encounter?.nodeId);
   run.encounter = null;
   event.won = won;
@@ -300,6 +303,7 @@ function closeEncounter(state: GameState, run: Run, event: RunEvent, won: boolea
   else if (won && node?.kind === "boss") {
     run.status = "won";
     state.clears[run.region] = (state.clears[run.region] ?? 0) + 1;
+    event.details.push(...onGuardian(state, dex, run.region));
   }
 }
 
@@ -332,7 +336,8 @@ export function autoResolveEncounter(state: GameState, dex: Dex): ActionResult {
     if (ball) {
       next.resources[ball] -= 1;
       const chance = captureChance(species, ball) * (node.kind === "boss" ? 0.5 : 1);
-      if (nextRandom(next) < chance) addCapture(next, run, species, encounter.level, event, ball);
+      if (nextRandom(next) < chance)
+        addCapture(next, dex, run, species, encounter.level, event, ball);
       else {
         event.captured = false;
         event.details.push(
@@ -343,7 +348,7 @@ export function autoResolveEncounter(state: GameState, dex: Dex): ActionResult {
       event.details.push("Plus de ball pour tenter une capture.");
     }
   }
-  closeEncounter(next, run, event, won);
+  closeEncounter(next, dex, run, event, won);
   return { ok: true, state: next };
 }
 
@@ -436,7 +441,7 @@ export function settleBattle(state: GameState, dex: Dex, outcome: BattleOutcome)
     case "captured":
       event.details.push(`Combat au tour par tour : capture en ${turns}.`);
       awardXp(next, outcome.participants, enemy, event);
-      addCapture(next, run, species, encounter.level, event, outcome.ball ?? "pokeball");
+      addCapture(next, dex, run, species, encounter.level, event, outcome.ball ?? "pokeball");
       break;
     case "lost":
       event.details.push(`${species.name} a mis l'équipe en déroute.`);
@@ -445,7 +450,7 @@ export function settleBattle(state: GameState, dex: Dex, outcome: BattleOutcome)
       event.details.push("L'équipe prend la fuite.");
       break;
   }
-  closeEncounter(next, run, event, outcome.result === "won" || outcome.result === "captured");
+  closeEncounter(next, dex, run, event, outcome.result === "won" || outcome.result === "captured");
   return { ok: true, state: next };
 }
 
@@ -704,6 +709,8 @@ export function enterNode(state: GameState, dex: Dex, nodeId: number): ActionRes
     }
   }
 
+  // Atteindre l'étage suffit à secourir un client perdu là.
+  event.details.push(...onExplore(next, dex, run.region, node.layer));
   run.log.unshift(event);
   if (run.team.every((member) => member.hp <= 0)) run.status = "lost";
   return { ok: true, state: next };

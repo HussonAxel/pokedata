@@ -1,7 +1,8 @@
 import { BUILDING_IDS, RESOURCE_IDS, type BuildingId, type Cost, type ResourceId } from "./data";
 import { BASE_LEVEL, xpForLevel } from "./levels";
+import type { PokemonType } from "./types";
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 /** Un individu de la boîte. Plusieurs individus peuvent partager une espèce. */
 export interface Mon {
@@ -94,6 +95,44 @@ export interface Run {
   log: RunEvent[];
 }
 
+export type MissionKind = "deliver" | "explore" | "capture" | "guardian";
+
+export interface Mission {
+  id: number;
+  kind: MissionKind;
+  /** Pokémon qui dépose la demande. */
+  clientId: number;
+  region: number;
+  /** Livraison : ressources demandées. */
+  cost?: Cost;
+  /** Secours : étage à atteindre (0 = premier étage). */
+  layer?: number;
+  /** Capture : type recherché. */
+  type?: PokemonType;
+  reward: Cost;
+  points: number;
+  /** Mission spéciale : l'objet clé qu'elle rapporte. */
+  keyItem?: string;
+}
+
+export interface MissionsState {
+  points: number;
+  board: Mission[];
+  /** Objets clés déjà obtenus par une mission spéciale. */
+  keyItems: string[];
+  /** Missions accomplies, les plus récentes d'abord. */
+  log: string[];
+  nextId: number;
+}
+
+export const newMissions = (): MissionsState => ({
+  points: 0,
+  board: [],
+  keyItems: [],
+  log: [],
+  nextId: 1,
+});
+
 export interface GameState {
   version: typeof SAVE_VERSION;
   resources: Record<ResourceId, number>;
@@ -111,6 +150,8 @@ export interface GameState {
   clears: Record<string, number>;
   /** Légendaires invoqués par un rituel, qui attendent dans leur région. */
   rituals: number[];
+  /** Tableau des missions, rang d'équipe et objets clés. */
+  missions: MissionsState;
   nextUid: number;
   /** Dernier instant simulé, en millisecondes epoch. */
   lastTick: number;
@@ -164,6 +205,7 @@ export function newGame(now: number, seed: number): GameState {
     run: null,
     clears: {},
     rituals: [],
+    missions: newMissions(),
     nextUid: mons.length + 1,
     lastTick: now,
     seed: seed >>> 0,
@@ -175,6 +217,7 @@ export function newGame(now: number, seed: number): GameState {
  * v1 → v2 : plus d'expéditions minutées (la ball engagée est rendue), arrivée des niveaux.
  * v2 → v3 : arrivée de la fatigue, tout le monde repart en pleine forme.
  * v3 → v4 : arrivée des rituels des légendaires.
+ * v4 → v5 : arrivée du tableau des missions et des objets clés.
  */
 export function migrateSave(raw: unknown): unknown {
   if (!raw || typeof raw !== "object") return raw;
@@ -209,6 +252,7 @@ export function migrateSave(raw: unknown): unknown {
     };
   }
   if (save.version === 3) save = { ...save, version: 4, rituals: [] };
+  if (save.version === 4) save = { ...save, version: 5, missions: newMissions() };
   return save;
 }
 

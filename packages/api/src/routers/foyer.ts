@@ -36,6 +36,7 @@ const foyerProcedure = protectedProcedure.use(({ context, next }) => {
 });
 
 const buildingId = z.enum(BUILDING_IDS);
+const pokemonTypeSchema = z.enum(POKEMON_TYPES);
 const count = z.number().finite().min(0);
 const nodeKind = z.enum(["wild", "elite", "gather", "camp", "treasure", "event", "boss"]);
 
@@ -120,6 +121,28 @@ const gameStateSchema = z.object({
     .nullable(),
   clears: z.record(z.string(), z.number().int().min(0)),
   rituals: z.array(z.number().int().positive()).max(200),
+  missions: z.object({
+    points: z.number().int().min(0),
+    board: z
+      .array(
+        z.object({
+          id: z.number().int(),
+          kind: z.enum(["deliver", "explore", "capture", "guardian"]),
+          clientId: z.number().int().positive(),
+          region: z.number().int().min(1).max(9),
+          cost: z.partialRecord(z.enum(RESOURCE_IDS), count).optional(),
+          layer: z.number().int().min(0).optional(),
+          type: pokemonTypeSchema.optional(),
+          reward: z.partialRecord(z.enum(RESOURCE_IDS), count),
+          points: z.number().int().min(0),
+          keyItem: z.string().max(40).optional(),
+        }),
+      )
+      .max(10),
+    keyItems: z.array(z.string().max(40)).max(100),
+    log: z.array(z.string().max(300)).max(20),
+    nextId: z.number().int().positive(),
+  }),
   nextUid: z.number().int().positive(),
   lastTick: z.number(),
   seed: z.number().int().min(0),

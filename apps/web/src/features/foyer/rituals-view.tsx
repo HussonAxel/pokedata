@@ -115,6 +115,9 @@ export function RitualsView({ state, dex, apply }: { state: GameState; dex: Dex;
                     : status.label}
                 </span>
 
+                {ritual.lore && (
+                  <p className="text-sm text-muted-foreground italic">{ritual.lore}</p>
+                )}
                 {ritual.status !== "caught" && (
                   <ul className="flex flex-col gap-2">
                     {ritual.requirements.map((requirement) => (
