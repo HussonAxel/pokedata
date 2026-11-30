@@ -307,6 +307,9 @@
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
   --color-muted: var(--muted);
+  /* Répartition des sexes (fiche Pokémon). */
+  --color-male: oklch(0.68 0.14 237);
+  --color-female: oklch(0.72 0.15 350);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
