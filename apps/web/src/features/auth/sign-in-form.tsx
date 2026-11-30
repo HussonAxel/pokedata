@@ -22,7 +22,7 @@ export function SignInForm({ redirectTo }: { redirectTo?: string }) {
     defaultValues: { email: "", password: "" },
     validators: { onSubmit: schema },
     // Champ invalide : un son discret, en plus du message sous le champ.
-    onSubmitInvalid: () => play("error"),
+    onSubmitInvalid: () => play("error", { emphasis: "subtle" }),
     onSubmit: async ({ value }) => {
       await authClient.signIn.email(value, {
         onSuccess: async () => {
