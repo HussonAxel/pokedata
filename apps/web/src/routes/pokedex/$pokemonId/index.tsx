@@ -105,13 +105,13 @@ function Page() {
             </div>
             <EggGroupsSection />
           </TabsContent>
-          <TabsContent value="attaques" className="flex flex-col gap-6">
+          <TabsContent value="attaques" lazy className="flex flex-col gap-6">
             <MovesSection />
           </TabsContent>
-          <TabsContent value="rencontres" className="flex flex-col gap-6">
+          <TabsContent value="rencontres" lazy className="flex flex-col gap-6">
             <EncountersSection />
           </TabsContent>
-          <TabsContent value="medias" className="flex flex-col gap-6">
+          <TabsContent value="medias" lazy className="flex flex-col gap-6">
             <MediaSection />
           </TabsContent>
         </Tabs>
