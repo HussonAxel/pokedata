@@ -119,6 +119,7 @@ const gameStateSchema = z.object({
     })
     .nullable(),
   clears: z.record(z.string(), z.number().int().min(0)),
+  rituals: z.array(z.number().int().positive()).max(200),
   nextUid: z.number().int().positive(),
   lastTick: z.number(),
   seed: z.number().int().min(0),
@@ -140,6 +141,7 @@ function loadDex(db: Context["db"]): Promise<Species[]> {
       generation: number;
       capture_rate: number;
       legendary: boolean;
+      mythical: boolean;
     }>(
       sql`
       with variety as (
@@ -167,7 +169,8 @@ function loadDex(db: Context["db"]): Promise<Species[]> {
       )
       select sp.id, coalesce(fr.name, sp.identifier) as name, types.types, stats.stats,
         sp.evolves_from_species_id as evolves_from, sp.generation_id as generation,
-        sp.capture_rate, (sp.is_legendary or sp.is_mythical) as legendary
+        sp.capture_rate, (sp.is_legendary or sp.is_mythical) as legendary,
+        sp.is_mythical as mythical
       from species sp
       join variety on variety.species_id = sp.id
       join stats on stats.pokemon_id = variety.id
@@ -188,6 +191,7 @@ function loadDex(db: Context["db"]): Promise<Species[]> {
           generation: row.generation,
           captureRate: row.capture_rate,
           legendary: row.legendary,
+          mythical: row.mythical,
         };
       }),
     )

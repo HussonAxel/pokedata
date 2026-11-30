@@ -11,9 +11,20 @@ import { efficiency } from "./efficiency";
 import { advanceStamina } from "./fatigue";
 import { isAway, workersOf, type GameState } from "./state";
 import { synergyMultiplier } from "./synergies";
+
+/** Bonus de production d'un bâtiment où travaille un légendaire (voir rituals.ts). */
+export const GUARDIAN_AURA = 0.25;
 import type { Dex } from "./types";
 
 export type Gains = Partial<Record<ResourceId, number>>;
+
+/** Aura des légendaires qui travaillent dans le bâtiment (même en pause). */
+export function guardianAura(state: GameState, dex: Dex, buildingId: BuildingId): number {
+  return (
+    workersOf(state, buildingId).filter((mon) => dex.get(mon.speciesId)?.legendary).length *
+    GUARDIAN_AURA
+  );
+}
 
 /** Somme des efficacités des travailleurs d'un bâtiment qui ne sont pas en pause. */
 export function workforce(state: GameState, dex: Dex, buildingId: BuildingId): number {
@@ -30,7 +41,7 @@ function unitRate(state: GameState, dex: Dex, buildingId: BuildingId): number {
     BASE_RATE *
     BUILDINGS[buildingId].pace *
     levelMultiplier(state.buildings[buildingId]) *
-    synergyMultiplier(state, dex, buildingId)
+    (synergyMultiplier(state, dex, buildingId) + guardianAura(state, dex, buildingId))
   );
 }
 

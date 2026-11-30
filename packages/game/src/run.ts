@@ -45,6 +45,9 @@ export function enemyLevel(region: number, layer: number, kind: NodeKind): numbe
   return 3 + (region - 1) * 8 + layer + bonus;
 }
 
+/** Niveau d'un légendaire invoqué, quand il prend la place du gardien. */
+export const legendLevel = (region: number) => enemyLevel(region, RUN_LAYERS - 1, "boss") + 5;
+
 /** Espèces qu'on peut croiser à l'état sauvage dans une région (formes de base). */
 export function wildPool(dex: Dex, region: number, legendary = false): Species[] {
   return [...dex.values()].filter(
@@ -171,6 +174,13 @@ const describe = (gains: Cost) =>
 const HARVEST: ResourceId[] = ["berries", "water", "ore", "fibers"];
 
 function chooseEnemy(state: GameState, dex: Dex, run: Run, kind: NodeKind): Species | undefined {
+  if (kind === "boss") {
+    // Un légendaire invoqué dans cette région prend la place du gardien.
+    const summoned = state.rituals
+      .map((id) => dex.get(id))
+      .find((species) => species?.generation === run.region);
+    if (summoned) return summoned;
+  }
   const pool =
     kind === "boss"
       ? bossPool(dex, run.region)
@@ -245,6 +255,8 @@ function addCapture(
   run.captured.push(state.nextUid);
   state.nextUid += 1;
   register(state, species.id, true);
+  // Capturé, le légendaire quitte la liste des invocations.
+  state.rituals = state.rituals.filter((id) => id !== species.id);
   event.captured = true;
   event.details.push(
     `${species.name} est capturé avec une ${ballName(ball)}${isNew ? " : nouveau dans le Pokédex !" : "."}`,
@@ -258,7 +270,9 @@ function startEncounter(state: GameState, dex: Dex, run: Run, node: RunNode, eve
     event.details.push("La salle est vide.");
     return;
   }
-  const level = enemyLevel(run.region, node.layer, node.kind);
+  const level = species.legendary
+    ? legendLevel(run.region)
+    : enemyLevel(run.region, node.layer, node.kind);
   event.enemy = { speciesId: species.id, level };
   event.title = `${NODE_LABELS[node.kind]} : ${species.name} niv. ${level}`;
   register(state, species.id, false);

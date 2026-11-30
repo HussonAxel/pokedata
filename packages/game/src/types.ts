@@ -22,6 +22,27 @@ export const POKEMON_TYPES = [
 
 export type PokemonType = (typeof POKEMON_TYPES)[number];
 
+export const TYPE_NAMES: Readonly<Record<PokemonType, string>> = {
+  normal: "Normal",
+  fighting: "Combat",
+  flying: "Vol",
+  poison: "Poison",
+  ground: "Sol",
+  rock: "Roche",
+  bug: "Insecte",
+  ghost: "Spectre",
+  steel: "Acier",
+  fire: "Feu",
+  water: "Eau",
+  grass: "Plante",
+  electric: "Électrik",
+  psychic: "Psy",
+  ice: "Glace",
+  dragon: "Dragon",
+  dark: "Ténèbres",
+  fairy: "Fée",
+};
+
 /** Ordre des statistiques de base, celui de `stat.id` dans PokéAPI. */
 export const STAT_KEYS = ["hp", "attack", "defense", "spAttack", "spDefense", "speed"] as const;
 export type StatKey = (typeof STAT_KEYS)[number];
@@ -41,6 +62,8 @@ export interface Species {
   captureRate: number;
   /** Légendaire ou fabuleux. */
   legendary: boolean;
+  /** Fabuleux (Mew, Célébi…) : son rituel demande toute la région. */
+  mythical?: boolean;
 }
 
 export type Dex = ReadonlyMap<number, Species>;
