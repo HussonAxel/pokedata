@@ -93,6 +93,25 @@ const gameStateSchema = z.object({
         .object({ nodeId: z.number().int().min(0), eventId: z.string().max(40) })
         .nullable()
         .default(null),
+      encounter: z
+        .object({
+          nodeId: z.number().int().min(0),
+          speciesId: z.number().int().positive(),
+          level: z.number().int().min(1).max(100),
+          battle: z
+            .object({
+              seed: z.tuple([
+                z.number().int(),
+                z.number().int(),
+                z.number().int(),
+                z.number().int(),
+              ]),
+              choices: z.array(z.tuple([z.enum(["p1", "p2"]), z.string().max(40)])).max(2000),
+            })
+            .nullable(),
+        })
+        .nullable()
+        .default(null),
       // Le journal est réaffiché tel quel : sa forme exacte n'engage pas la partie.
       log: z
         .array(z.looseObject({ nodeId: z.number(), kind: nodeKind, title: z.string() }))
@@ -179,6 +198,25 @@ function loadDex(db: Context["db"]): Promise<Species[]> {
   return dexCache;
 }
 
+/** Noms français des attaques, indexés par identifiant Showdown (« vinewhip »). */
+let moveNamesCache: Promise<Record<string, string>> | null = null;
+
+function loadMoveNames(db: Context["db"]): Promise<Record<string, string>> {
+  moveNamesCache ??= db
+    .execute<{ identifier: string; name: string }>(
+      sql`select m.identifier, n.name from move m
+          join move_name n on n.move_id = m.id and n.language = 'fr'`,
+    )
+    .then(({ rows }) =>
+      Object.fromEntries(rows.map((row) => [row.identifier.replace(/[^a-z0-9]/g, ""), row.name])),
+    )
+    .catch((error: unknown) => {
+      moveNamesCache = null;
+      throw error;
+    });
+  return moveNamesCache;
+}
+
 export const foyerRouter = {
   /** Le membre connecté peut-il jouer ? Sert à la page pour afficher un refus clair. */
   access: protectedProcedure.handler(({ context }) => ({
@@ -186,6 +224,8 @@ export const foyerRouter = {
   })),
 
   dex: foyerProcedure.handler(({ context }) => loadDex(context.db)),
+
+  moveNames: foyerProcedure.handler(({ context }) => loadMoveNames(context.db)),
 
   load: foyerProcedure.handler(async ({ context }) => {
     const [row] = await context.db

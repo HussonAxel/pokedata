@@ -11,6 +11,9 @@ import { isSynergyActive, SYNERGIES, synergyMultiplier } from "./synergies";
 import { levelFactor, levelForXp, statAtLevel } from "./levels";
 import {
   RUN_LAYERS,
+  autoResolveEncounter,
+  battleCaptureChance,
+  beginBattle,
   captureChance,
   chooseEventOption,
   enterNode,
@@ -18,7 +21,10 @@ import {
   generateMap,
   pendingEvent,
   reachableNodes,
+  recordBattleChoices,
+  settleBattle,
   startRun,
+  throwBall,
 } from "./run";
 import { migrateSave, newGame, newMon, type GameState } from "./state";
 import { bestEffectiveness, effectiveness } from "./type-chart";
@@ -323,6 +329,10 @@ describe("expéditions", () => {
       state.mons.push({ ...newMon(99, 134, 40) });
       state = ok(startRun(state, 1, [99])).state;
       while (state.run?.status === "active") {
+        if (state.run.encounter) {
+          state = ok(autoResolveEncounter(state, dex)).state;
+          continue;
+        }
         if (state.run.pending) {
           const options = pendingEvent(state.run)!.options;
           state = ok(chooseEventOption(state, dex, options.length - 1)).state;
@@ -372,6 +382,58 @@ describe("expéditions", () => {
     expect(state.run!.pending).toBeNull();
     expect(state.run!.log[0]!.details.some((line) => line.startsWith("Choix :"))).toBe(true);
     expect(reachableNodes(state.run!).length).toBeGreaterThan(0);
+  });
+
+  it("présente l'adversaire, puis applique l'issue d'un combat au tour par tour", () => {
+    let state: GameState = newGame(NOW, 6);
+    state.resources.pokeball = 5;
+    state = ok(startRun(state, 1, [3, 5])).state;
+    const first = reachableNodes(state.run!)[0]!;
+    state.run!.nodes.find((node) => node.id === first.id)!.kind = "wild";
+    state = ok(enterNode(state, dex, first.id)).state;
+    const encounter = state.run!.encounter!;
+    expect(encounter.battle).toBeNull();
+    expect(reachableNodes(state.run!)).toHaveLength(0);
+
+    state = ok(beginBattle(state)).state;
+    expect(state.run!.encounter!.battle!.seed).toHaveLength(4);
+    expect(autoResolveEncounter(state, dex).ok).toBe(false);
+    state = ok(
+      recordBattleChoices(state, [
+        ["p1", "move 1"],
+        ["p2", "move 1"],
+      ]),
+    ).state;
+    expect(state.run!.encounter!.battle!.choices).toHaveLength(2);
+
+    const thrown = ok(throwBall(state, dex, "pokeball", 0.1));
+    expect(thrown.state.resources.pokeball).toBe(4);
+    const before = state.mons.length;
+    const settled = ok(
+      settleBattle(thrown.state, dex, {
+        result: "captured",
+        hp: { 3: 0.4, 5: 1 },
+        participants: [3],
+        turns: 3,
+        ball: "pokeball",
+      }),
+    ).state;
+    expect(settled.run!.encounter).toBeNull();
+    expect(settled.mons).toHaveLength(before + 1);
+    expect(settled.caught).toContain(encounter.speciesId);
+    expect(settled.run!.team.find((member) => member.uid === 3)!.hp).toBe(0.4);
+    expect(settled.mons.find((mon) => mon.uid === 3)!.xp).toBeGreaterThan(
+      state.mons.find((mon) => mon.uid === 3)!.xp,
+    );
+    expect(reachableNodes(settled.run!).length).toBeGreaterThan(0);
+  });
+
+  it("rend la capture plus facile sur un adversaire affaibli", () => {
+    const fresh = battleCaptureChance(species(1), "pokeball", 1, false);
+    const weak = battleCaptureChance(species(1), "pokeball", 0.1, false);
+    expect(weak).toBeGreaterThan(fresh * 2);
+    expect(battleCaptureChance(species(1), "pokeball", 0.1, true)).toBeCloseTo(weak / 2, 9);
+    expect(battleCaptureChance(species(16), "superball", 0, false)).toBe(0.95);
   });
 
   it("rejoue les mêmes salles avec la même graine", () => {

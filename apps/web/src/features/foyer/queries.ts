@@ -15,3 +15,10 @@ export const foyerSaveOptions = () =>
     staleTime: Number.POSITIVE_INFINITY,
     refetchOnWindowFocus: false,
   });
+
+/** Noms français des attaques, pour l'écran de combat. */
+export const foyerMoveNamesOptions = () =>
+  orpc.foyer.moveNames.queryOptions({
+    staleTime: Number.POSITIVE_INFINITY,
+    gcTime: Number.POSITIVE_INFINITY,
+  });

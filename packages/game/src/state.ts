@@ -58,6 +58,20 @@ export interface RunEvent {
 
 export type RunStatus = "active" | "won" | "lost";
 
+export type BattleSide = "p1" | "p2";
+
+/** Un adversaire qui attend : résolution automatique ou combat au tour par tour. */
+export interface Encounter {
+  nodeId: number;
+  speciesId: number;
+  level: number;
+  /**
+   * Combat au tour par tour en cours : la graine du simulateur et tous les choix
+   * des deux camps suffisent à le rejouer à l'identique.
+   */
+  battle: { seed: [number, number, number, number]; choices: [BattleSide, string][] } | null;
+}
+
 export interface Run {
   region: number;
   nodes: RunNode[];
@@ -76,6 +90,7 @@ export interface Run {
   status: RunStatus;
   /** Événement qui attend la décision du joueur ; on ne peut pas avancer avant. */
   pending: { nodeId: number; eventId: string } | null;
+  encounter: Encounter | null;
   log: RunEvent[];
 }
 

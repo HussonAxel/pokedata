@@ -37,6 +37,7 @@ import { toast } from "sonner";
 
 import { TypeBadge } from "@/features/pokedex/type-badge";
 
+import { EncounterPanel } from "./battle-screen";
 import { CostList, MonSprite, formatAmount } from "./foyer-ui";
 
 type Apply = (result: ActionResult, success?: string) => boolean;
@@ -418,16 +419,21 @@ function RunView({
           </h2>
           <span className="text-sm text-muted-foreground">
             {run.status === "active"
-              ? run.pending
-                ? "Un événement attend ta décision."
-                : run.position === null
-                  ? "Choisis la première salle."
-                  : "Choisis la salle suivante."
+              ? run.encounter
+                ? "Un adversaire te barre la route."
+                : run.pending
+                  ? "Un événement attend ta décision."
+                  : run.position === null
+                    ? "Choisis la première salle."
+                    : "Choisis la salle suivante."
               : run.status === "won"
                 ? "Le gardien est vaincu."
                 : "Toute l'équipe est K.O."}
           </span>
         </div>
+        {run.encounter && run.status === "active" && (
+          <EncounterPanel state={state} dex={dex} apply={apply} />
+        )}
         {pending && (
           <section
             aria-labelledby="run-event-title"
