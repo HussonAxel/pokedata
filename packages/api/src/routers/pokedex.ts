@@ -393,6 +393,8 @@ const detail = publicProcedure
           pp: move.pp,
           accuracy: move.accuracy,
           priority: move.priority,
+          damageClass: move.damageClass,
+          typeIdentifier: type.identifier,
           methodId: pokemonMove.methodId,
           level: pokemonMove.level,
           versionGroupId: pokemonMove.versionGroupId,
@@ -400,6 +402,7 @@ const detail = publicProcedure
         .from(pokemonMove)
         .innerJoin(move, eq(move.id, pokemonMove.moveId))
         .innerJoin(moveName, and(eq(moveName.moveId, move.id), eq(moveName.language, input.locale)))
+        .leftJoin(type, eq(type.id, move.typeId))
         .innerJoin(
           versionGroup,
           and(
