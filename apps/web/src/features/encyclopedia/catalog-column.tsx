@@ -51,6 +51,7 @@ export function CatalogColumn({
   label,
   entries,
   renderLink,
+  showGeneration = true,
   mobile,
   className,
   onSelect,
@@ -62,6 +63,8 @@ export function CatalogColumn({
   entries: CatalogEntry[];
   /** Lien vers la fiche d'une ligne ; la ligne en garde le rendu. */
   renderLink: (entry: CatalogEntry, onSelect?: () => void) => ReactElement;
+  /** Sélecteur de génération ; inutile pour une liste qui ne dépend pas du catalogue officiel. */
+  showGeneration?: boolean;
   mobile: boolean;
   className?: string;
   onSelect?: () => void;
@@ -143,18 +146,20 @@ export function CatalogColumn({
           <p className="label-mono text-muted-foreground" aria-live="polite">
             {filtered.length} {label}
           </p>
-          <GenerationSelect
-            label="Génération"
-            value={gen}
-            generations={GENERATIONS}
-            onValueChange={(next) =>
-              void navigate({
-                to: ".",
-                search: (previous) => ({ ...previous, gen: next }),
-                resetScroll: false,
-              })
-            }
-          />
+          {showGeneration ? (
+            <GenerationSelect
+              label="Génération"
+              value={gen}
+              generations={GENERATIONS}
+              onValueChange={(next) =>
+                void navigate({
+                  to: ".",
+                  search: (previous) => ({ ...previous, gen: next }),
+                  resetScroll: false,
+                })
+              }
+            />
+          ) : null}
         </div>
       </ColumnHeader>
 

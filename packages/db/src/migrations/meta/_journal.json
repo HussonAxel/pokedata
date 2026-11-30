@@ -64,6 +64,13 @@
       "when": 1796055356829,
       "tag": "0008_strategy",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796058894764,
+      "tag": "0009_custom_dex",
+      "breakpoints": true
     }
   ]
 }

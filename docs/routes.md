@@ -31,6 +31,11 @@ Les fiches de démonstration ne valident pas encore l’existence des identifian
 | `/pokedex/$pokemonId/reproduction/`                | Reproduction                 | Explorer   |
 | `/pokedex/$pokemonId/medias/`                      | Images et cris               | Explorer   |
 | `/pokedex/$pokemonId/historique/`                  | Données par génération       | Explorer   |
+| `/dex-custom/`                                     | Dex custom                   | Explorer   |
+| `/dex-custom/$dexId/`                              | Pokédex du jeu               | Explorer   |
+| `/dex-custom/$dexId/$pokemonId/`                   | Fiche du dex custom          | Explorer   |
+| `/dex-custom/$dexId/lieux/`                        | Lieux de capture             | Explorer   |
+| `/dex-custom/$dexId/lieux/$lieuId/`                | Détail du lieu               | Explorer   |
 | `/encyclopedie/attaques/`                          | Attaques                     | Explorer   |
 | `/encyclopedie/attaques/$attaqueId/`               | Détail : Attaques            | Explorer   |
 | `/encyclopedie/talents/`                           | Talents                      | Explorer   |
