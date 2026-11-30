@@ -21,6 +21,71 @@
   text-transform: uppercase;
 }
 
+/* Pastille de type : teinte de l'icône (public/pokemon-types), posée par data-type. */
+@utility type-pill {
+  border-color: color-mix(in oklab, var(--type, var(--muted-foreground)) 35%, transparent);
+  background-color: color-mix(in oklab, var(--type, var(--muted-foreground)) 12%, transparent);
+  color: color-mix(in oklab, var(--type, var(--muted-foreground)) 70%, var(--foreground));
+}
+
+[data-type="normal"] {
+  --type: #828282;
+}
+[data-type="fighting"] {
+  --type: #e49021;
+}
+[data-type="flying"] {
+  --type: #74aad0;
+}
+[data-type="poison"] {
+  --type: #9354cb;
+}
+[data-type="ground"] {
+  --type: #a4733c;
+}
+[data-type="rock"] {
+  --type: #a9a481;
+}
+[data-type="bug"] {
+  --type: #9f9f28;
+}
+[data-type="ghost"] {
+  --type: #785279;
+}
+[data-type="steel"] {
+  --type: #74b0cb;
+}
+[data-type="fire"] {
+  --type: #e4613e;
+}
+[data-type="water"] {
+  --type: #3099e1;
+}
+[data-type="grass"] {
+  --type: #439837;
+}
+[data-type="electric"] {
+  --type: #dfbc28;
+}
+[data-type="psychic"] {
+  --type: #e96c8d;
+}
+[data-type="ice"] {
+  --type: #64cfcf;
+}
+[data-type="dragon"] {
+  --type: #576fbc;
+}
+[data-type="dark"] {
+  --type: #4f4747;
+}
+[data-type="fairy"] {
+  --type: #e291e2;
+}
+[data-type="stellar"] {
+  --type: #14b8a6;
+}
+
 @utility content-visibility-auto {
   content-visibility: auto;
 }
