@@ -11,6 +11,7 @@ import { PageEyebrow, PageHeader, PageTitle } from "@/components/page-header";
 import { StatTile } from "@/components/stat-tile";
 import { catalogStatsOptions } from "@/features/encyclopedia/queries";
 import { sections } from "@/features/navigation/pages";
+import { openSearchPalette } from "@/features/search/use-search-shortcut";
 
 const SCOPE = { locale: "fr", generationId: 9 } as const;
 
@@ -53,12 +54,7 @@ function Page() {
             Ouvrir le Pokédex
             <ArrowRightIcon data-icon="inline-end" />
           </Button>
-          <Button
-            size="lg"
-            variant="outline"
-            nativeButton={false}
-            render={<Link to="/recherche" />}
-          >
+          <Button size="lg" variant="outline" onClick={openSearchPalette}>
             <SearchIcon data-icon="inline-start" />
             Rechercher
           </Button>

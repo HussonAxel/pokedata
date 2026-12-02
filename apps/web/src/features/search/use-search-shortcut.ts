@@ -1,6 +1,16 @@
 import { useEffect, useEffectEvent } from "react";
 
-/** `/` ou `Ctrl`/`⌘` + `K` ouvrent la recherche, sauf `/` pendant une saisie. */
+const OPEN_EVENT = "pokedata:open-search";
+
+/** Ouvre la palette de recherche depuis n'importe quel bouton du site. */
+export function openSearchPalette() {
+  window.dispatchEvent(new Event(OPEN_EVENT));
+}
+
+/**
+ * `/` ou `Ctrl`/`⌘` + `K` ouvrent la recherche, sauf `/` pendant une saisie ;
+ * `openSearchPalette()` aussi.
+ */
 export function useSearchShortcut(open: () => void) {
   const onShortcut = useEffectEvent(open);
 
@@ -18,7 +28,13 @@ export function useSearchShortcut(open: () => void) {
       onShortcut();
     };
 
+    const onOpen = () => onShortcut();
+
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener(OPEN_EVENT, onOpen);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener(OPEN_EVENT, onOpen);
+    };
   }, []);
 }

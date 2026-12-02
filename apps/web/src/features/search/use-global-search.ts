@@ -11,6 +11,7 @@ import {
 import { normalizeSearch } from "@/features/encyclopedia/search";
 import { formatDexNumber } from "@/features/pokedex/dex-number";
 import { pokedexIndexOptions } from "@/features/pokedex/queries";
+import { itemSpriteUrl, spriteUrl } from "@/features/pokedex/sprites";
 
 export const SEARCH_SCOPE = { locale: "fr", generationId: 9 } as const;
 
@@ -31,6 +32,8 @@ export type SearchResult = {
   identifier: string;
   name: string;
   detail?: string;
+  /** Visuel de la ligne : sprite de jeu, sprite d'objet ou icône de type. */
+  image?: string;
   /** Texte comparé à la recherche, déjà normalisé : nom, et numéro pour les Pokémon. */
   text: string;
 };
@@ -65,6 +68,7 @@ export function useSearchCatalog(): Record<SearchCategory, SearchResult[]> {
         identifier: entry.identifier,
         name: entry.name,
         detail: `N° ${formatDexNumber(entry.dexNumber)}`,
+        image: spriteUrl(entry.id),
         text: normalizeSearch(`${entry.name} ${formatDexNumber(entry.dexNumber)}`),
       })),
       talents: talents.data.entries.map((entry) => ({
@@ -77,17 +81,20 @@ export function useSearchCatalog(): Record<SearchCategory, SearchResult[]> {
         identifier: entry.identifier,
         name: entry.name,
         detail: formatDamageClass(entry.damageClass),
+        image: `/pokemon-types/${entry.type}.svg`,
         text: normalizeSearch(entry.name),
       })),
       items: items.data.entries.map((entry) => ({
         identifier: entry.identifier,
         name: entry.name,
         detail: entry.category ?? undefined,
+        image: itemSpriteUrl(entry.identifier),
         text: normalizeSearch(entry.name),
       })),
       berries: berries.data.entries.map((entry) => ({
         identifier: entry.identifier,
         name: entry.name,
+        image: itemSpriteUrl(entry.identifier),
         text: normalizeSearch(entry.name),
       })),
     }),
