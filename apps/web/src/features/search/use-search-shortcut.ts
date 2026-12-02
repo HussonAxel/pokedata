@@ -1,9 +1,8 @@
-import { useNavigate } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useEffectEvent } from "react";
 
-/** `/` ou `Ctrl`/`⌘` + `K` ouvrent la recherche, sauf pendant une saisie. */
-export function useSearchShortcut() {
-  const navigate = useNavigate();
+/** `/` ou `Ctrl`/`⌘` + `K` ouvrent la recherche, sauf `/` pendant une saisie. */
+export function useSearchShortcut(open: () => void) {
+  const onShortcut = useEffectEvent(open);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -16,10 +15,10 @@ export function useSearchShortcut() {
         (event.key.toLowerCase() === "k" && (event.metaKey || event.ctrlKey));
       if (!shortcut) return;
       event.preventDefault();
-      void navigate({ to: "/recherche" });
+      onShortcut();
     };
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [navigate]);
+  }, []);
 }

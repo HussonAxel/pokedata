@@ -31,76 +31,84 @@ export type SearchResult = {
   identifier: string;
   name: string;
   detail?: string;
-  /** Texte comparé à la recherche : nom, et numéro pour les Pokémon. */
+  /** Texte comparé à la recherche, déjà normalisé : nom, et numéro pour les Pokémon. */
   text: string;
 };
 
-function match(entries: SearchResult[], needle: string) {
-  const found = entries.filter((entry) => normalizeSearch(entry.text).includes(needle));
+export type SearchCategory = "pokemon" | "talents" | "moves" | "items" | "berries";
+
+/** Les entrées de `entries` qui contiennent `needle` (déjà normalisé), les `limit` premières. */
+export function matchEntries(entries: SearchResult[], needle: string, limit = RESULTS_PER_GROUP) {
+  const found = entries.filter((entry) => entry.text.includes(needle));
   // Les noms qui commencent par la recherche passent devant ; le tri est stable.
   found.sort(
     (a, b) =>
       Number(!normalizeSearch(a.name).startsWith(needle)) -
       Number(!normalizeSearch(b.name).startsWith(needle)),
   );
-  return { total: found.length, results: found.slice(0, RESULTS_PER_GROUP) };
+  return { total: found.length, results: found.slice(0, limit) };
 }
 
 /**
- * Recherche dans tout le catalogue, côté navigateur : les listes sont celles des
- * colonnes de l'encyclopédie, déjà en cache, et une frappe ne coûte aucune requête.
+ * Le catalogue comparable, par catégorie : les listes sont celles des colonnes de
+ * l'encyclopédie, déjà en cache, et une frappe ne coûte aucune requête.
  */
-export function useGlobalSearch(query: string) {
+export function useSearchCatalog(): Record<SearchCategory, SearchResult[]> {
   const [pokemon, talents, moves, items, berries] = useSuspenseQueries({
     queries: searchQueries(),
   });
 
   // Les entrées comparables ne dépendent que des données, pas de la frappe.
-  const groups = useMemo(
+  return useMemo(
     () => ({
       pokemon: pokemon.data.entries.map((entry) => ({
         identifier: entry.identifier,
         name: entry.name,
         detail: `N° ${formatDexNumber(entry.dexNumber)}`,
-        text: `${entry.name} ${formatDexNumber(entry.dexNumber)}`,
+        text: normalizeSearch(`${entry.name} ${formatDexNumber(entry.dexNumber)}`),
       })),
       talents: talents.data.entries.map((entry) => ({
         identifier: entry.identifier,
         name: entry.name,
         detail: `Génération ${entry.introducedIn}`,
-        text: entry.name,
+        text: normalizeSearch(entry.name),
       })),
       moves: moves.data.entries.map((entry) => ({
         identifier: entry.identifier,
         name: entry.name,
         detail: formatDamageClass(entry.damageClass),
-        text: entry.name,
+        text: normalizeSearch(entry.name),
       })),
       items: items.data.entries.map((entry) => ({
         identifier: entry.identifier,
         name: entry.name,
         detail: entry.category ?? undefined,
-        text: entry.name,
+        text: normalizeSearch(entry.name),
       })),
       berries: berries.data.entries.map((entry) => ({
         identifier: entry.identifier,
         name: entry.name,
-        text: entry.name,
+        text: normalizeSearch(entry.name),
       })),
     }),
     [pokemon.data, talents.data, moves.data, items.data, berries.data],
   );
+}
+
+/** Recherche dans tout le catalogue, côté navigateur. */
+export function useGlobalSearch(query: string) {
+  const groups = useSearchCatalog();
 
   return useMemo(() => {
     const needle = normalizeSearch(query);
     if (needle.length < 2) return null;
 
     return {
-      pokemon: match(groups.pokemon, needle),
-      talents: match(groups.talents, needle),
-      moves: match(groups.moves, needle),
-      items: match(groups.items, needle),
-      berries: match(groups.berries, needle),
+      pokemon: matchEntries(groups.pokemon, needle),
+      talents: matchEntries(groups.talents, needle),
+      moves: matchEntries(groups.moves, needle),
+      items: matchEntries(groups.items, needle),
+      berries: matchEntries(groups.berries, needle),
     };
   }, [groups, query]);
 }
