@@ -78,12 +78,6 @@ export const pages = [
     description: "Espace prévu pour encyclopédie.",
   },
   {
-    path: "/recherche",
-    title: "Recherche globale",
-    section: "Explorer",
-    description: "Espace prévu pour recherche globale.",
-  },
-  {
     path: "/pokedex/regionaux",
     title: "Pokédex régionaux",
     section: "Explorer",

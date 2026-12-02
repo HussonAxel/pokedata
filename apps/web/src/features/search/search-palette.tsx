@@ -11,6 +11,7 @@ import {
   CommandLoading,
   CommandShortcut,
 } from "@pokedata/ui/components/command";
+import { cn } from "@pokedata/ui/lib/utils";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import {
@@ -417,10 +418,33 @@ function EntryItem({
         void openEntry(navigate, entry.identifier);
       }}
     >
-      <Icon />
+      <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center">
+        {entry.image ? <EntryImage src={entry.image} category={category} /> : <Icon />}
+      </span>
       {entry.name}
       {entry.detail ? <CommandShortcut>{entry.detail}</CommandShortcut> : null}
     </CommandItem>
+  );
+}
+
+/** Taille du visuel selon sa source : les sprites de Pokémon ont de larges marges. */
+const imageClasses: Partial<Record<SearchCategory, string>> = {
+  pokemon: "size-10 -my-2 -mx-1",
+  moves: "size-5",
+};
+
+function EntryImage({ src, category }: { src: string; category: SearchCategory }) {
+  return (
+    <img
+      src={src}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      className={cn("size-7 object-contain [image-rendering:pixelated]", imageClasses[category])}
+      onError={(event) => {
+        event.currentTarget.style.visibility = "hidden";
+      }}
+    />
   );
 }
 
