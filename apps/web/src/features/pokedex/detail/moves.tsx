@@ -1,5 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import {
+  PreviewCard,
+  PreviewCardPanel,
+  PreviewCardTrigger,
+} from "@pokedata/ui/components/preview-card";
+import {
   Table,
   TableBody,
   TableCell,
@@ -83,42 +88,50 @@ export function MovesSection() {
               </TableHeader>
               <TableBody>
                 {[...rows].map(([key, { move, versionGroupIds }]) => (
-                  <TableRow key={key}>
-                    <TableCell variant="label">
-                      <div className="flex flex-col items-start gap-1">
-                        <Link
-                          to="/encyclopedie/attaques/$attaqueId"
-                          params={{ attaqueId: move.identifier }}
-                          search={{ gen }}
-                          className="hover:underline"
-                        >
-                          {move.name}
-                        </Link>
-                        {activeGroup === null && versionGroupIds.length < groups.length ? (
-                          <div className="flex flex-wrap gap-1">
-                            {versionGroupIds.map((id) => (
-                              <VersionGroupBadge key={id} versionGroupId={id} />
-                            ))}
-                          </div>
-                        ) : null}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      {move.typeIdentifier ? (
-                        <TypeBadgeLink identifier={move.typeIdentifier} />
-                      ) : (
-                        "—"
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <MoveCategoryIcon damageClass={move.damageClass} />
-                    </TableCell>
-                    <TableCell variant="muted">{formatMoveMethod(move.methodId)}</TableCell>
-                    <TableCell variant="numeric">{formatMoveLevel(move)}</TableCell>
-                    <TableCell variant="numeric">{move.power ?? "—"}</TableCell>
-                    <TableCell variant="numeric">{move.pp ?? "—"}</TableCell>
-                    <TableCell variant="numeric">{move.accuracy ?? "—"}</TableCell>
-                  </TableRow>
+                  <PreviewCard key={key} followCursor="x">
+                    <PreviewCardTrigger delay={250} closeDelay={200} render={<TableRow />}>
+                      <TableCell variant="label">
+                        <div className="flex flex-col items-start gap-1">
+                          <Link
+                            to="/encyclopedie/attaques/$attaqueId"
+                            params={{ attaqueId: move.identifier }}
+                            search={{ gen }}
+                            className="hover:underline"
+                          >
+                            {move.name}
+                          </Link>
+                          {activeGroup === null && versionGroupIds.length < groups.length ? (
+                            <div className="flex flex-wrap gap-1">
+                              {versionGroupIds.map((id) => (
+                                <VersionGroupBadge key={id} versionGroupId={id} />
+                              ))}
+                            </div>
+                          ) : null}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        {move.typeIdentifier ? (
+                          <TypeBadgeLink identifier={move.typeIdentifier} />
+                        ) : (
+                          "—"
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <MoveCategoryIcon damageClass={move.damageClass} />
+                      </TableCell>
+                      <TableCell variant="muted">{formatMoveMethod(move.methodId)}</TableCell>
+                      <TableCell variant="numeric">{formatMoveLevel(move)}</TableCell>
+                      <TableCell variant="numeric">{move.power ?? "—"}</TableCell>
+                      <TableCell variant="numeric">{move.pp ?? "—"}</TableCell>
+                      <TableCell variant="numeric">{move.accuracy ?? "—"}</TableCell>
+                    </PreviewCardTrigger>
+                    <PreviewCardPanel side="top">
+                      <p>
+                        {move.description ??
+                          "Aucune description française disponible pour cette génération."}
+                      </p>
+                    </PreviewCardPanel>
+                  </PreviewCard>
                 ))}
               </TableBody>
             </Table>
