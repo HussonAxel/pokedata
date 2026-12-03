@@ -524,6 +524,49 @@ export const locationArea = pgTable("location_area", {
   identifier: text("identifier").notNull(),
 });
 
+/** Nom localisé d'une zone : « Plaine Verdoyante (Antre D) ». Repli sur l'anglais. */
+export const locationAreaName = pgTable(
+  "location_area_name",
+  {
+    locationAreaId: integer("location_area_id")
+      .notNull()
+      .references(() => locationArea.id),
+    language: text("language").notNull(),
+    name: text("name").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.locationAreaId, table.language] })],
+);
+
+/** Méthode de rencontre localisée : « Raid Dynamax ». Repli sur l'anglais. */
+export const encounterMethodName = pgTable(
+  "encounter_method_name",
+  {
+    methodId: integer("method_id").notNull(),
+    language: text("language").notNull(),
+    name: text("name").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.methodId, table.language] })],
+);
+
+/** Valeur de condition de rencontre (météo, moment, avancée du jeu…), groupée par `kind`. */
+export const encounterConditionValue = pgTable("encounter_condition_value", {
+  id: integer("id").primaryKey(),
+  kind: text("kind").notNull(),
+  identifier: text("identifier").notNull(),
+});
+
+export const encounterConditionValueName = pgTable(
+  "encounter_condition_value_name",
+  {
+    valueId: integer("value_id")
+      .notNull()
+      .references(() => encounterConditionValue.id),
+    language: text("language").notNull(),
+    name: text("name").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.valueId, table.language] })],
+);
+
 export const encounter = pgTable(
   "encounter",
   {
@@ -542,7 +585,25 @@ export const encounter = pgTable(
     methodId: integer("method_id"),
     rarity: integer("rarity"),
   },
-  (table) => [index("encounter_pokemon_idx").on(table.pokemonId)],
+  (table) => [
+    index("encounter_pokemon_idx").on(table.pokemonId),
+    // Conditions possibles d'une zone, pour masquer celles qu'une rencontre couvre toutes.
+    index("encounter_location_area_idx").on(table.locationAreaId),
+  ],
+);
+
+/** Conditions requises par une rencontre : toutes doivent être réunies. */
+export const encounterCondition = pgTable(
+  "encounter_condition",
+  {
+    encounterId: integer("encounter_id")
+      .notNull()
+      .references(() => encounter.id),
+    valueId: integer("value_id")
+      .notNull()
+      .references(() => encounterConditionValue.id),
+  },
+  (table) => [primaryKey({ columns: [table.encounterId, table.valueId] })],
 );
 
 export const speciesRelations = relations(species, ({ one, many }) => ({

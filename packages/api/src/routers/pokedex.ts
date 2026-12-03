@@ -5,11 +5,16 @@ import {
   eggGroup,
   eggGroupName,
   encounter,
+  encounterCondition,
+  encounterConditionValue,
+  encounterConditionValueName,
+  encounterMethodName,
   evolutionTriggerName,
   item,
   itemName,
   location,
   locationArea,
+  locationAreaName,
   locationName,
   move,
   moveName,
@@ -46,6 +51,7 @@ import {
   isRegionalForm,
   resolveEvolutionFamily,
 } from "../evolution-family";
+import { conditionLabel, groupEncounters } from "../encounters";
 import { publicProcedure } from "../index";
 
 export { LATEST_GENERATION } from "../catalog-input";
@@ -229,7 +235,7 @@ const detail = publicProcedure
       moves,
       eggGroups,
       evolutionConditions,
-      encounters,
+      encounterSlots,
     ] = await Promise.all([
       selectTypes(context.db, entry.id, input),
       selectStats(context.db, entry.id, input.generationId),
@@ -555,10 +561,15 @@ const detail = publicProcedure
         .orderBy(asc(pokemonEvolution.id)),
       context.db
         .select({
+          id: encounter.id,
           locationId: location.id,
           location: locationName.name,
-          area: locationArea.identifier,
+          areaId: locationArea.id,
+          // Zone sans nom propre (« main ») : celui du lieu, à défaut l'identifiant.
+          area: sql<string>`coalesce(${locationAreaName.name}, ${locationName.name}, ${locationArea.identifier})`,
+          method: encounterMethodName.name,
           versionId: encounter.versionId,
+          versionGroupId: version.versionGroupId,
           minLevel: encounter.minLevel,
           maxLevel: encounter.maxLevel,
           rarity: encounter.rarity,
@@ -569,6 +580,20 @@ const detail = publicProcedure
         .leftJoin(
           locationName,
           and(eq(locationName.locationId, location.id), eq(locationName.language, input.locale)),
+        )
+        .leftJoin(
+          locationAreaName,
+          and(
+            eq(locationAreaName.locationAreaId, locationArea.id),
+            eq(locationAreaName.language, input.locale),
+          ),
+        )
+        .leftJoin(
+          encounterMethodName,
+          and(
+            eq(encounterMethodName.methodId, encounter.methodId),
+            eq(encounterMethodName.language, input.locale),
+          ),
         )
         .innerJoin(version, eq(version.id, encounter.versionId))
         .innerJoin(
@@ -586,6 +611,8 @@ const detail = publicProcedure
     if (types.length === 0) {
       return null;
     }
+
+    const encounters = await selectEncounters(context.db, encounterSlots, input.locale);
 
     const matchups = new Map<string, { identifier: string; name: string; multiplier: number }>();
     for (const row of efficacy) {
@@ -661,6 +688,65 @@ const detail = publicProcedure
       forms,
     };
   });
+
+/** Rencontres regroupées, avec les conditions de chaque emplacement et celles possibles par zone. */
+async function selectEncounters(
+  db: Context["db"],
+  slots: Parameters<typeof groupEncounters>[0],
+  language: "fr" | "en",
+) {
+  if (!slots.length) return [];
+  const conditionColumns = {
+    valueId: encounterConditionValue.id,
+    kind: encounterConditionValue.kind,
+    identifier: encounterConditionValue.identifier,
+    name: sql<string>`coalesce(${encounterConditionValueName.name}, ${encounterConditionValue.identifier})`,
+  };
+  const conditionName = and(
+    eq(encounterConditionValueName.valueId, encounterConditionValue.id),
+    eq(encounterConditionValueName.language, language),
+  );
+  const [links, universe] = await Promise.all([
+    db
+      .select({ encounterId: encounterCondition.encounterId, ...conditionColumns })
+      .from(encounterCondition)
+      .innerJoin(
+        encounterConditionValue,
+        eq(encounterConditionValue.id, encounterCondition.valueId),
+      )
+      .leftJoin(encounterConditionValueName, conditionName)
+      .where(
+        inArray(
+          encounterCondition.encounterId,
+          slots.map((slot) => slot.id),
+        ),
+      ),
+    db
+      .selectDistinct({
+        areaId: encounter.locationAreaId,
+        versionId: encounter.versionId,
+        ...conditionColumns,
+      })
+      .from(encounter)
+      .innerJoin(encounterCondition, eq(encounterCondition.encounterId, encounter.id))
+      .innerJoin(
+        encounterConditionValue,
+        eq(encounterConditionValue.id, encounterCondition.valueId),
+      )
+      .leftJoin(encounterConditionValueName, conditionName)
+      .where(
+        and(
+          inArray(encounter.locationAreaId, [...new Set(slots.map((slot) => slot.areaId))]),
+          inArray(encounter.versionId, [...new Set(slots.map((slot) => slot.versionId))]),
+        ),
+      ),
+  ]);
+  const label = <T extends { identifier: string; name: string }>(row: T) => ({
+    ...row,
+    name: conditionLabel(row.identifier, row.name, language),
+  });
+  return groupEncounters(slots, links.map(label), universe.map(label));
+}
 
 /**
  * Aperçu d'une variété pour les cartes au survol : identité, typage,
