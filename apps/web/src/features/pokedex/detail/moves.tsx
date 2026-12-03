@@ -19,18 +19,13 @@ import {
 import { formatDamageClass } from "@/features/encyclopedia/format";
 import { formatMoveMethod } from "@/features/pokedex/detail-format";
 import { usePokemonDetail } from "@/features/pokedex/detail/context";
-import { VERSION_GROUPS, VersionGroupBadge } from "@/features/pokedex/game-version";
+import { VersionGroupBadge } from "@/features/pokedex/game-version";
 import { Chip } from "@/features/pokedex/pokemon-filters";
 import { TypeBadgeLink } from "@/features/pokedex/type-badge";
 
 export function MovesSection() {
-  const { pokemon, gen } = usePokemonDetail();
-  const [group, setGroup] = useState<number | null>(null);
-  const groups = [...new Set(pokemon.moves.map((move) => move.versionGroupId))].sort(
-    (a, b) => a - b,
-  );
-  // Filtre absent de cette génération (changement de génération) : retour à tous.
-  const activeGroup = group !== null && groups.includes(group) ? group : null;
+  // Le jeu se choisit dans l'en-tête de la fiche.
+  const { pokemon, gen, games: groups, game: activeGroup } = usePokemonDetail();
   const [method, setMethod] = useState<number | null>(null);
   // Méthodes du jeu choisi seulement : aucune puce ne mène à une table vide.
   const methods = [
@@ -61,18 +56,6 @@ export function MovesSection() {
       <SectionContent>
         {pokemon.moves.length ? (
           <div className="flex flex-col gap-4">
-            {groups.length > 1 ? (
-              <div role="group" aria-label="Filtrer par jeu" className="flex flex-wrap gap-1.5">
-                <Chip pressed={activeGroup === null} onClick={() => setGroup(null)}>
-                  Tous les jeux
-                </Chip>
-                {groups.map((id) => (
-                  <Chip key={id} pressed={activeGroup === id} onClick={() => setGroup(id)}>
-                    {VERSION_GROUPS[id]?.name ?? `Groupe ${id}`}
-                  </Chip>
-                ))}
-              </div>
-            ) : null}
             {methods.length > 1 ? (
               <div role="group" aria-label="Filtrer par méthode" className="flex flex-wrap gap-1.5">
                 <Chip pressed={activeMethod === null} onClick={() => setMethod(null)}>

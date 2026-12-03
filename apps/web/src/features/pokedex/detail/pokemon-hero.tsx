@@ -17,7 +17,16 @@ import { pokedexIndexOptions } from "@/features/pokedex/queries";
 import { LATEST_GENERATION, type PokemonSearch } from "@/features/pokedex/search";
 import { TypeBadgeLink } from "@/features/pokedex/type-badge";
 import { play } from "cuelume";
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@pokedata/ui/components/select";
+import { VERSION_GROUPS } from "@/features/pokedex/game-version";
 
 const ROUTE = "/pokedex/$pokemonId/";
 
@@ -135,7 +144,10 @@ export function PokemonHero() {
         </PageHeader>
       </div>
       <div className="flex flex-col items-start gap-3 @lg:items-end">
-        <PokemonGenerationSelect />
+        <div className="flex flex-wrap items-end gap-3 @lg:justify-end">
+          <PokemonGenerationSelect />
+          <PokemonGameSelect />
+        </div>
         <PokemonMemberActions
           pokemonId={pokemon.id}
           name={formatVarietyName(pokemon.name, pokemon.formSuffix)}
@@ -202,8 +214,61 @@ function PokemonGenerationSelect() {
         .map((entry) => entry.id)
         .filter((id) => id <= LATEST_GENERATION)}
       onValueChange={(next) =>
-        void navigate({ search: (previous) => ({ ...previous, gen: next }) })
+        // Les jeux changent avec la génération : le choix de jeu ne la suit pas.
+        void navigate({ search: (previous) => ({ ...previous, gen: next, jeu: undefined }) })
       }
     />
+  );
+}
+
+/** Jeu consulté dans la génération : filtre les attaques et les conditions d'évolution. */
+function PokemonGameSelect() {
+  const { games, game } = usePokemonDetail();
+  const navigate = useNavigate({ from: ROUTE });
+  const labelId = useId();
+
+  if (games.length < 2) return null;
+  const items = [
+    { value: 0, label: "Tous les jeux" },
+    ...games.map((id) => ({ value: id, label: VERSION_GROUPS[id]?.name ?? `Groupe ${id}` })),
+  ];
+  // Le sélecteur fermé montre le sigle (DEPS, EB…) ; la liste garde le nom complet.
+  const shortLabel = (value: number) =>
+    VERSION_GROUPS[value]?.short ?? items.find((item) => item.value === value)?.label;
+
+  return (
+    <div className="flex flex-col gap-2">
+      <span id={labelId} className="label-mono text-muted-foreground">
+        Jeu
+      </span>
+      <Select
+        items={items}
+        value={game ?? 0}
+        onValueChange={(next) =>
+          void navigate({
+            search: (previous) => ({ ...previous, jeu: next ? next : undefined }),
+            replace: true,
+            resetScroll: false,
+          })
+        }
+      >
+        <SelectTrigger aria-labelledby={labelId} className="min-w-40">
+          <SelectValue>{(value: number) => shortLabel(value)}</SelectValue>
+        </SelectTrigger>
+        <SelectContent
+          alignItemWithTrigger={false}
+          align="end"
+          className="w-auto min-w-(--anchor-width)"
+        >
+          <SelectGroup>
+            {items.map((item) => (
+              <SelectItem key={item.value} value={item.value}>
+                {item.label}
+              </SelectItem>
+            ))}
+          </SelectGroup>
+        </SelectContent>
+      </Select>
+    </div>
   );
 }

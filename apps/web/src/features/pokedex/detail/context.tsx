@@ -3,7 +3,14 @@ import { createContext, use, type ReactNode } from "react";
 
 export type PokemonDetail = NonNullable<AppRouterOutputs["pokedex"]["detail"]>;
 
-type PokemonDetailContextValue = { pokemon: PokemonDetail; gen: number };
+type PokemonDetailContextValue = {
+  pokemon: PokemonDetail;
+  gen: number;
+  /** Jeux (groupes de versions) de la génération où le Pokémon apprend des attaques. */
+  games: number[];
+  /** Jeu choisi parmi `games`, ou `null` pour tous les jeux de la génération. */
+  game: number | null;
+};
 
 const PokemonDetailContext = createContext<PokemonDetailContextValue | null>(null);
 
@@ -14,9 +21,21 @@ const PokemonDetailContext = createContext<PokemonDetailContextValue | null>(nul
 export function PokemonDetailProvider({
   pokemon,
   gen,
+  game: requestedGame,
   children,
-}: PokemonDetailContextValue & { children: ReactNode }) {
-  return <PokemonDetailContext value={{ pokemon, gen }}>{children}</PokemonDetailContext>;
+}: Omit<PokemonDetailContextValue, "games" | "game"> & {
+  game: number | undefined;
+  children: ReactNode;
+}) {
+  const games = [...new Set(pokemon.moves.map((move) => move.versionGroupId))].sort(
+    (a, b) => a - b,
+  );
+  // Jeu absent de cette génération (lien ancien, changement de génération) : tous les jeux.
+  const game = requestedGame !== undefined && games.includes(requestedGame) ? requestedGame : null;
+
+  return (
+    <PokemonDetailContext value={{ pokemon, gen, games, game }}>{children}</PokemonDetailContext>
+  );
 }
 
 export function usePokemonDetail() {
