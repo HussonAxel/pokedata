@@ -78,6 +78,13 @@
       "when": 1796206471467,
       "tag": "0010_evolution_conditions",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796207931208,
+      "tag": "0011_encounter_details",
+      "breakpoints": true
     }
   ]
 }

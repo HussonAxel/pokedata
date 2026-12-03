@@ -13,7 +13,12 @@ const LANGUAGES = "(5, 'fr'), (9, 'en')";
  * reconstruction : le catalogue est dérivé, jamais édité à la main.
  */
 const DOMAIN_TABLES = [
+  "encounter_condition",
   "encounter",
+  "encounter_condition_value_name",
+  "encounter_condition_value",
+  "encounter_method_name",
+  "location_area_name",
   "location_area",
   "location_name",
   "location",
@@ -72,6 +77,25 @@ const POKEMON_SPAN = `
       join staging.pokemon_species s on s.id = p.species_id
   )
 `;
+
+/**
+ * Noms localisés d'une table PokeAPI, l'anglais servant de repli : les zones et
+ * conditions récentes (8G) n'ont souvent aucune traduction française.
+ */
+const proseWithFallback = (
+  target: string,
+  ownerColumn: string,
+  prose: string,
+  proseOwner: string,
+) =>
+  `insert into ${target} (${ownerColumn}, language, name)
+    select distinct on (en.${proseOwner}, l.code)
+      en.${proseOwner}::int, l.code, coalesce(nullif(p.name, ''), en.name)
+    from staging.${prose} en
+    cross join (values ${LANGUAGES}) l(id, code)
+    left join staging.${prose} p
+      on p.${proseOwner} = en.${proseOwner} and p.local_language_id::int = l.id
+    where en.local_language_id = '9' and en.name <> ''`;
 
 const STEPS: { label: string; sql: string }[] = [
   {
@@ -397,6 +421,50 @@ const STEPS: { label: string; sql: string }[] = [
         e.min_level::int, e.max_level::int, nullif(s.encounter_method_id, '')::int, nullif(s.rarity, '')::int
       from staging.encounters e left join staging.encounter_slots s on s.id = e.encounter_slot_id
       where e.pokemon_id::int < 10000`,
+  },
+  {
+    label: "location_area_name",
+    sql: proseWithFallback(
+      "location_area_name",
+      "location_area_id",
+      "location_area_prose",
+      "location_area_id",
+    ),
+  },
+  {
+    label: "encounter_method_name",
+    sql: proseWithFallback(
+      "encounter_method_name",
+      "method_id",
+      "encounter_method_prose",
+      "encounter_method_id",
+    ),
+  },
+  {
+    label: "encounter_condition_value",
+    // PokeAPI range la météo de l'Épée/Bouclier sous `max-den-rating` : regroupée à part.
+    sql: `insert into encounter_condition_value (id, kind, identifier)
+      select v.id::int,
+        case when v.identifier like 'weather-%' then 'weather' else c.identifier end,
+        v.identifier
+      from staging.encounter_condition_values v
+      join staging.encounter_conditions c on c.id = v.encounter_condition_id`,
+  },
+  {
+    label: "encounter_condition_value_name",
+    sql: proseWithFallback(
+      "encounter_condition_value_name",
+      "value_id",
+      "encounter_condition_value_prose",
+      "encounter_condition_value_id",
+    ),
+  },
+  {
+    label: "encounter_condition",
+    sql: `insert into encounter_condition (encounter_id, value_id)
+      select distinct m.encounter_id::int, m.encounter_condition_value_id::int
+      from staging.encounter_condition_value_map m
+      join encounter e on e.id = m.encounter_id::int`,
   },
   {
     label: "pokemon_form",
