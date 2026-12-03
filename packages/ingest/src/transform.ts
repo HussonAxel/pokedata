@@ -360,13 +360,19 @@ const STEPS: { label: string; sql: string }[] = [
       id, evolved_species_id, trigger_id, version_group_id, minimum_level, minimum_happiness,
       minimum_beauty, minimum_affection, time_of_day, location_id, trigger_item_id, held_item_id,
       known_move_id, known_move_type_id, trade_species_id, relative_physical_stats,
-      needs_overworld_rain, turn_upside_down
+      needs_overworld_rain, turn_upside_down, gender_id, party_species_id, party_type_id,
+      needs_multiplayer, near_special_rock, used_move_id, minimum_move_count, minimum_steps,
+      minimum_damage_taken
     ) select id::int, evolved_species_id::int, nullif(evolution_trigger_id, '')::int,
       nullif(version_group_id, '')::int, nullif(minimum_level, '')::int, nullif(minimum_happiness, '')::int,
       nullif(minimum_beauty, '')::int, nullif(minimum_affection, '')::int, nullif(time_of_day, ''),
       nullif(location_id, '')::int, nullif(trigger_item_id, '')::int, nullif(held_item_id, '')::int,
       nullif(known_move_id, '')::int, nullif(known_move_type_id, '')::int, nullif(trade_species_id, '')::int,
-      nullif(relative_physical_stats, '')::int, needs_overworld_rain = '1', turn_upside_down = '1'
+      nullif(relative_physical_stats, '')::int, needs_overworld_rain = '1', turn_upside_down = '1',
+      nullif(gender_id, '')::int, nullif(party_species_id, '')::int, nullif(party_type_id, '')::int,
+      needs_multiplayer = '1', near_special_rock = '1', nullif(used_move_id, '')::int,
+      nullif(minimum_move_count, '')::int, nullif(minimum_steps, '')::int,
+      nullif(minimum_damage_taken, '')::int
       from staging.pokemon_evolution where evolved_species_id::int < 10000`,
   },
   {

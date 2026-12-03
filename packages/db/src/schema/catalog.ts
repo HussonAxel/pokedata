@@ -393,6 +393,16 @@ export const pokemonEvolution = pgTable("pokemon_evolution", {
   relativePhysicalStats: integer("relative_physical_stats"),
   needsOverworldRain: boolean("needs_overworld_rain").notNull(),
   turnUpsideDown: boolean("turn_upside_down").notNull(),
+  /** 1 : femelle, 2 : mâle (`genders` de PokéAPI). */
+  genderId: integer("gender_id"),
+  partySpeciesId: integer("party_species_id"),
+  partyTypeId: integer("party_type_id"),
+  needsMultiplayer: boolean("needs_multiplayer").notNull().default(false),
+  nearSpecialRock: boolean("near_special_rock").notNull().default(false),
+  usedMoveId: integer("used_move_id"),
+  minimumMoveCount: integer("minimum_move_count"),
+  minimumSteps: integer("minimum_steps"),
+  minimumDamageTaken: integer("minimum_damage_taken"),
 });
 
 export const evolutionTriggerName = pgTable(

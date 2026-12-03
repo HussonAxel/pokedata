@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { resolveEvolutionFamily, type FamilyCandidate } from "./evolution-family";
+import {
+  conditionsForGeneration,
+  resolveEvolutionFamily,
+  type FamilyCandidate,
+} from "./evolution-family";
 
 let nextId = 1;
 const variety = (
@@ -86,5 +90,39 @@ describe("resolveEvolutionFamily", () => {
       "meowth-alola",
       "persian-alola",
     ]);
+  });
+});
+
+describe("conditionsForGeneration", () => {
+  const LEVEL_UP = 1;
+  const USE_ITEM = 3;
+  const leafeon = [
+    { generationId: 4, triggerId: LEVEL_UP, location: "Forêt Vestigion" },
+    { generationId: 7, triggerId: LEVEL_UP, location: "Jungle Sombrefeuille" },
+    { generationId: 8, triggerId: USE_ITEM, location: null },
+    { generationId: 8, triggerId: LEVEL_UP, location: "Forêt Vestigion" },
+  ];
+
+  it("ne garde un lieu que dans sa génération", () => {
+    expect(conditionsForGeneration(leafeon, 4)).toEqual([leafeon[0]]);
+    expect(conditionsForGeneration(leafeon, 8)).toEqual([leafeon[2], leafeon[3]]);
+    expect(conditionsForGeneration(leafeon, 9)).toEqual([leafeon[2]]);
+  });
+
+  it("remplace une condition par sa version plus récente au même déclencheur", () => {
+    const sylveon = [
+      { generationId: 6, triggerId: LEVEL_UP, location: null },
+      { generationId: 8, triggerId: LEVEL_UP, location: null },
+    ];
+    expect(conditionsForGeneration(sylveon, 7)).toEqual([sylveon[0]]);
+    expect(conditionsForGeneration(sylveon, 9)).toEqual([sylveon[1]]);
+  });
+
+  it("garde les déclencheurs différents (Sablaireau : niveau et Pierre Glace)", () => {
+    const sandslash = [
+      { generationId: 1, triggerId: LEVEL_UP, location: null },
+      { generationId: 7, triggerId: USE_ITEM, location: null },
+    ];
+    expect(conditionsForGeneration(sandslash, 7)).toEqual(sandslash);
   });
 });

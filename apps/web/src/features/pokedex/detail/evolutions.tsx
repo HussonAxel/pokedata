@@ -22,7 +22,23 @@ import { EvolutionTree } from "@/features/pokedex/evolution-tree";
 import { PokemonLinkCard } from "@/features/pokedex/pokemon-link-card";
 import { PokemonSprite } from "@/features/pokedex/pokemon-sprite";
 
-function evolutionStages(pokemon: PokemonDetail, gen: number) {
+/**
+ * Conditions du jeu choisi : celles de ses propres lignes, plus celles héritées des
+ * générations précédentes. Sans ligne propre au jeu (données absentes), on garde tout.
+ */
+function conditionsForGame(
+  conditions: PokemonDetail["evolutionFamily"][number]["conditions"],
+  gen: number,
+  game: number | null,
+) {
+  if (game === null) return conditions;
+  const own = conditions.filter(
+    (entry) => entry.versionGroupId === game || entry.generationId < gen,
+  );
+  return own.length ? own : conditions;
+}
+
+function evolutionStages(pokemon: PokemonDetail, gen: number, game: number | null) {
   return pokemon.evolutionFamily.map((stage) => ({
     speciesId: stage.speciesId,
     pokemonId: stage.pokemonId,
@@ -31,14 +47,19 @@ function evolutionStages(pokemon: PokemonDetail, gen: number) {
     evolvesFromSpeciesId: stage.evolvesFromSpeciesId,
     // Plusieurs lignes du catalogue donnent parfois le même texte (lieu ou capacité non détaillés).
     condition: stage.conditions.length
-      ? [...new Map(stage.conditions.map((entry) => [formatEvolutionCondition(entry), entry]))].map(
-          ([key, entry], index) => (
-            <Fragment key={key}>
-              {index > 0 ? " ou " : null}
-              <EvolutionConditionLabel condition={entry} gen={gen} />
-            </Fragment>
+      ? [
+          ...new Map(
+            conditionsForGame(stage.conditions, gen, game).map((entry) => [
+              formatEvolutionCondition(entry),
+              entry,
+            ]),
           ),
-        )
+        ].map(([key, entry], index) => (
+          <Fragment key={key}>
+            {index > 0 ? " ou " : null}
+            <EvolutionConditionLabel condition={entry} gen={gen} />
+          </Fragment>
+        ))
       : null,
   }));
 }
@@ -50,22 +71,29 @@ function EvolutionConditionLabel({
   condition: Parameters<typeof formatEvolutionCondition>[0];
   gen: number;
 }) {
-  const parts = evolutionConditionParts(condition, (prefix, name, identifier) =>
-    identifier ? (
+  const parts = evolutionConditionParts(
+    condition,
+    (prefix, name, identifier) =>
+      identifier ? (
+        <>
+          {prefix}{" "}
+          <Link
+            to="/encyclopedie/objets/$objetId"
+            params={{ objetId: identifier }}
+            search={{ gen }}
+            className="inline-flex items-center gap-1 align-middle underline underline-offset-4"
+          >
+            <ItemSprite identifier={identifier} />
+            {name}
+          </Link>
+        </>
+      ) : (
+        `${prefix} ${name}`
+      ),
+    (value) => (
       <>
-        {prefix}{" "}
-        <Link
-          to="/encyclopedie/objets/$objetId"
-          params={{ objetId: identifier }}
-          search={{ gen }}
-          className="inline-flex items-center gap-1 align-middle underline underline-offset-4"
-        >
-          <ItemSprite identifier={identifier} />
-          {name}
-        </Link>
+        Niveau <strong className="font-semibold text-foreground">{value}</strong>
       </>
-    ) : (
-      `${prefix} ${name}`
     ),
   );
 
@@ -79,7 +107,7 @@ function EvolutionConditionLabel({
 }
 
 export function EvolutionSection() {
-  const { pokemon, gen } = usePokemonDetail();
+  const { pokemon, gen, game } = usePokemonDetail();
 
   return (
     <Section id="evolutions">
@@ -89,7 +117,7 @@ export function EvolutionSection() {
       <SectionContent>
         <div className="flex flex-col gap-6">
           <EvolutionTree
-            stages={evolutionStages(pokemon, gen)}
+            stages={evolutionStages(pokemon, gen, game)}
             currentPokemonId={pokemon.id}
             gen={gen}
           />

@@ -102,14 +102,17 @@ export function isRegionalForm(suffix: string) {
 
 /**
  * Conditions qui mènent à une variété. Le catalogue les rattache à l'espèce, pas
- * à la forme : quand une espèce en compte de deux sortes, la forme régionale
- * évolue par objet (Galarica) et la variété ordinaire par niveau ou échange.
+ * à la forme : quand l'espèce a une forme régionale et des conditions de deux
+ * sortes, la forme régionale évolue par objet (Galarica) et la variété ordinaire
+ * par niveau ou échange.
  */
 export function conditionsForForm<T extends { hasTriggerItem: boolean }>(
   conditions: T[],
   suffix: string,
+  hasRegionalForm: boolean,
 ) {
   if (
+    !hasRegionalForm ||
     !conditions.some((entry) => entry.hasTriggerItem) ||
     conditions.every((entry) => entry.hasTriggerItem)
   ) {
@@ -117,4 +120,32 @@ export function conditionsForForm<T extends { hasTriggerItem: boolean }>(
   }
 
   return conditions.filter((entry) => entry.hasTriggerItem === isRegionalForm(suffix));
+}
+
+type GenerationCondition = {
+  generationId: number;
+  triggerId: number | null;
+  location: string | null;
+};
+
+/**
+ * Conditions valables à la génération consultée. Un lieu n'existe que dans les jeux
+ * de sa génération (Forêt Vestigion : 4e et Diamant Étincelant). Les autres conditions
+ * restent valables ensuite, sauf si une génération plus récente redéfinit le même
+ * déclencheur (Nymphali : affection en 6e, bonheur en 8e).
+ */
+export function conditionsForGeneration<T extends GenerationCondition>(
+  conditions: T[],
+  generationId: number,
+) {
+  const general = conditions.filter(
+    (entry) => entry.location === null && entry.generationId <= generationId,
+  );
+  return conditions.filter((entry) => {
+    if (entry.location !== null) return entry.generationId === generationId;
+    if (entry.generationId > generationId) return false;
+    return !general.some(
+      (other) => other.triggerId === entry.triggerId && other.generationId > entry.generationId,
+    );
+  });
 }
