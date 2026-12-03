@@ -51,5 +51,7 @@ export const pokemonSearchSchema = pokedexSearchSchema.extend({
     .enum(POKEMON_TABS.map(([id]) => id) as [PokemonTab, ...PokemonTab[]])
     .optional()
     .catch(undefined),
+  // Groupe de versions (jeu) consulté dans la génération ; absent : tous les jeux.
+  jeu: z.coerce.number().int().positive().optional().catch(undefined),
 });
 export type PokemonSearch = z.infer<typeof pokemonSearchSchema>;

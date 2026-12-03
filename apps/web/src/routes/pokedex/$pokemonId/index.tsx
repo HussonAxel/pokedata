@@ -56,7 +56,7 @@ export const Route = createFileRoute("/pokedex/$pokemonId/")({
 
 function Page() {
   const { pokemonId } = Route.useParams();
-  const { gen, onglet = DEFAULT_POKEMON_TAB } = Route.useSearch();
+  const { gen, jeu, onglet = DEFAULT_POKEMON_TAB } = Route.useSearch();
   const navigate = Route.useNavigate();
   const { data } = useSuspenseQuery(
     pokedexDetailOptions({ identifier: pokemonId, locale: "fr", generationId: gen }),
@@ -75,7 +75,7 @@ function Page() {
   };
 
   return (
-    <PokemonDetailProvider pokemon={data} gen={gen}>
+    <PokemonDetailProvider pokemon={data} gen={gen} game={jeu}>
       <main
         id="contenu"
         className="@container mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-8 px-5 py-6 @2xl:px-8"
