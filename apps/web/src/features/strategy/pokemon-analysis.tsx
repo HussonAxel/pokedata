@@ -1,6 +1,17 @@
 import type { AppRouterOutputs } from "@pokedata/api/routers/index";
+import {
+  PreviewCard,
+  PreviewCardPanel,
+  PreviewCardTrigger,
+} from "@pokedata/ui/components/preview-card";
 import { Link } from "@tanstack/react-router";
-import type { CSSProperties, ReactNode } from "react";
+import {
+  cloneElement,
+  Fragment,
+  type CSSProperties,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 
 import { Fact, FactList } from "@/components/fact-list";
 import {
@@ -13,26 +24,74 @@ import {
 import { ItemSprite } from "@/features/encyclopedia/item-sprite";
 import { formatVarietyName } from "@/features/pokedex/detail-format";
 import { PokemonSprite } from "@/features/pokedex/pokemon-sprite";
-import { TypeBadge } from "@/features/pokedex/type-badge";
-import { evParts, formatNature, formatShare, parseSpread } from "@/features/strategy/format";
+import { TypeBadge, TypeBadgeLink } from "@/features/pokedex/type-badge";
+import {
+  evParts,
+  formatNature,
+  formatShare,
+  natureEffect,
+  parseSpread,
+} from "@/features/strategy/format";
 
 export type PokemonAnalysisData = NonNullable<AppRouterOutputs["strategy"]["analysis"]>;
 type Option = string | string[] | undefined;
 
 const nameOf = (names: Record<string, string>, id: string) => names[id] ?? id;
 
-/** Une ou plusieurs options d'un emplacement de set : « Restes / Casque Brut ». */
-const options = (value: Option, names: Record<string, string>) =>
-  [value ?? []]
-    .flat()
-    .map((id) => nameOf(names, id))
-    .join(" / ");
+type Kind = "move" | "item" | "ability" | "type";
+type LinkTo = (id: string, className: string) => ReactElement;
+
+/** Lien vers la fiche encyclopédie d'un élément, à la génération du format. */
+const catalogLink =
+  (kind: Kind, gen: number): LinkTo =>
+  (id, className) => {
+    switch (kind) {
+      case "move":
+        return (
+          <Link
+            to="/encyclopedie/attaques/$attaqueId"
+            // `hidden-power-ice` n'est qu'une variante d'affichage de Puissance Cachée.
+            params={{ attaqueId: id.startsWith("hidden-power-") ? "hidden-power" : id }}
+            search={{ gen }}
+            className={className}
+          />
+        );
+      case "item":
+        return (
+          <Link
+            to="/encyclopedie/objets/$objetId"
+            params={{ objetId: id }}
+            search={{ gen }}
+            className={className}
+          />
+        );
+      case "ability":
+        return (
+          <Link
+            to="/encyclopedie/talents/$talentId"
+            params={{ talentId: id }}
+            search={{ gen }}
+            className={className}
+          />
+        );
+      case "type":
+        return (
+          <Link
+            to="/encyclopedie/types/$typeId"
+            params={{ typeId: id }}
+            search={{ gen }}
+            className={className}
+          />
+        );
+    }
+  };
 
 /** Analyse compétitive d'une variété dans un format : partagée par la fiche et la page Stratégie. */
 export function PokemonAnalysis({ data }: { data: PokemonAnalysisData }) {
   const { names, format } = data;
   const sets = Object.entries(data.sets);
   const spreads = Object.entries(data.spreads).slice(0, 6);
+  const linkTo = (kind: Kind) => catalogLink(kind, format.generationId);
 
   return (
     <div className="flex flex-col gap-6">
@@ -56,7 +115,7 @@ export function PokemonAnalysis({ data }: { data: PokemonAnalysisData }) {
                     {set.teraTypes?.length ? (
                       <div className="flex gap-1" aria-label="Types Téracristal">
                         {set.teraTypes.map((id) => (
-                          <TypeBadge key={id} identifier={id} label={names.types[id]} />
+                          <TypeBadgeLink key={id} identifier={id} label={names.types[id]} />
                         ))}
                       </div>
                     ) : null}
@@ -66,16 +125,33 @@ export function PokemonAnalysis({ data }: { data: PokemonAnalysisData }) {
                       <Fact label="Objet">
                         <span className="inline-flex items-center gap-1">
                           <ItemSprite identifier={[set.item].flat()[0]!} />
-                          {options(set.item, names.items)}
+                          <DescribedOptions
+                            value={set.item}
+                            names={names.items}
+                            descriptions={names.itemDescriptions}
+                            link={linkTo("item")}
+                          />
                         </span>
                       </Fact>
                     ) : null}
                     {set.ability ? (
-                      <Fact label="Talent">{options(set.ability, names.abilities)}</Fact>
+                      <Fact label="Talent">
+                        <DescribedOptions
+                          value={set.ability}
+                          names={names.abilities}
+                          descriptions={names.abilityDescriptions}
+                          link={linkTo("ability")}
+                        />
+                      </Fact>
                     ) : null}
                     {set.nature ? (
                       <Fact label="Nature">
-                        {[set.nature].flat().map(formatNature).join(" / ")}
+                        {[set.nature].flat().map((nature, index) => (
+                          <span key={nature} className="flex flex-wrap items-center gap-x-2">
+                            {index > 0 ? <span className="text-muted-foreground">ou</span> : null}
+                            <Nature nature={nature} />
+                          </span>
+                        ))}
                       </Fact>
                     ) : null}
                     {set.evs ? (
@@ -92,17 +168,38 @@ export function PokemonAnalysis({ data }: { data: PokemonAnalysisData }) {
                   <ol className="grid gap-1 @lg:grid-cols-2">
                     {set.moves.map((move, index) => {
                       // Plusieurs options : la teinte suit la première.
-                      const moveType = names.moveTypes[[move].flat()[0] ?? ""];
-                      return (
-                        <li
-                          key={index}
-                          data-type={moveType}
-                          className="flex items-center gap-2 rounded-md border px-2 py-1 text-sm type-pill"
-                        >
-                          {moveType ? (
-                            <TypeBadge identifier={moveType} label={names.types[moveType]} />
-                          ) : null}
-                          {options(move, names.moves)}
+                      const ids = [move].flat();
+                      const moveType = names.moveTypes[ids[0] ?? ""];
+                      const pill =
+                        "flex h-full items-center gap-2 rounded-md border px-2 py-1 text-sm type-pill";
+                      const badge = moveType ? (
+                        <TypeBadge identifier={moveType} label={names.types[moveType]} />
+                      ) : null;
+                      // Une seule option : toute la pastille ouvre la description.
+                      return ids.length === 1 ? (
+                        <li key={index} data-type={moveType}>
+                          <Described
+                            description={names.moveDescriptions[ids[0]!]}
+                            render={linkTo("move")(
+                              ids[0]!,
+                              `group cursor-pointer transition hover:brightness-125 ${pill}`,
+                            )}
+                          >
+                            {badge}
+                            <span className={DESCRIBED_HINT}>{nameOf(names.moves, ids[0]!)}</span>
+                          </Described>
+                        </li>
+                      ) : (
+                        <li key={index} data-type={moveType} className={pill}>
+                          {badge}
+                          <span>
+                            <DescribedOptions
+                              value={move}
+                              names={names.moves}
+                              descriptions={names.moveDescriptions}
+                              link={linkTo("move")}
+                            />
+                          </span>
                         </li>
                       );
                     })}
@@ -125,12 +222,12 @@ export function PokemonAnalysis({ data }: { data: PokemonAnalysisData }) {
           <SectionTitle>Options les plus jouées</SectionTitle>
         </SectionHeader>
         <SectionContent>
-          <div className="grid gap-6 @3xl:grid-cols-2">
+          <div className="grid gap-8 @3xl:grid-cols-2 @3xl:gap-x-12">
             <ShareList
               title="Attaques"
               shares={data.moves}
               names={names.moves}
-              type={(id) => names.moveTypes[id]}
+              link={linkTo("move")}
               icon={(id) =>
                 names.moveTypes[id] ? (
                   <TypeBadge
@@ -140,19 +237,25 @@ export function PokemonAnalysis({ data }: { data: PokemonAnalysisData }) {
                 ) : null
               }
             />
-            <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-8">
               <ShareList
                 title="Objets"
                 shares={data.items}
                 names={names.items}
+                link={linkTo("item")}
                 icon={(id) => <ItemSprite identifier={id} className="size-6" />}
               />
-              <ShareList title="Talents" shares={data.abilities} names={names.abilities} />
+              <ShareList
+                title="Talents"
+                shares={data.abilities}
+                names={names.abilities}
+                link={linkTo("ability")}
+              />
               <ShareList
                 title="Téracristal"
                 shares={data.teraTypes}
                 names={names.types}
-                type={(id) => id}
+                link={linkTo("type")}
                 icon={(id) => <TypeBadge identifier={id} label={names.types[id]} />}
               />
               {spreads.length ? (
@@ -212,6 +315,72 @@ export function PokemonAnalysis({ data }: { data: PokemonAnalysisData }) {
   );
 }
 
+/** Soulignement pointillé signalant une infobulle, comme sur le nom du Pokémon. */
+const DESCRIBED_HINT =
+  "cursor-pointer underline decoration-muted-foreground/30 decoration-dotted decoration-2 underline-offset-4 transition-colors hover:decoration-foreground group-hover:decoration-foreground";
+
+/** Élément ouvrant sa description au survol, comme les tables d'attaques et de talents. */
+function Described({
+  description,
+  render,
+  children,
+}: {
+  description: string | undefined;
+  render: ReactElement;
+  children: ReactNode;
+}) {
+  return (
+    <PreviewCard>
+      <PreviewCardTrigger delay={250} closeDelay={200} render={render}>
+        {children}
+      </PreviewCardTrigger>
+      <PreviewCardPanel side="top">
+        <p>{description ?? "Aucune description française disponible pour cette génération."}</p>
+      </PreviewCardPanel>
+    </PreviewCard>
+  );
+}
+
+/** Options d'un emplacement, chacune liée à sa fiche avec sa description : « Cran / Garde Magik ». */
+function DescribedOptions({
+  value,
+  names,
+  descriptions,
+  link,
+}: {
+  value: Option;
+  names: Record<string, string>;
+  descriptions: Record<string, string>;
+  link: LinkTo;
+}) {
+  return [value ?? []].flat().map((id, index) => (
+    <Fragment key={id}>
+      {index > 0 ? " / " : null}
+      <Described description={descriptions[id]} render={link(id, DESCRIBED_HINT)}>
+        {nameOf(names, id)}
+      </Described>
+    </Fragment>
+  ));
+}
+
+/** Nature et son effet : « Rigide +Att. −Att. Spé. », hausse en vert, baisse en rouge. */
+function Nature({ nature }: { nature: string }) {
+  const effect = natureEffect(nature);
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-2">
+      {formatNature(nature)}
+      {effect ? (
+        <span className="inline-flex gap-x-2 text-xs whitespace-nowrap">
+          <span className="text-success">+{effect.up.label}</span>
+          <span className="text-destructive">−{effect.down.label}</span>
+        </span>
+      ) : (
+        <span className="text-xs text-muted-foreground">neutre</span>
+      )}
+    </span>
+  );
+}
+
 /** EV colorés par statistique : « ● 252 Att. ● 4 Déf. ● 252 Vit. ». */
 function Evs({ evs }: { evs: Partial<Record<string, number>> }) {
   return evParts(evs).map(({ stat, value, label }) => (
@@ -228,44 +397,66 @@ function ShareList({
   shares,
   names,
   icon,
-  type,
+  link,
   label = (id) => nameOf(names, id),
 }: {
   title: string;
   shares: Record<string, number>;
   names: Record<string, string>;
   icon?: (id: string) => ReactNode;
-  /** Type dont la barre prend la couleur (attaques, Téracristal). */
-  type?: (id: string) => string | undefined;
   label?: (id: string) => ReactNode;
+  /** Fiche de l'option : toute la ligne devient un lien. */
+  link?: LinkTo;
 }) {
   const entries = Object.entries(shares).sort((a, b) => b[1] - a[1]);
   if (!entries.length) return null;
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-3">
       <h3 className="label-mono text-muted-foreground">{title}</h3>
-      <dl className="flex flex-col gap-1.5">
-        {entries.map(([id, share]) => (
-          <div
-            key={id}
-            data-type={type?.(id)}
-            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1"
-          >
-            <dt className="flex min-w-0 items-center gap-2 text-sm">
-              {icon?.(id)}
-              <span className="min-w-0 truncate">{label(id)}</span>
-            </dt>
-            <dd className="font-mono text-xs tabular-nums">{formatShare(share)}</dd>
-            <div className="col-span-full h-1 overflow-hidden rounded-full bg-muted">
-              <div
-                className="h-full w-(--share) rounded-full bg-(--type,var(--primary))"
-                style={{ "--share": `${Math.min(share, 1) * 100}%` } as CSSProperties}
-              />
-            </div>
-          </div>
-        ))}
-      </dl>
+      <ul className="flex flex-col gap-1">
+        {entries.map(([id, share]) => {
+          const row =
+            "-mx-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 rounded-md px-2 py-1";
+          const content = (
+            <>
+              <span className="flex min-w-0 items-center gap-2 text-sm">
+                {icon?.(id)}
+                <span className="min-w-0 truncate group-hover:underline">{label(id)}</span>
+              </span>
+              <span className="font-mono text-xs tabular-nums">{formatShare(share)}</span>
+              <span className="col-span-full h-1 overflow-hidden rounded-full bg-muted">
+                <span
+                  // Longueur et intensité suivent toutes deux la part d'usage.
+                  className="block h-full w-(--share) rounded-full bg-primary opacity-(--strength)"
+                  style={
+                    {
+                      "--share": `${Math.min(share, 1) * 100}%`,
+                      "--strength": 0.25 + Math.min(share, 1) * 0.75,
+                    } as CSSProperties
+                  }
+                />
+              </span>
+            </>
+          );
+          return (
+            <li key={id}>
+              {link ? (
+                cloneElement(
+                  link(
+                    id,
+                    `group cursor-pointer transition-colors outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring ${row}`,
+                  ),
+                  {},
+                  content,
+                )
+              ) : (
+                <div className={row}>{content}</div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
@@ -291,10 +482,10 @@ function PokemonList({
           <Link
             to="/strategie/formats/$formatId/pokemon/$pokemonId"
             params={{ formatId, pokemonId: entry.identifier }}
-            className="flex items-center gap-3 py-1 hover:underline"
+            className="group -mx-2 flex items-center gap-3 rounded-md px-2 py-1 transition-colors outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring"
           >
             <PokemonSprite pokemonId={entry.id} />
-            <span className="min-w-0 flex-1 truncate">
+            <span className="min-w-0 flex-1 truncate group-hover:underline">
               {formatVarietyName(entry.name, entry.formSuffix)}
             </span>
             <span className="font-mono text-xs text-muted-foreground tabular-nums">

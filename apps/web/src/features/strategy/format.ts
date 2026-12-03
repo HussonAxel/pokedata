@@ -82,6 +82,19 @@ export const formatEvs = (evs: Partial<Record<string, number>>) =>
     .map(({ value, label }) => `${value} ${label}`)
     .join(" / ");
 
+// Natures dans l'ordre de `NATURES` : ligne = stat augmentée, colonne = stat diminuée.
+const NATURE_STATS: Stat[] = ["atk", "def", "spe", "spa", "spd"];
+
+/** Effet d'une nature Showdown : stats augmentée et diminuée, `null` si neutre. */
+export function natureEffect(nature: string) {
+  const index = Object.keys(NATURES).indexOf(nature);
+  const up = NATURE_STATS[Math.floor(index / 5)];
+  const down = NATURE_STATS[index % 5];
+  if (index < 0 || !up || !down || up === down) return null;
+  const part = (stat: Stat) => ({ stat: STAT_IDENTIFIERS[stat], label: STAT_LABELS[stat] });
+  return { up: part(up), down: part(down) };
+}
+
 /** Répartition Smogon `"Jolly:0/252/4/0/0/252"` -> nature et EV. */
 export function parseSpread(spread: string) {
   const [nature = "", values = ""] = spread.split(":");

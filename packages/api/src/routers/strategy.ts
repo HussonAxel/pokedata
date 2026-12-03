@@ -16,7 +16,9 @@ import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 
 import type { Context } from "../context";
+import { abilityDescription } from "../ability-description";
 import { locale, pokemonEntryColumns, withFormSuffix } from "../catalog-input";
+import { itemDescription, moveDescription } from "../flavor-text";
 import { publicProcedure } from "../index";
 import { topDuos } from "../strategy-cores";
 
@@ -50,11 +52,15 @@ async function pokemonEntries(db: Context["db"], ids: number[], language: "fr" |
   return new Map(withFormSuffix(rows).map((row) => [row.id, row]));
 }
 
-/** Noms localisés d'identifiants PokéAPI ; « Puissance Cachée Glace » pour `hidden-power-ice`. */
+/**
+ * Noms localisés d'identifiants PokéAPI ; « Puissance Cachée Glace » pour `hidden-power-ice`.
+ * Descriptions des attaques et talents telles qu'en `generationId`, pour les infobulles.
+ */
 async function catalogNames(
   db: Context["db"],
   wanted: { items: string[]; moves: string[]; abilities: string[]; types: string[] },
   language: "fr" | "en",
+  generationId: number,
 ) {
   const hiddenPowerTypes = wanted.moves
     .filter((id) => id.startsWith("hidden-power-"))
@@ -82,27 +88,57 @@ async function catalogNames(
     return Object.fromEntries(rows.map((row) => [row.identifier, row.name]));
   };
 
-  const [itemNames, moveNames, abilityNames, typeNames, moveTypeRows] = await Promise.all([
-    lookup(item, itemName, itemName.itemId, wanted.items),
-    lookup(move, moveName, moveName.moveId, moves),
-    lookup(ability, abilityName, abilityName.abilityId, wanted.abilities),
-    lookup(type, typeName, typeName.typeId, types),
-    moves.length
-      ? db
-          .select({ identifier: move.identifier, type: type.identifier })
-          .from(move)
-          .innerJoin(type, eq(type.id, move.typeId))
-          .where(inArray(move.identifier, moves))
-      : [],
-  ]);
+  const [itemNames, moveNames, abilityNames, typeNames, moveTypeRows, abilityRows, itemRows] =
+    await Promise.all([
+      lookup(item, itemName, itemName.itemId, wanted.items),
+      lookup(move, moveName, moveName.moveId, moves),
+      lookup(ability, abilityName, abilityName.abilityId, wanted.abilities),
+      lookup(type, typeName, typeName.typeId, types),
+      moves.length
+        ? db
+            .select({
+              identifier: move.identifier,
+              type: type.identifier,
+              description: moveDescription(move.id, language, generationId),
+            })
+            .from(move)
+            .innerJoin(type, eq(type.id, move.typeId))
+            .where(inArray(move.identifier, moves))
+        : [],
+      wanted.abilities.length
+        ? db
+            .select({
+              identifier: ability.identifier,
+              description: abilityDescription(language, generationId),
+            })
+            .from(ability)
+            .where(inArray(ability.identifier, wanted.abilities))
+        : [],
+      wanted.items.length
+        ? db
+            .select({
+              identifier: item.identifier,
+              description: itemDescription(item.id, language, generationId),
+            })
+            .from(item)
+            .where(inArray(item.identifier, wanted.items))
+        : [],
+    ]);
   // Type de chaque attaque, pour la teinter comme son type.
   const moveTypes: Record<string, string> = Object.fromEntries(
     moveTypeRows.map((row) => [row.identifier, row.type]),
   );
+  const descriptions = (rows: { identifier: string; description: string | null }[]) =>
+    Object.fromEntries(
+      rows.flatMap((row) => (row.description ? [[row.identifier, row.description]] : [])),
+    ) as Record<string, string>;
+  const moveDescriptions = descriptions(moveTypeRows);
   for (const typeId of hiddenPowerTypes) {
     moveNames[`hidden-power-${typeId}`] =
       `${moveNames["hidden-power"] ?? "Hidden Power"} ${typeNames[typeId] ?? typeId}`;
     moveTypes[`hidden-power-${typeId}`] = typeId;
+    const hiddenPower = moveDescriptions["hidden-power"];
+    if (hiddenPower) moveDescriptions[`hidden-power-${typeId}`] = hiddenPower;
   }
   return {
     items: itemNames,
@@ -110,6 +146,9 @@ async function catalogNames(
     abilities: abilityNames,
     types: typeNames,
     moveTypes,
+    moveDescriptions,
+    abilityDescriptions: descriptions(abilityRows),
+    itemDescriptions: descriptions(itemRows),
   };
 }
 
@@ -199,6 +238,7 @@ const analysis = publicProcedure
           types: [...Object.keys(entry.teraTypes), ...sets.flatMap((set) => flat(set.teraTypes))],
         },
         input.locale,
+        row.format.generationId,
       ),
       pokemonEntries(
         context.db,
