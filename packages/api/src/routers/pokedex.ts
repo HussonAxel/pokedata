@@ -37,6 +37,7 @@ import { z } from "zod";
 
 import type { Context } from "../context";
 import { abilityDescription } from "../ability-description";
+import { moveDescription } from "../flavor-text";
 import { HIDDEN_ABILITY_GENERATION, generationId, locale } from "../catalog-input";
 import {
   conditionsForForm,
@@ -401,6 +402,7 @@ const detail = publicProcedure
           methodId: pokemonMove.methodId,
           level: pokemonMove.level,
           versionGroupId: pokemonMove.versionGroupId,
+          description: moveDescription(move.id, input.locale, input.generationId),
         })
         .from(pokemonMove)
         .innerJoin(move, eq(move.id, pokemonMove.moveId))
