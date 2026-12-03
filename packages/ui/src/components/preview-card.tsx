@@ -19,9 +19,55 @@ import {
   type MotionValue,
   type SpringOptions,
 } from "motion/react";
-import { createContext, useContext, useState, type ComponentProps, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 
 type FollowCursor = boolean | "x" | "y";
+
+/**
+ * Groupe des cartes de la page : une fois une carte ouverte, les suivantes (ouvertes
+ * pendant qu'elle l'est ou peu après sa fermeture) apparaissent sans délai ni animation,
+ * et remplacent la précédente sans transition.
+ */
+const WARM_WINDOW = 400;
+const group = {
+  active: null as symbol | null,
+  warm: false,
+  timer: undefined as ReturnType<typeof setTimeout> | undefined,
+  listeners: new Set<() => void>(),
+  subscribe(listener: () => void) {
+    group.listeners.add(listener);
+    return () => group.listeners.delete(listener);
+  },
+  emit() {
+    for (const listener of group.listeners) listener();
+  },
+  /** Ouvre `id` et indique si le groupe était déjà « chaud ». */
+  open(id: symbol) {
+    const wasWarm = group.warm;
+    clearTimeout(group.timer);
+    group.active = id;
+    group.warm = true;
+    group.emit();
+    return wasWarm;
+  },
+  close(id: symbol) {
+    if (group.active !== id) return;
+    group.active = null;
+    group.emit();
+    group.timer = setTimeout(() => {
+      group.warm = false;
+      group.emit();
+    }, WARM_WINDOW);
+  },
+};
 
 type PreviewCardContextValue = {
   isOpen: boolean;
@@ -29,6 +75,8 @@ type PreviewCardContextValue = {
   y: MotionValue<number>;
   followCursor: FollowCursor;
   followCursorSpringOptions: SpringOptions;
+  /** Entrée ou sortie sans animation : la carte s'enchaîne avec une autre. */
+  instant: boolean;
 };
 
 const PreviewCardContext = createContext<PreviewCardContextValue | null>(null);
@@ -53,16 +101,39 @@ function PreviewCard({
   ...props
 }: PreviewCardProps) {
   const [internalOpen, setInternalOpen] = useState(defaultOpen);
+  const [instant, setInstant] = useState(false);
+  const [id] = useState(() => Symbol("preview-card"));
   const isOpen = open ?? internalOpen;
   const x = useMotionValue(0);
   const y = useMotionValue(0);
+  const active = useSyncExternalStore(
+    group.subscribe,
+    () => group.active,
+    () => null,
+  );
+
+  // Une autre carte s'ouvre : celle-ci laisse la place tout de suite.
+  useEffect(() => {
+    if (internalOpen && active !== null && active !== id) {
+      setInstant(true);
+      setInternalOpen(false);
+    }
+  }, [active, id, internalOpen]);
+  useEffect(() => () => group.close(id), [id]);
 
   return (
-    <PreviewCardContext.Provider value={{ isOpen, x, y, followCursor, followCursorSpringOptions }}>
+    <PreviewCardContext.Provider
+      value={{ isOpen, x, y, followCursor, followCursorSpringOptions, instant }}
+    >
       <PreviewCardPrimitive.Root
         {...props}
         open={isOpen}
         onOpenChange={(next, details) => {
+          if (next) setInstant(group.open(id));
+          else {
+            setInstant(false);
+            group.close(id);
+          }
           setInternalOpen(next);
           onOpenChange?.(next, details);
         }}
@@ -73,12 +144,18 @@ function PreviewCard({
 
 type PreviewCardTriggerProps = ComponentProps<typeof PreviewCardPrimitive.Trigger>;
 
-function PreviewCardTrigger({ onMouseMove, ...props }: PreviewCardTriggerProps) {
+function PreviewCardTrigger({ onMouseMove, delay, ...props }: PreviewCardTriggerProps) {
   const { x, y, followCursor } = usePreviewCard();
+  const warm = useSyncExternalStore(
+    group.subscribe,
+    () => group.warm,
+    () => false,
+  );
 
   return (
     <PreviewCardPrimitive.Trigger
       data-slot="preview-card-trigger"
+      delay={warm ? 0 : delay}
       onMouseMove={(event) => {
         onMouseMove?.(event);
         if (!followCursor) return;
@@ -98,11 +175,12 @@ type PreviewCardPortalProps = Omit<
 >;
 
 function PreviewCardPortal(props: PreviewCardPortalProps) {
-  const { isOpen } = usePreviewCard();
+  const { isOpen, instant } = usePreviewCard();
 
-  // Le portail reste monté le temps que la sortie animée se termine.
+  // Le portail reste monté le temps que la sortie animée se termine ; `custom` transmet
+  // à la carte sortante si elle doit disparaître sans animation.
   return (
-    <AnimatePresence>
+    <AnimatePresence custom={instant}>
       {isOpen && (
         <PreviewCardPrimitive.Portal keepMounted data-slot="preview-card-portal" {...props} />
       )}
@@ -119,7 +197,7 @@ function PreviewCardPopup({
   style,
   ...props
 }: PreviewCardPopupProps) {
-  const { x, y, followCursor, followCursorSpringOptions } = usePreviewCard();
+  const { x, y, followCursor, followCursorSpringOptions, instant } = usePreviewCard();
   const reduce = useReducedMotion();
   const translateX = useTransform(useSpring(x, followCursorSpringOptions), (v) => `${v}px`);
   const translateY = useTransform(useSpring(y, followCursorSpringOptions), (v) => `${v}px`);
@@ -136,9 +214,14 @@ function PreviewCardPopup({
         <motion.div
           key="preview-card-popup"
           data-slot="preview-card-popup"
-          initial={hidden}
+          custom={instant}
+          variants={{
+            hidden: (skip: boolean) =>
+              skip ? { ...hidden, transition: { duration: 0 } } : { ...hidden, transition },
+          }}
+          initial={instant ? false : "hidden"}
           animate={{ opacity: 1, scale: 1 }}
-          exit={hidden}
+          exit="hidden"
           transition={transition}
           className={cn(followCursor && !reduce && "motion-preview-card-follow", className)}
           style={{ ...follow, ...style }}
