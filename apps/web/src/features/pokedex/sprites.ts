@@ -33,3 +33,76 @@ export const shinySpriteUrl = (pokemonId: number) => `${SPRITES_URL}/shiny/${pok
 /** Sprite d'un objet (30 px), par identifiant PokéAPI. */
 export const itemSpriteUrl = (identifier: string) =>
   `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/${identifier}.png`;
+
+type GameSprites = {
+  /** Dossier sous `versions/` du dépôt PokeAPI/sprites. */
+  path: string;
+  ext: "png" | "gif" | "webp";
+  shiny: boolean;
+  /** Extension des sprites animés (dossier `animated/`), absente sans animation. */
+  animated?: "png" | "gif";
+  /** Pixel art à agrandir sans lissage (jusqu'à la 5G). */
+  pixelated: boolean;
+};
+
+const pixel = (path: string, shiny = true, animated?: GameSprites["animated"]): GameSprites => ({
+  path,
+  ext: "png",
+  shiny,
+  animated,
+  pixelated: true,
+});
+const modern = (path: string, ext: "png" | "gif" | "webp"): GameSprites => ({
+  path,
+  ext,
+  shiny: true,
+  pixelated: false,
+});
+
+/**
+ * Sprites de chaque jeu (groupe de versions PokéAPI). Soleil/Lune reprend ceux
+ * d'Ultra-Soleil/Ultra-Lune, les extensions ceux de leur jeu ; Colosseum, XD et
+ * Méga-Dimension n'en ont pas.
+ */
+export const GAME_SPRITES: Partial<Record<number, GameSprites>> = {
+  1: pixel("generation-i/red-blue/transparent", false),
+  2: pixel("generation-i/yellow/transparent", false),
+  3: pixel("generation-ii/gold/transparent"),
+  4: pixel("generation-ii/crystal/transparent"),
+  5: pixel("generation-iii/ruby-sapphire"),
+  6: pixel("generation-iii/emerald", true, "png"),
+  7: pixel("generation-iii/firered-leafgreen"),
+  8: pixel("generation-iv/diamond-pearl"),
+  9: pixel("generation-iv/platinum", true, "png"),
+  10: pixel("generation-iv/heartgold-soulsilver"),
+  11: pixel("generation-v/black-white", true, "gif"),
+  14: pixel("generation-v/black-white", true, "gif"),
+  15: modern("generation-vi/x-y", "png"),
+  16: modern("generation-vi/omega-ruby-alpha-sapphire", "png"),
+  17: modern("generation-vii/ultra-sun-ultra-moon", "gif"),
+  18: modern("generation-vii/ultra-sun-ultra-moon", "gif"),
+  19: modern("generation-vii/lets-go-pikachu-lets-go-eevee", "gif"),
+  20: modern("generation-viii/sword-shield", "webp"),
+  21: modern("generation-viii/sword-shield", "webp"),
+  22: modern("generation-viii/sword-shield", "webp"),
+  23: modern("generation-viii/brilliant-diamond-shining-pearl", "webp"),
+  24: modern("generation-viii/legends-arceus", "webp"),
+  25: modern("generation-ix/scarlet-violet", "webp"),
+  26: modern("generation-ix/scarlet-violet", "webp"),
+  27: modern("generation-ix/scarlet-violet", "webp"),
+  28: pixel("generation-i/red-green-japan", false),
+  29: pixel("generation-i/red-blue/transparent", false),
+  30: modern("generation-ix/legends-za", "webp"),
+  32: modern("generation-ix/champions", "webp"),
+};
+
+/** Sprite d'un Pokémon tel qu'affiché dans un jeu, fixe ou animé, normal ou chromatique. */
+export function gameSpriteUrl(
+  sprites: GameSprites,
+  pokemonId: number,
+  { shiny = false, animated = false } = {},
+) {
+  const folder = [sprites.path, animated && "animated", shiny && "shiny"].filter(Boolean).join("/");
+  const ext = animated && sprites.animated ? sprites.animated : sprites.ext;
+  return `${SPRITES_URL}/versions/${folder}/${pokemonId}.${ext}`;
+}
