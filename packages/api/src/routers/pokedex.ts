@@ -41,6 +41,7 @@ import { moveDescription } from "../flavor-text";
 import { HIDDEN_ABILITY_GENERATION, generationId, locale } from "../catalog-input";
 import {
   conditionsForForm,
+  conditionsForGeneration,
   formSuffix,
   isRegionalForm,
   resolveEvolutionFamily,
@@ -159,6 +160,11 @@ const triggerItemName = alias(itemName, "trigger_item_name");
 const heldItemName = alias(itemName, "held_item_name");
 const triggerItem = alias(item, "trigger_item");
 const heldItem = alias(item, "held_item");
+// Conditions d'évolution : une attaque connue et une attaque utilisée, un type d'attaque
+// et un type dans l'équipe, un Pokémon d'échange et un Pokémon dans l'équipe.
+const usedMoveName = alias(moveName, "used_move_name");
+const partyTypeName = alias(typeName, "party_type_name");
+const partySpeciesName = alias(speciesName, "party_species_name");
 
 const detail = publicProcedure
   .input(z.object({ identifier: z.string().min(1).max(80), locale, generationId }))
@@ -444,8 +450,74 @@ const detail = publicProcedure
           timeOfDay: pokemonEvolution.timeOfDay,
           needsOverworldRain: pokemonEvolution.needsOverworldRain,
           turnUpsideDown: pokemonEvolution.turnUpsideDown,
+          location: locationName.name,
+          knownMove: moveName.name,
+          knownMoveType: typeName.name,
+          tradeSpecies: speciesName.name,
+          relativePhysicalStats: pokemonEvolution.relativePhysicalStats,
+          genderId: pokemonEvolution.genderId,
+          partySpecies: partySpeciesName.name,
+          partyType: partyTypeName.name,
+          needsMultiplayer: pokemonEvolution.needsMultiplayer,
+          nearSpecialRock: pokemonEvolution.nearSpecialRock,
+          usedMove: usedMoveName.name,
+          minimumMoveCount: pokemonEvolution.minimumMoveCount,
+          minimumSteps: pokemonEvolution.minimumSteps,
+          minimumDamageTaken: pokemonEvolution.minimumDamageTaken,
+          generationId: versionGroup.generationId,
+          versionGroupId: pokemonEvolution.versionGroupId,
         })
         .from(pokemonEvolution)
+        .innerJoin(versionGroup, eq(versionGroup.id, pokemonEvolution.versionGroupId))
+        .leftJoin(
+          locationName,
+          and(
+            eq(locationName.locationId, pokemonEvolution.locationId),
+            eq(locationName.language, input.locale),
+          ),
+        )
+        .leftJoin(
+          moveName,
+          and(
+            eq(moveName.moveId, pokemonEvolution.knownMoveId),
+            eq(moveName.language, input.locale),
+          ),
+        )
+        .leftJoin(
+          typeName,
+          and(
+            eq(typeName.typeId, pokemonEvolution.knownMoveTypeId),
+            eq(typeName.language, input.locale),
+          ),
+        )
+        .leftJoin(
+          speciesName,
+          and(
+            eq(speciesName.speciesId, pokemonEvolution.tradeSpeciesId),
+            eq(speciesName.language, input.locale),
+          ),
+        )
+        .leftJoin(
+          usedMoveName,
+          and(
+            eq(usedMoveName.moveId, pokemonEvolution.usedMoveId),
+            eq(usedMoveName.language, input.locale),
+          ),
+        )
+        .leftJoin(
+          partyTypeName,
+          and(
+            eq(partyTypeName.typeId, pokemonEvolution.partyTypeId),
+            eq(partyTypeName.language, input.locale),
+          ),
+        )
+        .leftJoin(
+          partySpeciesName,
+          and(
+            eq(partySpeciesName.speciesId, pokemonEvolution.partySpeciesId),
+            eq(partySpeciesName.language, input.locale),
+          ),
+        )
         .leftJoin(triggerItem, eq(triggerItem.id, pokemonEvolution.triggerItemId))
         .leftJoin(heldItem, eq(heldItem.id, pokemonEvolution.heldItemId))
         .leftJoin(
@@ -553,8 +625,17 @@ const detail = publicProcedure
         evolvesFromSpeciesId: stage.evolvesFromSpeciesId,
         introducedIn: stage.speciesGeneration,
         conditions: conditionsForForm(
-          evolutionConditions.filter((condition) => condition.evolvedSpeciesId === stage.speciesId),
+          conditionsForGeneration(
+            evolutionConditions.filter(
+              (condition) => condition.evolvedSpeciesId === stage.speciesId,
+            ),
+            input.generationId,
+          ),
           suffix,
+          familyCandidates.some(
+            (candidate) =>
+              candidate.speciesId === stage.speciesId && isRegionalForm(formSuffix(candidate)),
+          ),
         ),
       };
     });

@@ -101,6 +101,27 @@ type EvolutionCondition = {
   timeOfDay: string | null;
   needsOverworldRain: boolean;
   turnUpsideDown: boolean;
+  location: string | null;
+  knownMove: string | null;
+  knownMoveType: string | null;
+  tradeSpecies: string | null;
+  relativePhysicalStats: number | null;
+  genderId: number | null;
+  partySpecies: string | null;
+  partyType: string | null;
+  needsMultiplayer: boolean;
+  nearSpecialRock: boolean;
+  usedMove: string | null;
+  minimumMoveCount: number | null;
+  minimumSteps: number | null;
+  minimumDamageTaken: number | null;
+};
+
+/** Comparaison Attaque / Défense de Debugant (`relative_physical_stats`). */
+const PHYSICAL_STATS_LABELS: Record<number, string> = {
+  1: "Attaque > Défense",
+  0: "Attaque = Défense",
+  [-1]: "Attaque < Défense",
 };
 
 /**
@@ -110,17 +131,44 @@ type EvolutionCondition = {
 export function evolutionConditionParts<T>(
   condition: EvolutionCondition,
   item: (prefix: string, name: string, identifier: string | null) => T,
+  level: (value: number) => T | string = (value) => `Niveau ${value}`,
 ) {
   return [
     condition.triggerItem
       ? item("Objet :", condition.triggerItem, condition.triggerItemIdentifier)
-      : condition.triggerName,
+      : // Un niveau minimum suppose déjà une montée de niveau : inutile de le redire.
+        condition.minimumLevel !== null
+        ? null
+        : condition.triggerName,
     condition.heldItem ? item("en tenant", condition.heldItem, condition.heldItemIdentifier) : null,
-    condition.minimumLevel !== null ? `niveau ${condition.minimumLevel}` : null,
+    condition.minimumLevel !== null ? level(condition.minimumLevel) : null,
     condition.minimumHappiness !== null ? `bonheur ≥ ${condition.minimumHappiness}` : null,
     condition.minimumBeauty !== null ? `beauté ≥ ${condition.minimumBeauty}` : null,
     condition.minimumAffection !== null ? `affection ≥ ${condition.minimumAffection}` : null,
     condition.timeOfDay ? (TIME_OF_DAY_LABELS[condition.timeOfDay] ?? condition.timeOfDay) : null,
+    condition.genderId === 1 ? "femelle" : condition.genderId === 2 ? "mâle" : null,
+    condition.location ? `à ${condition.location}` : null,
+    condition.nearSpecialRock ? "près du rocher" : null,
+    condition.minimumSteps !== null
+      ? `après ${formatNumber(condition.minimumSteps)} pas avec la fonction En avant !`
+      : null,
+    condition.usedMove
+      ? `après avoir utilisé ${condition.usedMove}${condition.minimumMoveCount ? ` ${condition.minimumMoveCount} fois` : ""}`
+      : null,
+    condition.minimumDamageTaken !== null
+      ? `après avoir perdu ${condition.minimumDamageTaken} PV ou plus`
+      : null,
+    condition.partySpecies ? `avec ${condition.partySpecies} dans l’équipe` : null,
+    condition.partyType ? `avec un Pokémon de type ${condition.partyType} dans l’équipe` : null,
+    condition.needsMultiplayer ? "avec un autre joueur (Union Circle)" : null,
+    condition.knownMove ? `en connaissant ${condition.knownMove}` : null,
+    condition.knownMoveType
+      ? `en connaissant une attaque de type ${condition.knownMoveType}`
+      : null,
+    condition.tradeSpecies ? `contre ${condition.tradeSpecies}` : null,
+    condition.relativePhysicalStats !== null
+      ? (PHYSICAL_STATS_LABELS[condition.relativePhysicalStats] ?? null)
+      : null,
     condition.needsOverworldRain ? "sous la pluie" : null,
     condition.turnUpsideDown ? "console retournée" : null,
   ].filter((part) => part !== null);
