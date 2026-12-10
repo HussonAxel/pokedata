@@ -56,3 +56,17 @@ export function pokedexTypeChartOptions(scope: CatalogScope) {
     staleTime: CATALOG_STALE_TIME,
   });
 }
+
+export function regionalDexListOptions() {
+  return orpc.regionalDex.list.queryOptions({
+    input: { locale: "fr" },
+    staleTime: CATALOG_STALE_TIME,
+  });
+}
+
+export function regionalDexDetailOptions(identifier: string) {
+  return orpc.regionalDex.detail.queryOptions({
+    input: { locale: "fr", identifier },
+    staleTime: CATALOG_STALE_TIME,
+  });
+}

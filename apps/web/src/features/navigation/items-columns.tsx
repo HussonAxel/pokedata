@@ -4,6 +4,7 @@ import { CustomDexLocationColumn, CustomDexPokemonColumn } from "@/features/cust
 import { BerryColumn, ItemColumn, MoveColumn, TalentColumn } from "@/features/encyclopedia/columns";
 import { PokemonPager } from "@/features/pokedex/detail/pokemon-hero";
 import { PokemonColumn } from "@/features/pokedex/pokemon-column";
+import { RegionalDexColumn } from "@/features/pokedex/regional-dex-column";
 
 type ItemsColumnProps = { mobile: boolean; className?: string; onSelect?: () => void };
 
@@ -18,6 +19,11 @@ export const ITEMS_COLUMNS = {
     pickLabel: "Changer de Pokémon",
     // Remplace le libellé de la barre au-dessus de la fiche.
     Pager: PokemonPager,
+  },
+  regionaux: {
+    Column: RegionalDexColumn,
+    label: "Pokédex régionaux",
+    pickLabel: "Changer de Pokédex",
   },
   talents: { Column: TalentColumn, label: "Talents", pickLabel: "Changer de talent" },
   attaques: { Column: MoveColumn, label: "Attaques", pickLabel: "Changer d’attaque" },

@@ -55,3 +55,6 @@ export const pokemonSearchSchema = pokedexSearchSchema.extend({
   jeu: z.coerce.number().int().positive().optional().catch(undefined),
 });
 export type PokemonSearch = z.infer<typeof pokemonSearchSchema>;
+
+/** Recherche d'une liste sans génération (Pokédex régionaux, mécaniques), conservée à l'ouverture d'une fiche. */
+export const listSearchSchema = z.object({ q: z.string().trim().max(50).optional() });
