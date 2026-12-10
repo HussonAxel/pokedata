@@ -606,6 +606,57 @@ export const encounterCondition = pgTable(
   (table) => [primaryKey({ columns: [table.encounterId, table.valueId] })],
 );
 
+/** Pokédex d'une région ou d'un jeu : sa propre numérotation des espèces. */
+export const pokedex = pgTable("pokedex", {
+  id: integer("id").primaryKey(),
+  identifier: text("identifier").notNull(),
+  /** Faux pour les numérotations hors série principale (Conquest, Champions). */
+  isMainSeries: boolean("is_main_series").notNull(),
+});
+
+/** Nom et description localisés d'un Pokédex. Repli sur l'anglais. */
+export const pokedexName = pgTable(
+  "pokedex_name",
+  {
+    pokedexId: integer("pokedex_id")
+      .notNull()
+      .references(() => pokedex.id),
+    language: text("language").notNull(),
+    name: text("name").notNull(),
+    description: text("description"),
+  },
+  (table) => [primaryKey({ columns: [table.pokedexId, table.language] })],
+);
+
+/** Jeux qui utilisent un Pokédex. */
+export const pokedexVersionGroup = pgTable(
+  "pokedex_version_group",
+  {
+    pokedexId: integer("pokedex_id")
+      .notNull()
+      .references(() => pokedex.id),
+    versionGroupId: integer("version_group_id")
+      .notNull()
+      .references(() => versionGroup.id),
+  },
+  (table) => [primaryKey({ columns: [table.pokedexId, table.versionGroupId] })],
+);
+
+/** Numéro d'une espèce dans un Pokédex. */
+export const pokedexEntry = pgTable(
+  "pokedex_entry",
+  {
+    pokedexId: integer("pokedex_id")
+      .notNull()
+      .references(() => pokedex.id),
+    speciesId: integer("species_id")
+      .notNull()
+      .references(() => species.id),
+    number: integer("number").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.pokedexId, table.speciesId] })],
+);
+
 export const speciesRelations = relations(species, ({ one, many }) => ({
   generation: one(generation, {
     fields: [species.generationId],
