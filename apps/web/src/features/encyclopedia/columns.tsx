@@ -3,11 +3,10 @@ import { Link, useSearch } from "@tanstack/react-router";
 import { useMemo } from "react";
 
 import { CatalogColumn } from "@/features/encyclopedia/catalog-column";
-import { formatDamageClass, formatFirmness } from "@/features/encyclopedia/format";
+import { formatDamageClass } from "@/features/encyclopedia/format";
 import { ItemSprite } from "@/features/encyclopedia/item-sprite";
 import { MECHANICS } from "@/features/encyclopedia/mechanics";
 import {
-  berryListOptions,
   itemListOptions,
   moveListOptions,
   talentListOptions,
@@ -117,39 +116,6 @@ export function ItemColumn(props: ColumnProps) {
         <Link
           to="/encyclopedie/objets/$objetId"
           params={{ objetId: entry.identifier }}
-          search={{ gen, q }}
-          resetScroll={false}
-          onClick={onSelect}
-        />
-      )}
-    />
-  );
-}
-
-export function BerryColumn(props: ColumnProps) {
-  const { scope, gen, q } = useListScope();
-  const { data } = useSuspenseQuery(berryListOptions(scope));
-  const entries = useMemo(
-    () =>
-      data.entries.map((entry) => ({
-        identifier: entry.identifier,
-        name: entry.name,
-        media: <ItemSprite identifier={entry.identifier} />,
-        meta: formatFirmness(entry.firmness),
-      })),
-    [data.entries],
-  );
-
-  return (
-    <CatalogColumn
-      {...props}
-      basePath="/encyclopedie/baies"
-      label="baies"
-      entries={entries}
-      renderLink={(entry, onSelect) => (
-        <Link
-          to="/encyclopedie/baies/$baieId"
-          params={{ baieId: entry.identifier }}
           search={{ gen, q }}
           resetScroll={false}
           onClick={onSelect}

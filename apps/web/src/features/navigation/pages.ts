@@ -205,18 +205,6 @@ export const pages = [
     description: "Espace prévu pour détail : objets.",
   },
   {
-    path: "/encyclopedie/baies",
-    title: "Baies",
-    section: "Explorer",
-    description: "Espace prévu pour baies.",
-  },
-  {
-    path: "/encyclopedie/baies/$baieId",
-    title: "Détail : Baies",
-    section: "Explorer",
-    description: "Espace prévu pour détail : baies.",
-  },
-  {
     path: "/encyclopedie/types",
     title: "Table des types",
     section: "Explorer",
@@ -654,7 +642,6 @@ export const exampleParams = {
   attaqueId: "tonnerre",
   talentId: "statik",
   objetId: "potion",
-  baieId: "oran",
   typeId: "electrik",
   slug: "exemple",
   formatId: "vgc-exemple",

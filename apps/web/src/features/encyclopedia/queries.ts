@@ -14,9 +14,6 @@ export const moveListOptions = (scope: CatalogScope) =>
 export const itemListOptions = (scope: CatalogScope) =>
   orpc.items.list.queryOptions({ input: scope, staleTime: CATALOG_STALE_TIME });
 
-export const berryListOptions = (scope: CatalogScope) =>
-  orpc.berries.list.queryOptions({ input: scope, staleTime: CATALOG_STALE_TIME });
-
 /* Fiches. */
 
 export const talentDetailOptions = (scope: DetailScope) =>

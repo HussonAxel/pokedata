@@ -1,53 +1,25 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, notFound } from "@tanstack/react-router";
 import type { CSSProperties } from "react";
 
 import { Fact, FactList } from "@/components/fact-list";
-import { PageContainer } from "@/components/page-container";
-import { PageEyebrow, PageHeader, PageTitle } from "@/components/page-header";
 import {
   Section,
   SectionContent,
   SectionDescription,
-  SectionEmpty,
   SectionHeader,
   SectionTitle,
 } from "@/components/section";
 import { FLAVORS, formatFirmness, formatValue } from "@/features/encyclopedia/format";
-import { ItemSprite } from "@/features/encyclopedia/item-sprite";
-import { berryDetailOptions, berryListOptions } from "@/features/encyclopedia/queries";
-import { encyclopediaSearchSchema } from "@/features/encyclopedia/search";
+import { berryDetailOptions } from "@/features/encyclopedia/queries";
 import { TypeBadgeLink } from "@/features/pokedex/type-badge";
 
 /** Intensité maximale d'une saveur dans le catalogue. */
 const MAX_POTENCY = 40;
 
-export const Route = createFileRoute("/encyclopedie/baies/$baieId/")({
-  validateSearch: encyclopediaSearchSchema,
-  staticData: { itemsColumn: "baies", detail: true },
-  loaderDeps: ({ search }) => ({ gen: search.gen }),
-  loader: async ({ context, params, deps }) => {
-    const scope = { locale: "fr" as const, generationId: deps.gen };
-    const [detail] = await Promise.all([
-      context.queryClient.ensureQueryData(
-        berryDetailOptions({ identifier: params.baieId, ...scope }),
-      ),
-      context.queryClient.ensureQueryData(berryListOptions(scope)),
-    ]);
-    if (!detail) throw notFound();
-    return { name: detail.name };
-  },
-  head: ({ loaderData }) => ({
-    meta: [{ title: loaderData ? `${loaderData.name} · Baies · Pokedata` : "Baie · Pokedata" }],
-  }),
-  component: Page,
-});
-
-function Page() {
-  const { baieId } = Route.useParams();
-  const { gen } = Route.useSearch();
+/** Données propres aux baies, affichées sur la fiche de l'objet. */
+export function BerrySections({ identifier, gen }: { identifier: string; gen: number }) {
   const { data } = useSuspenseQuery(
-    berryDetailOptions({ identifier: baieId, locale: "fr", generationId: gen }),
+    berryDetailOptions({ identifier, locale: "fr", generationId: gen }),
   );
   if (!data) return null;
 
@@ -55,30 +27,7 @@ function Page() {
   const potency = new Map(data.flavors.map((entry) => [entry.flavor, entry.potency]));
 
   return (
-    <PageContainer className="max-w-4xl">
-      <div className="flex items-end gap-5">
-        <div className="grid size-24 shrink-0 place-items-center rounded-xl bg-muted">
-          <ItemSprite identifier={data.identifier} className="size-16" />
-        </div>
-        <PageHeader>
-          <PageEyebrow>baie ( n° {data.id} )</PageEyebrow>
-          <PageTitle>{data.name}</PageTitle>
-        </PageHeader>
-      </div>
-
-      <Section id="description">
-        <SectionHeader>
-          <SectionTitle>Description</SectionTitle>
-        </SectionHeader>
-        <SectionContent>
-          {data.description ? (
-            <p className="font-heading text-lg/relaxed">{data.description}</p>
-          ) : (
-            <SectionEmpty>Aucune description française jusqu’à la génération {gen}.</SectionEmpty>
-          )}
-        </SectionContent>
-      </Section>
-
+    <>
       <div className="grid items-start gap-6 @2xl:grid-cols-2">
         <Section id="culture">
           <SectionHeader>
@@ -156,6 +105,6 @@ function Page() {
           </FactList>
         </SectionContent>
       </Section>
-    </PageContainer>
+    </>
   );
 }

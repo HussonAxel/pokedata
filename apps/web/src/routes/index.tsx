@@ -98,7 +98,7 @@ function Page() {
             <StatTile
               value={stats.berries}
               label="baies"
-              link={<Link to="/encyclopedie/baies" />}
+              link={<Link to="/encyclopedie/objets" search={{ q: "baie" }} />}
             />
           </CardGridItem>
           <CardGridItem>
