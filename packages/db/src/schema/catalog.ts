@@ -606,6 +606,23 @@ export const encounterCondition = pgTable(
   (table) => [primaryKey({ columns: [table.encounterId, table.valueId] })],
 );
 
+/** Capsule (CT, CS, DT) : l'attaque qu'elle enseigne, qui change selon le jeu. */
+export const machine = pgTable(
+  "machine",
+  {
+    itemId: integer("item_id")
+      .notNull()
+      .references(() => item.id),
+    versionGroupId: integer("version_group_id")
+      .notNull()
+      .references(() => versionGroup.id),
+    moveId: integer("move_id")
+      .notNull()
+      .references(() => move.id),
+  },
+  (table) => [primaryKey({ columns: [table.itemId, table.versionGroupId] })],
+);
+
 /** Pokédex d'une région ou d'un jeu : sa propre numérotation des espèces. */
 export const pokedex = pgTable("pokedex", {
   id: integer("id").primaryKey(),
