@@ -4,7 +4,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 
 import { CardGrid, CardGridItem } from "@/components/card-grid";
 import { PageContainer } from "@/components/page-container";
-import { PageEyebrow, PageHeader, PageMeta, PageTitle } from "@/components/page-header";
+import { PageHeader, PageMeta, PageTitle, PageTitleNote } from "@/components/page-header";
 import {
   Section,
   SectionContent,
@@ -29,8 +29,9 @@ function Page() {
   return (
     <PageContainer className="max-w-5xl">
       <PageHeader>
-        <PageEyebrow>dex custom ( {data.length} )</PageEyebrow>
-        <PageTitle>Dex custom</PageTitle>
+        <PageTitle>
+          Dex custom <PageTitleNote>{data.length}</PageTitleNote>
+        </PageTitle>
         <PageMeta>Données extraites directement des ROM des jeux modifiés</PageMeta>
       </PageHeader>
       <Section id="jeux">

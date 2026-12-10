@@ -4,7 +4,7 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { CardGrid, CardGridItem } from "@/components/card-grid";
 import { Fact, FactList } from "@/components/fact-list";
 import { PageContainer } from "@/components/page-container";
-import { PageEyebrow, PageHeader, PageMeta, PageTitle } from "@/components/page-header";
+import { PageHeader, PageMeta, PageTitle, PageTitleNote } from "@/components/page-header";
 import {
   Section,
   SectionContent,
@@ -62,8 +62,9 @@ function Page() {
   return (
     <PageContainer className="max-w-5xl">
       <PageHeader>
-        <PageEyebrow>attaque ( génération {gen} )</PageEyebrow>
-        <PageTitle>{data.name}</PageTitle>
+        <PageTitle>
+          {data.name} <PageTitleNote>Gen {gen}</PageTitleNote>
+        </PageTitle>
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <TypeBadgeLink identifier={data.type.identifier} label={data.type.name} />
           <MoveCategoryIcon damageClass={data.damageClass} />

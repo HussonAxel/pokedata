@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 
-import { PageEyebrow, PageHeader, PageTitle } from "@/components/page-header";
+import { PageHeader, PageMeta, PageTitle, PageTitleNote } from "@/components/page-header";
 import { cn } from "@/lib/utils";
 
 /** En-tête commun aux pages d'un format, avec ses vues. */
@@ -15,14 +15,12 @@ export function FormatHeader({
 
   return (
     <PageHeader>
-      <PageEyebrow>
-        <Link to="/strategie/formats" className="hover:underline">
-          formats
-        </Link>{" "}
-        ( génération {format.generationId} · {format.name} ·{" "}
-        {format.battles.toLocaleString("fr-FR")} combats )
-      </PageEyebrow>
-      <PageTitle>{title}</PageTitle>
+      <PageTitle>
+        {title} <PageTitleNote>Gen {format.generationId}</PageTitleNote>
+      </PageTitle>
+      <PageMeta>
+        {format.name} · {format.battles.toLocaleString("fr-FR")} combats
+      </PageMeta>
       <nav aria-label="Vues du format" className="flex gap-1">
         <Link
           to="/strategie/formats/$formatId/usages"

@@ -3,7 +3,7 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 
 import { CardGrid, CardGridItem } from "@/components/card-grid";
 import { PageContainer } from "@/components/page-container";
-import { PageEyebrow, PageHeader, PageTitle } from "@/components/page-header";
+import { PageHeader, PageTitle, PageTitleNote } from "@/components/page-header";
 import {
   Section,
   SectionContent,
@@ -50,8 +50,9 @@ function Page() {
   return (
     <PageContainer className="max-w-5xl">
       <PageHeader>
-        <PageEyebrow>groupe d’œufs ( génération {gen} )</PageEyebrow>
-        <PageTitle>{data.name}</PageTitle>
+        <PageTitle>
+          {data.name} <PageTitleNote>Gen {gen}</PageTitleNote>
+        </PageTitle>
       </PageHeader>
       <Section id="pokemon">
         <SectionHeader>

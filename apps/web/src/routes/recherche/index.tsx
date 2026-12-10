@@ -6,7 +6,7 @@ import { useDeferredValue } from "react";
 import { z } from "zod";
 
 import { PageContainer } from "@/components/page-container";
-import { PageEyebrow, PageHeader, PageTitle } from "@/components/page-header";
+import { PageHeader, PageTitle } from "@/components/page-header";
 import { SearchGroup, SearchResultItem } from "@/features/search/search-results";
 import { searchQueries, useGlobalSearch } from "@/features/search/use-global-search";
 
@@ -37,7 +37,6 @@ function Page() {
   return (
     <PageContainer className="max-w-4xl">
       <PageHeader>
-        <PageEyebrow>recherche ( pokémon, talents, attaques, objets )</PageEyebrow>
         <PageTitle>Recherche globale</PageTitle>
       </PageHeader>
 

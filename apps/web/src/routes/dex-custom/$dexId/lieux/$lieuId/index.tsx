@@ -10,7 +10,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 
 import { PageContainer } from "@/components/page-container";
-import { PageEyebrow, PageHeader, PageMeta, PageTitle } from "@/components/page-header";
+import { PageHeader, PageMeta, PageTitle } from "@/components/page-header";
 import {
   Section,
   SectionContent,
@@ -54,7 +54,6 @@ function Page() {
   return (
     <PageContainer className="max-w-5xl">
       <PageHeader>
-        <PageEyebrow>lieu ( {data.dex.title} )</PageEyebrow>
         <PageTitle>{data.name}</PageTitle>
         <PageMeta>Taux : probabilité qu’une rencontre de ce mode soit ce Pokémon</PageMeta>
       </PageHeader>

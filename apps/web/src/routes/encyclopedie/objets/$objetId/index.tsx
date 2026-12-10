@@ -3,7 +3,7 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 
 import { Fact, FactList } from "@/components/fact-list";
 import { PageContainer } from "@/components/page-container";
-import { PageEyebrow, PageHeader, PageTitle } from "@/components/page-header";
+import { PageHeader, PageTitle } from "@/components/page-header";
 import {
   Section,
   SectionContent,
@@ -61,7 +61,6 @@ function Page() {
           <ItemSprite identifier={data.identifier} className="size-16" />
         </div>
         <PageHeader>
-          <PageEyebrow>objet ( {data.category ?? "sans catégorie"} )</PageEyebrow>
           <PageTitle>{data.name}</PageTitle>
         </PageHeader>
       </div>

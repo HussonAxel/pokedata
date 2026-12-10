@@ -3,7 +3,7 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 
 import { CardGrid, CardGridItem } from "@/components/card-grid";
 import { PageContainer } from "@/components/page-container";
-import { PageEyebrow, PageHeader, PageTitle } from "@/components/page-header";
+import { PageHeader, PageTitle, PageTitleNote } from "@/components/page-header";
 import {
   Section,
   SectionContent,
@@ -47,8 +47,9 @@ function Page() {
   return (
     <PageContainer className="max-w-5xl">
       <PageHeader>
-        <PageEyebrow>pokédex régional ( {data.entries.length} )</PageEyebrow>
-        <PageTitle>{data.name}</PageTitle>
+        <PageTitle>
+          {data.name} <PageTitleNote>{data.entries.length}</PageTitleNote>
+        </PageTitle>
         <div className="flex flex-wrap items-center gap-2 pt-1">
           {data.versionGroupIds.map((id) => (
             <VersionGroupBadge key={id} versionGroupId={id} />

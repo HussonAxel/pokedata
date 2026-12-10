@@ -5,7 +5,7 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { CardGrid, CardGridItem } from "@/components/card-grid";
 import { ListPlaceholder } from "@/components/list-placeholder";
 import { PageContainer } from "@/components/page-container";
-import { PageEyebrow, PageHeader, PageTitle } from "@/components/page-header";
+import { PageHeader, PageTitle, PageTitleNote } from "@/components/page-header";
 import { favoritesOptions } from "@/features/member/queries";
 import { formatVarietyName } from "@/features/pokedex/detail-format";
 import { PokemonLinkCard } from "@/features/pokedex/pokemon-link-card";
@@ -35,8 +35,9 @@ function Page() {
     <PageContainer>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <PageHeader>
-          <PageEyebrow>favoris ( {data.length} )</PageEyebrow>
-          <PageTitle>Mes favoris</PageTitle>
+          <PageTitle>
+            Mes favoris <PageTitleNote>{data.length}</PageTitleNote>
+          </PageTitle>
         </PageHeader>
         <Button variant="outline" size="sm" nativeButton={false} render={<Link to="/pokedex" />}>
           Ouvrir le Pokédex

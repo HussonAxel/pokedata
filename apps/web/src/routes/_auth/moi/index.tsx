@@ -5,7 +5,7 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 
 import { CardGrid, CardGridItem } from "@/components/card-grid";
 import { PageContainer } from "@/components/page-container";
-import { PageEyebrow, PageHeader, PageTitle } from "@/components/page-header";
+import { PageHeader, PageTitle } from "@/components/page-header";
 import { StatTile } from "@/components/stat-tile";
 import { memberSummaryOptions } from "@/features/member/queries";
 import { pages } from "@/features/navigation/pages";
@@ -32,11 +32,10 @@ function Page() {
   return (
     <PageContainer className="gap-10">
       <PageHeader>
-        <PageEyebrow>
-          mon espace ( membre depuis {memberSince.format(new Date(data.memberSince))} )
-        </PageEyebrow>
         <PageTitle>Bonjour, {data.name}</PageTitle>
-        <p className="text-muted-foreground">{data.email}</p>
+        <p className="text-muted-foreground">
+          {data.email} · membre depuis {memberSince.format(new Date(data.memberSince))}
+        </p>
       </PageHeader>
 
       <section aria-labelledby="resume-title" className="flex flex-col gap-4">

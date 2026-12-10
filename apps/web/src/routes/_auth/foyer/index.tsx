@@ -15,7 +15,7 @@ import { useMemo, useState } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@pokedata/ui/components/dialog";
 
 import { PageContainer } from "@/components/page-container";
-import { PageEyebrow, PageHeader, PageMeta, PageTitle } from "@/components/page-header";
+import { PageHeader, PageMeta, PageTitle } from "@/components/page-header";
 import { BuildingPanel } from "@/features/foyer/building-panel";
 import { DaycarePanel } from "@/features/foyer/daycare-panel";
 import { DomainMap } from "@/features/foyer/domain-map";
@@ -51,7 +51,6 @@ function Page() {
     return (
       <PageContainer className="max-w-2xl">
         <PageHeader>
-          <PageEyebrow>foyer</PageEyebrow>
           <PageTitle>Accès réservé</PageTitle>
           <PageMeta>
             Le Foyer est un jeu privé. Ton compte n'est pas dans la liste des joueurs.
@@ -91,7 +90,6 @@ function Game({ dex, saved }: { dex: Dex; saved: GameState | null }) {
   return (
     <PageContainer className="max-w-7xl gap-5">
       <PageHeader>
-        <PageEyebrow>foyer ( prototype )</PageEyebrow>
         <PageTitle>Le domaine</PageTitle>
         <PageMeta>
           Pokédex <span className="font-mono tabular-nums">{state.caught.length}</span> / {dex.size}
