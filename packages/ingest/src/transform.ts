@@ -13,6 +13,10 @@ const LANGUAGES = "(5, 'fr'), (9, 'en')";
  * reconstruction : le catalogue est dérivé, jamais édité à la main.
  */
 const DOMAIN_TABLES = [
+  "pokedex_entry",
+  "pokedex_version_group",
+  "pokedex_name",
+  "pokedex",
   "encounter_condition",
   "encounter",
   "encounter_condition_value_name",
@@ -398,6 +402,33 @@ const STEPS: { label: string; sql: string }[] = [
       nullif(minimum_move_count, '')::int, nullif(minimum_steps, '')::int,
       nullif(minimum_damage_taken, '')::int
       from staging.pokemon_evolution where evolved_species_id::int < 10000`,
+  },
+  {
+    label: "pokedex",
+    sql: `insert into pokedex (id, identifier, is_main_series)
+      select id::int, identifier, is_main_series = '1' from staging.pokedexes`,
+  },
+  {
+    label: "pokedex_name",
+    // Description seulement dans la langue consultée : un repli anglais mêlerait les langues.
+    sql: `insert into pokedex_name (pokedex_id, language, name, description)
+      select distinct on (en.pokedex_id, l.code)
+        en.pokedex_id::int, l.code, coalesce(nullif(p.name, ''), en.name), nullif(p.description, '')
+      from staging.pokedex_prose en
+      cross join (values ${LANGUAGES}) l(id, code)
+      left join staging.pokedex_prose p
+        on p.pokedex_id = en.pokedex_id and p.local_language_id::int = l.id
+      where en.local_language_id = '9' and en.name <> ''`,
+  },
+  {
+    label: "pokedex_version_group",
+    sql: `insert into pokedex_version_group (pokedex_id, version_group_id)
+      select pokedex_id::int, version_group_id::int from staging.pokedex_version_groups`,
+  },
+  {
+    label: "pokedex_entry",
+    sql: `insert into pokedex_entry (pokedex_id, species_id, number)
+      select pokedex_id::int, species_id::int, pokedex_number::int from staging.pokemon_dex_numbers`,
   },
   {
     label: "location",
