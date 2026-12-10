@@ -30,7 +30,6 @@ export function TalentColumn(props: ColumnProps) {
       data.entries.map((entry) => ({
         identifier: entry.identifier,
         name: entry.name,
-        meta: `Génération ${entry.introducedIn}`,
       })),
     [data.entries],
   );
