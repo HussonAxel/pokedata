@@ -92,6 +92,13 @@
       "when": 1796900378333,
       "tag": "0012_regional_pokedex",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796902153578,
+      "tag": "0013_machines",
+      "breakpoints": true
     }
   ]
 }

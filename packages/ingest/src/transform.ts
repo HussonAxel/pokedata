@@ -13,6 +13,7 @@ const LANGUAGES = "(5, 'fr'), (9, 'en')";
  * reconstruction : le catalogue est dérivé, jamais édité à la main.
  */
 const DOMAIN_TABLES = [
+  "machine",
   "pokedex_entry",
   "pokedex_version_group",
   "pokedex_name",
@@ -402,6 +403,11 @@ const STEPS: { label: string; sql: string }[] = [
       nullif(minimum_move_count, '')::int, nullif(minimum_steps, '')::int,
       nullif(minimum_damage_taken, '')::int
       from staging.pokemon_evolution where evolved_species_id::int < 10000`,
+  },
+  {
+    label: "machine",
+    sql: `insert into machine (item_id, version_group_id, move_id)
+      select item_id::int, version_group_id::int, move_id::int from staging.machines`,
   },
   {
     label: "pokedex",

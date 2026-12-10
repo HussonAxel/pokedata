@@ -100,7 +100,7 @@ export function ItemColumn(props: ColumnProps) {
         identifier: entry.identifier,
         name: entry.name,
         media: <ItemSprite identifier={entry.identifier} />,
-        meta: entry.category ?? undefined,
+        meta: entry.machineMove ?? entry.category ?? undefined,
       })),
     [data.entries],
   );

@@ -5,10 +5,13 @@ import {
   itemCategory,
   itemCategoryName,
   itemName,
+  machine,
+  moveName,
   type,
   typeName,
+  versionGroup,
 } from "@pokedata/db/schema/catalog";
-import { and, asc, eq, isNull, ne, or } from "drizzle-orm";
+import { and, asc, eq, isNull, ne, or, sql } from "drizzle-orm";
 
 import { detailInput, scopeInput } from "../catalog-input";
 import { itemDescription } from "../flavor-text";
@@ -24,6 +27,16 @@ const list = publicProcedure.input(scopeInput).handler(async ({ context, input }
       identifier: item.identifier,
       name: itemName.name,
       category: itemCategoryName.name,
+      // Capsule : l'attaque enseignée dans le jeu le plus récent de la génération consultée.
+      machineMove: sql<string | null>`(
+        select ${moveName.name} from ${machine}
+        join ${versionGroup} on ${versionGroup.id} = ${machine.versionGroupId}
+        join ${moveName} on ${moveName.moveId} = ${machine.moveId}
+          and ${moveName.language} = ${input.locale}
+        where ${machine.itemId} = ${item.id} and ${versionGroup.generationId} <= ${input.generationId}
+        order by ${versionGroup.generationId} desc, ${versionGroup.order} desc
+        limit 1
+      )`,
     })
     .from(item)
     .innerJoin(itemName, and(eq(itemName.itemId, item.id), eq(itemName.language, input.locale)))
