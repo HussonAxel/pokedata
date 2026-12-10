@@ -35,8 +35,28 @@ const MOVE_METHOD_LABELS: Record<number, string> = {
   12: "Entraînement",
 };
 
+/** Couleur de chaque méthode d'apprentissage ; les méthodes rares restent neutres. */
+export const MOVE_METHOD_COLORS: Record<number, string> = {
+  1: "#3fa34d",
+  2: "#e07fb0",
+  3: "#e0a030",
+  4: "#3b82f6",
+  6: "#e07fb0",
+  10: "#8b5cf6",
+  12: "#14b8a6",
+};
+
 export function formatMoveMethod(methodId: number) {
   return MOVE_METHOD_LABELS[methodId] ?? "Méthode non renseignée";
+}
+
+export const LEVEL_UP_METHOD = 1;
+
+/** Niveau 1 : attaque de départ ; niveau 0 en montée de niveau : apprise en évoluant. */
+export function formatLearnLevel(level: number) {
+  if (level === 0) return "Évolution";
+  if (level === 1) return "Départ";
+  return level;
 }
 
 const number = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 3 });

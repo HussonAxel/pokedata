@@ -100,7 +100,8 @@ export const VERSION_GROUPS: Record<number, { name: string; versionId: number; s
   32: { name: "Champions", versionId: 49 },
 };
 
-function GamePill({ name, color }: { name: string; color: string | undefined }) {
+/** Pastille teintée d'une couleur de référence (jeu, méthode d'apprentissage…). */
+export function ColorPill({ name, color }: { name: string; color: string | undefined }) {
   return (
     // `type-pill` teinte à partir de `--type` : on y pose la couleur du jeu.
     <span
@@ -115,14 +116,14 @@ function GamePill({ name, color }: { name: string; color: string | undefined }) 
 /** Pastille d'une version, teintée par sa couleur de jeu (même mélange que les types). */
 export function GameVersionBadge({ versionId }: { versionId: number }) {
   const game = GAME_VERSIONS[versionId];
-  return <GamePill name={game?.name ?? `Version ${versionId}`} color={game?.color} />;
+  return <ColorPill name={game?.name ?? `Version ${versionId}`} color={game?.color} />;
 }
 
 /** Pastille d'un groupe de versions, à la couleur de sa première version. */
 export function VersionGroupBadge({ versionGroupId }: { versionGroupId: number }) {
   const group = VERSION_GROUPS[versionGroupId];
   return (
-    <GamePill
+    <ColorPill
       name={group?.name ?? `Groupe ${versionGroupId}`}
       color={group ? GAME_VERSIONS[group.versionId]?.color : undefined}
     />

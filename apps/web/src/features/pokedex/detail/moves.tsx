@@ -22,7 +22,11 @@ import {
   SectionTitle,
 } from "@/components/section";
 import { formatDamageClass } from "@/features/encyclopedia/format";
-import { formatMoveMethod } from "@/features/pokedex/detail-format";
+import {
+  LEVEL_UP_METHOD,
+  formatLearnLevel,
+  formatMoveMethod,
+} from "@/features/pokedex/detail-format";
 import { usePokemonDetail } from "@/features/pokedex/detail/context";
 import { VersionGroupBadge } from "@/features/pokedex/game-version";
 import { Chip } from "@/features/pokedex/pokemon-filters";
@@ -150,14 +154,8 @@ export function MovesSection() {
 
 type Move = ReturnType<typeof usePokemonDetail>["pokemon"]["moves"][number];
 
-const LEVEL_UP = 1;
-
-/** Niveau 1 : attaque de départ ; niveau 0 en montée de niveau : apprise en évoluant. */
 function formatMoveLevel({ methodId, level }: Move) {
-  if (methodId !== LEVEL_UP) return "—";
-  if (level === 0) return "Évolution";
-  if (level === 1) return "Départ";
-  return level;
+  return methodId === LEVEL_UP_METHOD ? formatLearnLevel(level) : "—";
 }
 
 /** Pictogramme physique / spéciale / statut (public/move-categories). */

@@ -1,15 +1,8 @@
 import { Badge } from "@pokedata/ui/components/badge";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@pokedata/ui/components/table";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Link, createFileRoute, notFound } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 
+import { CardGrid, CardGridItem } from "@/components/card-grid";
 import { Fact, FactList } from "@/components/fact-list";
 import { PageContainer } from "@/components/page-container";
 import { PageEyebrow, PageHeader, PageMeta, PageTitle } from "@/components/page-header";
@@ -24,9 +17,15 @@ import {
 import { formatDamageClass, formatValue } from "@/features/encyclopedia/format";
 import { moveDetailOptions, moveListOptions } from "@/features/encyclopedia/queries";
 import { encyclopediaSearchSchema } from "@/features/encyclopedia/search";
-import { formatMoveMethod, formatVarietyName } from "@/features/pokedex/detail-format";
-import { DexNumber } from "@/features/pokedex/dex-number";
-import { spriteUrl } from "@/features/pokedex/sprites";
+import {
+  LEVEL_UP_METHOD,
+  MOVE_METHOD_COLORS,
+  formatLearnLevel,
+  formatMoveMethod,
+  formatVarietyName,
+} from "@/features/pokedex/detail-format";
+import { ColorPill } from "@/features/pokedex/game-version";
+import { PokemonLinkCard } from "@/features/pokedex/pokemon-link-card";
 import { TypeBadgeLink } from "@/features/pokedex/type-badge";
 
 export const Route = createFileRoute("/encyclopedie/attaques/$attaqueId/")({
@@ -106,45 +105,33 @@ function Page() {
         </SectionHeader>
         <SectionContent>
           {data.learners.length ? (
-            <Table className="min-w-[32rem]">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Pokémon</TableHead>
-                  <TableHead>Méthodes</TableHead>
-                  <TableHead className="text-right">Niveau</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.learners.map((learner) => (
-                  <TableRow key={learner.id}>
-                    <TableCell variant="label">
-                      <Link
-                        to="/pokedex/$pokemonId"
-                        params={{ pokemonId: learner.identifier }}
-                        search={{ gen }}
-                        className="flex items-center gap-3 hover:underline"
-                      >
-                        <img
-                          src={spriteUrl(learner.id)}
-                          alt=""
-                          width={40}
-                          height={40}
-                          loading="lazy"
-                          decoding="async"
-                          className="size-10 object-contain"
+            <CardGrid>
+              {data.learners.map((learner) => (
+                <CardGridItem key={learner.id}>
+                  <PokemonLinkCard
+                    pokemonId={learner.id}
+                    identifier={learner.identifier}
+                    dexNumber={learner.dexNumber}
+                    name={formatVarietyName(learner.name, learner.formSuffix)}
+                    gen={gen}
+                  >
+                    <span className="flex flex-wrap gap-1">
+                      {learner.methods.map((method) => (
+                        <ColorPill
+                          key={method}
+                          color={MOVE_METHOD_COLORS[method]}
+                          name={
+                            method === LEVEL_UP_METHOD && learner.level !== null
+                              ? `${learner.level > 1 ? "Niv. " : ""}${formatLearnLevel(learner.level)}`
+                              : formatMoveMethod(method)
+                          }
                         />
-                        <DexNumber value={learner.dexNumber} className="text-muted-foreground" />
-                        {formatVarietyName(learner.name, learner.formSuffix)}
-                      </Link>
-                    </TableCell>
-                    <TableCell variant="muted">
-                      {learner.methods.map(formatMoveMethod).join(" · ")}
-                    </TableCell>
-                    <TableCell variant="numeric">{formatValue(learner.level)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                      ))}
+                    </span>
+                  </PokemonLinkCard>
+                </CardGridItem>
+              ))}
+            </CardGrid>
           ) : (
             <SectionEmpty>Aucun Pokémon n’apprend cette attaque en génération {gen}.</SectionEmpty>
           )}
