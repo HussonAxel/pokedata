@@ -169,7 +169,7 @@ export function MoveCategoryIcon({ damageClass }: { damageClass: string | null }
       title={label}
       width={32}
       height={16}
-      className="h-4 w-8"
+      className="h-4 w-8 shrink-0"
     />
   );
 }

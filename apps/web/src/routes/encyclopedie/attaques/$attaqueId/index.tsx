@@ -1,4 +1,3 @@
-import { Badge } from "@pokedata/ui/components/badge";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 
@@ -25,6 +24,7 @@ import {
   formatVarietyName,
 } from "@/features/pokedex/detail-format";
 import { ColorPill } from "@/features/pokedex/game-version";
+import { MoveCategoryIcon } from "@/features/pokedex/detail/moves";
 import { PokemonLinkCard } from "@/features/pokedex/pokemon-link-card";
 import { TypeBadgeLink } from "@/features/pokedex/type-badge";
 
@@ -66,7 +66,7 @@ function Page() {
         <PageTitle>{data.name}</PageTitle>
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <TypeBadgeLink identifier={data.type.identifier} label={data.type.name} />
-          <Badge variant="outline">{formatDamageClass(data.damageClass)}</Badge>
+          <MoveCategoryIcon damageClass={data.damageClass} />
         </div>
         <PageMeta>Apparue en génération {data.introducedIn}</PageMeta>
       </PageHeader>
