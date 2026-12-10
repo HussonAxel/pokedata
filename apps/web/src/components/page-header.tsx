@@ -1,5 +1,5 @@
 import { cn } from "@pokedata/ui/lib/utils";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 /**
  * En-tête d'une page de contenu : sur-titre technique, titre serif, métadonnées.
@@ -36,6 +36,11 @@ export function PageTitle({ className, ...props }: ComponentProps<"h1">) {
       {...props}
     />
   );
+}
+
+/** Information principale à côté du titre, entre parenthèses : « Paldea (400) ». */
+export function PageTitleNote({ children }: { children: ReactNode }) {
+  return <span className="text-muted-foreground">({children})</span>;
 }
 
 /** Ligne de métadonnées en mono capitales. */

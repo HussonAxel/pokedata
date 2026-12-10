@@ -44,6 +44,9 @@ const itemVariants = cva(
         // Ligne d'une colonne de navigation : l'élément sélectionné s'inverse.
         column:
           "border-transparent data-selected:bg-foreground data-selected:text-background [a]:data-selected:hover:bg-foreground",
+        // Comme `column`, en carte détourée : une colonne large affichée en grille.
+        "column-card":
+          "border-border data-selected:border-foreground data-selected:bg-foreground data-selected:text-background [a]:data-selected:hover:bg-foreground",
         // Comme `column`, mais le fond de la ligne sélectionnée est un indicateur
         // partagé qui glisse derrière les lignes (voir `ColumnList`).
         "column-indicator":
@@ -56,6 +59,8 @@ const itemVariants = cva(
         row: "h-10 flex-nowrap gap-3 px-3 py-0 text-sm",
         "row-lg": "h-12 flex-nowrap gap-3 px-3 py-0 text-sm",
         "row-xl": "h-20 flex-nowrap gap-4 rounded-xl px-3 py-0 text-sm",
+        // Vignette d'une grille serrée : le contenu occupe toute la case, fond compris.
+        tile: "h-full flex-col flex-nowrap gap-0 overflow-hidden rounded-xl p-0 text-sm",
       },
     },
     defaultVariants: {

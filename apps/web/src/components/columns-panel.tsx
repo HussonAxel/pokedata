@@ -152,16 +152,23 @@ export function ColumnList({
 /** Ligne d'une colonne ; l'élément sélectionné s'inverse comme dans catalog.design. */
 export function ColumnItem({
   selected = false,
-  chevron = true,
+  card = false,
+  // Une carte est cliquable d'elle-même : le chevron ne ferait que prendre de la place.
+  chevron = !card,
   className,
   children,
   ...props
-}: ComponentProps<typeof Item> & { selected?: boolean; chevron?: boolean }) {
+}: ComponentProps<typeof Item> & {
+  selected?: boolean;
+  chevron?: boolean;
+  /** Carte détourée, pour une liste affichée en grille. */
+  card?: boolean;
+}) {
   const inList = useContext(ColumnListContext);
 
   return (
     <Item
-      variant={inList ? "column-indicator" : "column"}
+      variant={card ? "column-card" : inList ? "column-indicator" : "column"}
       // Chaque ligne ouvre une page : son de navigation (cuelume).
       data-cuelume-navigate=""
       size="row"

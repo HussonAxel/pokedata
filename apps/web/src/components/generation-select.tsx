@@ -8,24 +8,27 @@ import {
 } from "@pokedata/ui/components/select";
 import { useId } from "react";
 
-/** Choix de la génération consultée ; le libellé reste visible au-dessus. */
+/** Choix de la génération consultée ; le libellé reste visible au-dessus, sauf `hideLabel`. */
 export function GenerationSelect({
   value,
   generations,
   onValueChange,
   label = "Génération consultée",
+  hideLabel = false,
 }: {
   value: number;
   generations: number[];
   onValueChange: (generation: number) => void;
   label?: string;
+  /** Le menu affiche déjà « Génération N » : le libellé peut ne servir qu'aux lecteurs d'écran. */
+  hideLabel?: boolean;
 }) {
   const labelId = useId();
   const items = generations.map((id) => ({ value: id, label: `Génération ${id}` }));
 
   return (
     <div className="flex flex-col gap-2">
-      <span id={labelId} className="label-mono text-muted-foreground">
+      <span id={labelId} className={hideLabel ? "sr-only" : "label-mono text-muted-foreground"}>
         {label}
       </span>
       <Select
