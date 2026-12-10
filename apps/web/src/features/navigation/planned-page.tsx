@@ -6,7 +6,7 @@ import { Link, useParams } from "@tanstack/react-router";
 import { ArrowRightIcon, ConstructionIcon } from "lucide-react";
 
 import { Fact, FactList } from "@/components/fact-list";
-import { PageEyebrow, PageHeader, PageTitle } from "@/components/page-header";
+import { PageHeader, PageTitle } from "@/components/page-header";
 import { exampleParams, pages, sections, type PageDefinition } from "./pages";
 
 export function PlannedPage({ path }: { path: PageDefinition["path"] }) {
@@ -29,7 +29,6 @@ export function PlannedPage({ path }: { path: PageDefinition["path"] }) {
     >
       <div className="flex max-w-2xl flex-col gap-5">
         <PageHeader>
-          <PageEyebrow>pokedata ( {page.section} )</PageEyebrow>
           <PageTitle>{page.title}</PageTitle>
           <p className="text-muted-foreground">{page.description}</p>
         </PageHeader>
