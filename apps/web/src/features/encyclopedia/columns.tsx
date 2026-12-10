@@ -3,7 +3,6 @@ import { Link, useSearch } from "@tanstack/react-router";
 import { useMemo } from "react";
 
 import { CatalogColumn } from "@/features/encyclopedia/catalog-column";
-import { formatDamageClass } from "@/features/encyclopedia/format";
 import { ItemSprite } from "@/features/encyclopedia/item-sprite";
 import { MECHANICS } from "@/features/encyclopedia/mechanics";
 import {
@@ -11,6 +10,7 @@ import {
   moveListOptions,
   talentListOptions,
 } from "@/features/encyclopedia/queries";
+import { MoveCategoryIcon } from "@/features/pokedex/detail/moves";
 import { LATEST_GENERATION } from "@/features/pokedex/search";
 import { TypeBadge } from "@/features/pokedex/type-badge";
 
@@ -62,12 +62,12 @@ export function MoveColumn(props: ColumnProps) {
         identifier: entry.identifier,
         name: entry.name,
         media: <TypeBadge identifier={entry.type} />,
-        meta: [
-          formatDamageClass(entry.damageClass),
-          entry.power ? `Puissance ${entry.power}` : null,
-        ]
-          .filter(Boolean)
-          .join(" · "),
+        meta: (
+          <span className="flex items-center gap-2 whitespace-nowrap">
+            <MoveCategoryIcon damageClass={entry.damageClass} />
+            {entry.power ? <span className="truncate">Puissance {entry.power}</span> : null}
+          </span>
+        ),
       })),
     [data.entries],
   );
