@@ -6,7 +6,7 @@ import { EyeOffIcon } from "lucide-react";
 
 import { CardGrid, CardGridItem } from "@/components/card-grid";
 import { PageContainer } from "@/components/page-container";
-import { PageEyebrow, PageHeader, PageMeta, PageTitle } from "@/components/page-header";
+import { PageHeader, PageMeta, PageTitle, PageTitleNote } from "@/components/page-header";
 import {
   Section,
   SectionContent,
@@ -54,8 +54,9 @@ function Page() {
   return (
     <PageContainer className="max-w-5xl">
       <PageHeader>
-        <PageEyebrow>talent ( génération {gen} )</PageEyebrow>
-        <PageTitle>{data.name}</PageTitle>
+        <PageTitle>
+          {data.name} <PageTitleNote>Gen {gen}</PageTitleNote>
+        </PageTitle>
         <PageMeta>Apparu en génération {data.introducedIn}</PageMeta>
       </PageHeader>
       <Section id="description">

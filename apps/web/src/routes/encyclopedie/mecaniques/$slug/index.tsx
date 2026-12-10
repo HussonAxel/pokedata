@@ -3,7 +3,7 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { ConstructionIcon } from "lucide-react";
 
 import { PageContainer } from "@/components/page-container";
-import { PageEyebrow, PageHeader, PageTitle } from "@/components/page-header";
+import { PageHeader, PageTitle } from "@/components/page-header";
 import { MECHANICS } from "@/features/encyclopedia/mechanics";
 import { listSearchSchema } from "@/features/pokedex/search";
 
@@ -31,7 +31,6 @@ function Page() {
   return (
     <PageContainer className="max-w-4xl">
       <PageHeader>
-        <PageEyebrow>mécanique</PageEyebrow>
         <PageTitle>{mechanic.title}</PageTitle>
         <p className="text-muted-foreground">{mechanic.summary}</p>
       </PageHeader>

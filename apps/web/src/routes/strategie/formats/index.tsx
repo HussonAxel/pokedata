@@ -2,7 +2,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 
 import { PageContainer } from "@/components/page-container";
-import { PageEyebrow, PageHeader, PageTitle } from "@/components/page-header";
+import { PageHeader, PageTitle, PageTitleNote } from "@/components/page-header";
 import { Section, SectionContent, SectionHeader, SectionTitle } from "@/components/section";
 import { formatsOptions } from "@/features/strategy/queries";
 
@@ -19,8 +19,9 @@ function Page() {
   return (
     <PageContainer className="max-w-5xl">
       <PageHeader>
-        <PageEyebrow>stratégie ( {data.length} formats )</PageEyebrow>
-        <PageTitle>Formats</PageTitle>
+        <PageTitle>
+          Formats <PageTitleNote>{data.length}</PageTitleNote>
+        </PageTitle>
       </PageHeader>
       {generations.map((gen) => (
         <Section key={gen} id={`generation-${gen}`}>

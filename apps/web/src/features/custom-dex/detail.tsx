@@ -21,7 +21,7 @@ import type { CSSProperties, ReactNode } from "react";
 
 import { CardGrid, CardGridItem } from "@/components/card-grid";
 import { Fact, FactList } from "@/components/fact-list";
-import { PageEyebrow, PageHeader, PageTitle } from "@/components/page-header";
+import { PageHeader, PageTitle } from "@/components/page-header";
 import {
   Section,
   SectionContent,
@@ -97,7 +97,6 @@ export function CustomDexHero({ pokemon }: { pokemon: CustomDexPokemon }) {
       ) : null}
       <PageHeader className="justify-between gap-3">
         <div className="flex flex-col gap-2">
-          <PageEyebrow>dex custom ( {pokemon.dex.title} )</PageEyebrow>
           <PageTitle className="leading-none">{pokemon.fullName}</PageTitle>
           <div className="flex flex-wrap items-center gap-2">
             {pokemon.types.map((identifier) => (

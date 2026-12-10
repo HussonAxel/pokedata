@@ -11,7 +11,7 @@ import { toast } from "sonner";
 import { CardGrid, CardGridItem } from "@/components/card-grid";
 import { GenerationSelect } from "@/components/generation-select";
 import { PageContainer } from "@/components/page-container";
-import { PageEyebrow, PageHeader, PageTitle } from "@/components/page-header";
+import { PageHeader, PageTitle, PageTitleNote } from "@/components/page-header";
 import {
   Section,
   SectionContent,
@@ -42,8 +42,9 @@ function Page() {
   return (
     <PageContainer>
       <PageHeader>
-        <PageEyebrow>équipes ( {teams.length} )</PageEyebrow>
-        <PageTitle>Mes équipes</PageTitle>
+        <PageTitle>
+          Mes équipes <PageTitleNote>{teams.length}</PageTitleNote>
+        </PageTitle>
       </PageHeader>
 
       <NewTeamForm />

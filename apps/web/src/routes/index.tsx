@@ -7,7 +7,7 @@ import { ArrowRightIcon, SearchIcon } from "lucide-react";
 
 import { CardGrid, CardGridItem } from "@/components/card-grid";
 import { PageContainer } from "@/components/page-container";
-import { PageEyebrow, PageHeader, PageTitle } from "@/components/page-header";
+import { PageHeader, PageTitle } from "@/components/page-header";
 import { StatTile } from "@/components/stat-tile";
 import { catalogStatsOptions } from "@/features/encyclopedia/queries";
 import { sections } from "@/features/navigation/pages";
@@ -42,7 +42,6 @@ function Page() {
     <PageContainer className="gap-10">
       <div className="flex max-w-3xl flex-col items-start gap-6">
         <PageHeader>
-          <PageEyebrow>pokedata ( génération {stats.generationId} )</PageEyebrow>
           <PageTitle>Le catalogue Pokémon, mesuré et numéroté.</PageTitle>
           <p className="max-w-xl text-muted-foreground">
             Fiches, statistiques, talents, attaques et relations de types, consultables pour chaque

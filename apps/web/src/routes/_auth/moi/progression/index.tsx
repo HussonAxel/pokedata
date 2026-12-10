@@ -3,7 +3,7 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import type { CSSProperties } from "react";
 
 import { PageContainer } from "@/components/page-container";
-import { PageEyebrow, PageHeader, PageMeta, PageTitle } from "@/components/page-header";
+import { PageHeader, PageMeta, PageTitle } from "@/components/page-header";
 import {
   Section,
   SectionContent,
@@ -31,7 +31,6 @@ function Page() {
   return (
     <PageContainer className="max-w-4xl">
       <PageHeader>
-        <PageEyebrow>progression ( pokédex national )</PageEyebrow>
         <PageTitle>
           <span className="font-dot font-black tabular-nums">{caught}</span> / {total}
         </PageTitle>

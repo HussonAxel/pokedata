@@ -28,7 +28,7 @@ import { toast } from "sonner";
 
 import { CardGrid, CardGridItem } from "@/components/card-grid";
 import { PageContainer } from "@/components/page-container";
-import { PageEyebrow, PageHeader, PageTitle } from "@/components/page-header";
+import { PageHeader, PageTitle, PageTitleNote } from "@/components/page-header";
 import { memberKey, teamOptions } from "@/features/member/queries";
 import { formatVarietyName } from "@/features/pokedex/detail-format";
 import { DexNumber } from "@/features/pokedex/dex-number";
@@ -128,10 +128,12 @@ function TeamEditor({ team }: { team: Team }) {
     <PageContainer>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <PageHeader>
-          <PageEyebrow>
-            équipe ( génération {team.generationId} · {members.length}/{TEAM_SIZE} )
-          </PageEyebrow>
-          <PageTitle>{name.trim() || "Sans nom"}</PageTitle>
+          <PageTitle>
+            {name.trim() || "Sans nom"}{" "}
+            <PageTitleNote>
+              Gen {team.generationId} · {members.length}/{TEAM_SIZE}
+            </PageTitleNote>
+          </PageTitle>
         </PageHeader>
         <div className="flex flex-wrap gap-2">
           <DeleteTeamButton onConfirm={() => remove.mutate({ id: team.id })} />

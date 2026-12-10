@@ -2,28 +2,19 @@ import { cn } from "@pokedata/ui/lib/utils";
 import type { ComponentProps, ReactNode } from "react";
 
 /**
- * En-tête d'une page de contenu : sur-titre technique, titre serif, métadonnées.
+ * En-tête d'une page de contenu : titre serif, note discrète, métadonnées.
  *
  * ```tsx
  * <PageHeader>
- *   <PageEyebrow>talent ( 3 )</PageEyebrow>
- *   <PageTitle>Œil Composé</PageTitle>
+ *   <PageTitle>
+ *     Œil Composé <PageTitleNote>Gen 9</PageTitleNote>
+ *   </PageTitle>
  *   <PageMeta>Apparu en génération 3</PageMeta>
  * </PageHeader>
  * ```
  */
 export function PageHeader({ className, ...props }: ComponentProps<"header">) {
   return <header className={cn("flex min-w-0 flex-col gap-2", className)} {...props} />;
-}
-
-/** Sur-titre en mono minuscule : « pokémon ( 0012 ) ». */
-export function PageEyebrow({ className, ...props }: ComponentProps<"p">) {
-  return (
-    <p
-      className={cn("font-mono text-sm tracking-wide text-muted-foreground lowercase", className)}
-      {...props}
-    />
-  );
 }
 
 export function PageTitle({ className, ...props }: ComponentProps<"h1">) {
