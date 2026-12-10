@@ -1,8 +1,8 @@
 import { createContext, use, useState, type ReactNode } from "react";
 
 type ShellLayoutContextValue = {
-  state: { navigationExpanded: boolean; listHidden: boolean };
-  actions: { toggleNavigation: () => void; toggleList: () => void };
+  state: { listHidden: boolean };
+  actions: { toggleList: () => void };
 };
 
 const ShellLayoutContext = createContext<ShellLayoutContextValue | null>(null);
@@ -12,15 +12,13 @@ const ShellLayoutContext = createContext<ShellLayoutContextValue | null>(null);
  * barre d'outils d'une fiche. Seul ce fournisseur sait comment il est stocké.
  */
 export function ShellLayoutProvider({ children }: { children: ReactNode }) {
-  const [navigationExpanded, setNavigationExpanded] = useState(false);
   const [listHidden, setListHidden] = useState(false);
 
   return (
     <ShellLayoutContext
       value={{
-        state: { navigationExpanded, listHidden },
+        state: { listHidden },
         actions: {
-          toggleNavigation: () => setNavigationExpanded((value) => !value),
           toggleList: () => setListHidden((value) => !value),
         },
       }}

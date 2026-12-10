@@ -45,17 +45,14 @@ function Logo() {
 }
 
 /**
- * Le chemin parcouru. À partir de `xl`, les colonnes le montrent déjà ; sur une
- * fiche, le rail les remplace et le fil reste utile, sauf sur petit écran.
+ * Le chemin parcouru. Une seule colonne de navigation est affichée : le fil
+ * permet de remonter d'un niveau, le logo de revenir à l'accueil.
  */
 function Crumbs({ state }: { state: ShellState }) {
   if (!state.section) return null;
 
   return (
-    <Breadcrumb
-      aria-label="Fil d'Ariane"
-      className={cn("min-w-0 overflow-hidden", state.compact ? "max-sm:hidden" : "xl:hidden")}
-    >
+    <Breadcrumb aria-label="Fil d'Ariane" className="min-w-0 overflow-hidden">
       <BreadcrumbList className="min-w-0 flex-nowrap">
         {/* Sur petit écran, seul le dernier niveau reste : la section cède la place à la page. */}
         <BreadcrumbSeparator className={cn(state.page && "max-sm:hidden")}>/</BreadcrumbSeparator>
