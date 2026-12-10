@@ -10,6 +10,7 @@ import { foyerRouter } from "./foyer";
 import { berriesRouter, itemsRouter } from "./items";
 import { memberRouter } from "./member";
 import { movesRouter } from "./moves";
+import { regionalDexRouter } from "./regional-dex";
 import { talentsRouter } from "./talents";
 import { strategyRouter } from "./strategy";
 import { typesRouter } from "./types";
@@ -27,6 +28,7 @@ export const appRouter = {
   catalog: catalogRouter,
   member: memberRouter,
   pokedex: pokedexRouter,
+  regionalDex: regionalDexRouter,
   talents: talentsRouter,
   moves: movesRouter,
   items: itemsRouter,
