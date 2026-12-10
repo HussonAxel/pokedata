@@ -87,9 +87,9 @@ else
 /pokedex Pokédex national
 /pokedex/pikachu Pikachu</button></div></h1>
 /pokedex/pikachu?onglet=attaques Attaques apprises
-/encyclopedie/talents/static Statik</h1>
-/encyclopedie/attaques/thunderbolt Tonnerre</h1>
-/encyclopedie/types/fire Feu</h1>
+/encyclopedie/talents/static >Statik<
+/encyclopedie/attaques/thunderbolt >Tonnerre<
+/encyclopedie/types/fire >Feu<
 /explorer Explorer</h1>
 /recherche?q=pika Pikachu
 /login Se connecter
