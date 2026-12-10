@@ -6,7 +6,7 @@ import { Columns, ColumnsPanel } from "@/components/columns-panel";
 import { ColumnSkeleton } from "@/features/navigation/column-skeleton";
 import { DetailToolbar } from "@/features/navigation/detail-toolbar";
 import { ITEMS_COLUMNS } from "@/features/navigation/items-columns";
-import { PageColumn, SectionColumn, SectionRail } from "@/features/navigation/section-nav";
+import { PageColumn, SectionColumn } from "@/features/navigation/section-nav";
 import { ShellLayoutProvider, useShellLayout } from "@/features/navigation/shell-layout";
 import { SiteHeader } from "@/features/navigation/site-header";
 import { useShellState, type ShellState } from "@/features/navigation/use-shell-state";
@@ -37,25 +37,28 @@ export function SiteShell({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * Une seule colonne de navigation, celle du niveau le plus profond : la liste
+ * d'éléments, sinon les pages de la section, sinon les sections. On remonte
+ * par le fil d'Ariane de l'en-tête.
+ */
 function ShellColumns({ state }: { state: ShellState }) {
   const {
-    state: { navigationExpanded, listHidden },
+    state: { listHidden },
   } = useShellLayout();
-  const ItemsColumn = state.itemsColumn ? ITEMS_COLUMNS[state.itemsColumn].Column : undefined;
   // Une page plein écran garde toute la largeur : la navigation passe par la barre du haut.
   if (state.immersive) return null;
 
-  return (
-    <>
-      {state.compact ? <SectionRail state={state} /> : <SectionColumn state={state} />}
-      {!state.compact || navigationExpanded ? <PageColumn state={state} /> : null}
-      {ItemsColumn && (!state.compact || !listHidden) ? (
-        <Suspense fallback={<ColumnSkeleton />}>
-          <ItemsColumn mobile={!state.detail} />
-        </Suspense>
-      ) : null}
-    </>
-  );
+  if (state.itemsColumn) {
+    const ItemsColumn = ITEMS_COLUMNS[state.itemsColumn].Column;
+    return state.compact && listHidden ? null : (
+      <Suspense fallback={<ColumnSkeleton />}>
+        <ItemsColumn mobile={!state.detail} />
+      </Suspense>
+    );
+  }
+
+  return state.section ? <PageColumn state={state} /> : <SectionColumn state={state} />;
 }
 
 function ShellContent({ state, children }: { state: ShellState; children: ReactNode }) {

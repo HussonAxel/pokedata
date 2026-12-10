@@ -40,7 +40,7 @@ export function useShellState() {
           ? "items"
           : "content";
 
-  // Une fiche ouverte à côté de sa liste : la navigation se replie en rail d'icônes.
+  // Une fiche ouverte à côté de sa liste : la barre de la fiche peut masquer la liste.
   const compact = detail && itemsColumn !== undefined;
 
   return { section, pages, page, itemsColumn, detail, level, compact, immersive };
