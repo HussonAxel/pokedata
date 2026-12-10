@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { CatalogColumn } from "@/features/encyclopedia/catalog-column";
 import { formatDamageClass, formatFirmness } from "@/features/encyclopedia/format";
 import { ItemSprite } from "@/features/encyclopedia/item-sprite";
+import { MECHANICS } from "@/features/encyclopedia/mechanics";
 import {
   berryListOptions,
   itemListOptions,
@@ -150,6 +151,36 @@ export function BerryColumn(props: ColumnProps) {
           to="/encyclopedie/baies/$baieId"
           params={{ baieId: entry.identifier }}
           search={{ gen, q }}
+          resetScroll={false}
+          onClick={onSelect}
+        />
+      )}
+    />
+  );
+}
+
+const MECHANIC_ENTRIES = MECHANICS.map((entry) => ({
+  identifier: entry.slug,
+  name: entry.title,
+  meta: "À venir",
+}));
+
+/** Mécaniques de jeu : une liste fixe, sans requête ni génération. */
+export function MechanicColumn(props: ColumnProps) {
+  const { q } = useSearch({ strict: false });
+
+  return (
+    <CatalogColumn
+      {...props}
+      basePath="/encyclopedie/mecaniques"
+      label="mécaniques"
+      entries={MECHANIC_ENTRIES}
+      showGeneration={false}
+      renderLink={(entry, onSelect) => (
+        <Link
+          to="/encyclopedie/mecaniques/$slug"
+          params={{ slug: entry.identifier }}
+          search={{ q }}
           resetScroll={false}
           onClick={onSelect}
         />
