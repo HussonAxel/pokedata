@@ -2,18 +2,18 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState, useSearch } from "@tanstack/react-router";
 import { SearchIcon } from "lucide-react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useDeferredValue, useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 
 import { cn } from "@pokedata/ui/lib/utils";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@pokedata/ui/components/input-group";
 import { ItemContent, ItemDescription, ItemTitle } from "@pokedata/ui/components/item";
+import { ColumnGrid, GRID_GAP, useGridLanes } from "@/components/column-grid";
 import {
   Column,
   ColumnBody,
   ColumnEmpty,
   ColumnHeader,
   ColumnItem,
-  ColumnList,
   LIST_COLUMN_WIDTH,
 } from "@/components/columns-panel";
 import { PokemonFilters } from "@/features/pokedex/pokemon-filters";
@@ -24,8 +24,13 @@ import { TypeBadge, typeTint } from "@/features/pokedex/type-badge";
 import { DexNumber, formatDexNumber } from "@/features/pokedex/dex-number";
 
 const ROW_HEIGHT = 80;
-const ROW_GAP = 8;
+const ROW_GAP = GRID_GAP;
 const LIST_PADDING = 8;
+/** Largeur minimale d'une carte quand la liste s'affiche en grille. */
+const CARD_MIN_WIDTH = 260;
+/** Fiche ouverte : la colonne resserrée garde une grille de vignettes (sprite et types). */
+const TILE_MIN_WIDTH = 88;
+const TILE_HEIGHT = 104;
 
 /** Troisième colonne de la section Pokédex : les Pokémon, filtrables, qui ouvrent leur fiche. */
 export function PokemonColumn({
@@ -72,11 +77,14 @@ export function PokemonColumn({
   // La liste compte 1 000+ entrées : seules les lignes visibles (et quelques-unes
   // de marge) existent dans le DOM, le reste n'est qu'une hauteur réservée.
   const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
+  const compact = pokemonId !== undefined;
+  const lanes = useGridLanes(viewport, compact ? TILE_MIN_WIDTH : CARD_MIN_WIDTH);
   const virtualizer = useVirtualizer({
     count: entries.length,
     getScrollElement: () => viewport,
-    estimateSize: () => ROW_HEIGHT,
+    estimateSize: () => (compact ? TILE_HEIGHT : ROW_HEIGHT),
     gap: ROW_GAP,
+    lanes,
     getItemKey: (index) => entries[index]?.id ?? index,
     paddingStart: LIST_PADDING,
     paddingEnd: LIST_PADDING,
@@ -84,6 +92,11 @@ export function PokemonColumn({
     // Côté serveur, aucune mesure n'existe : on rend de quoi remplir un écran.
     initialRect: { width: 0, height: 640 },
   });
+
+  // Les hauteurs estimées ne sont pas recalculées d'elles-mêmes.
+  useEffect(() => {
+    virtualizer.measure();
+  }, [virtualizer, compact]);
 
   // Un nouveau filtre repart du haut de la liste.
   useEffect(() => {
@@ -114,7 +127,7 @@ export function PokemonColumn({
       id={onSelect ? undefined : "items-list"}
       mobile={mobile}
       data-slot="pokemon-column"
-      className={cn(LIST_COLUMN_WIDTH, "xl:basis-88", className)}
+      className={cn(LIST_COLUMN_WIDTH, "xl:basis-96", className)}
     >
       <ColumnHeader className="flex-col items-stretch">
         <PokemonFilters
@@ -143,93 +156,120 @@ export function PokemonColumn({
         <ColumnEmpty>Aucun Pokémon ne correspond à ces filtres.</ColumnEmpty>
       ) : (
         <ColumnBody viewportRef={setViewport}>
-          <ColumnList
+          <ColumnGrid
+            virtualizer={virtualizer}
+            lanes={lanes}
+            count={entries.length}
             size="row-xl"
             gap={ROW_GAP}
             selectedIndex={entries.findIndex((entry) => entry.identifier === pokemonId)}
-          >
-            <ul
-              className="relative h-(--list-height)"
-              style={{ "--list-height": `${virtualizer.getTotalSize()}px` } as CSSProperties}
-            >
-              {virtualizer.getVirtualItems().map((row) => {
-                const entry = entries[row.index];
-                if (!entry) return null;
+            grid={compact || lanes > 1}
+            renderItem={(index) => {
+              const entry = entries[index];
+              if (!entry) return null;
 
+              const link = (
+                <Link
+                  to="/pokedex/$pokemonId"
+                  params={{ pokemonId: entry.identifier }}
+                  onClick={onSelect}
+                  // Comparer deux Pokémon garde le même onglet ouvert.
+                  search={{ q, type, gen, onglet }}
+                  resetScroll={false}
+                  // La route précharge ses données au survol ; l'illustration de la fiche suit.
+                  onMouseEnter={() => preloadImage(artworkUrl(entry.id))}
+                  onFocus={() => preloadImage(artworkUrl(entry.id))}
+                />
+              );
+
+              if (compact) {
                 return (
-                  <li
-                    key={row.key}
-                    aria-setsize={entries.length}
-                    aria-posinset={row.index + 1}
-                    className="absolute inset-x-2 top-0 h-(--row-height) translate-y-(--row-start)"
-                    style={
-                      {
-                        "--row-height": `${row.size}px`,
-                        "--row-start": `${row.start}px`,
-                      } as CSSProperties
-                    }
+                  <ColumnItem
+                    card
+                    chevron={false}
+                    selected={pokemonId === entry.identifier}
+                    title={entry.name}
+                    size="tile"
+                    render={link}
                   >
-                    <ColumnItem
-                      size="row-xl"
-                      selected={pokemonId === entry.identifier}
-                      render={
-                        <Link
-                          to="/pokedex/$pokemonId"
-                          params={{ pokemonId: entry.identifier }}
-                          onClick={onSelect}
-                          // Comparer deux Pokémon garde le même onglet ouvert.
-                          search={{ q, type, gen, onglet }}
-                          resetScroll={false}
-                          // La route précharge ses données au survol ; l'illustration de la fiche suit.
-                          onMouseEnter={() => preloadImage(artworkUrl(entry.id))}
-                          onFocus={() => preloadImage(artworkUrl(entry.id))}
-                        />
-                      }
+                    <div
+                      className={cn(
+                        "flex size-full flex-col items-center justify-center gap-1 px-1.5 group-data-selected/item:bg-foreground group-data-selected/item:text-background",
+                        typeTint(entry.types[0] ?? ""),
+                      )}
                     >
-                      <div
-                        aria-hidden="true"
-                        className={cn(
-                          "grid size-16 shrink-0 place-items-center rounded-xl group-data-selected/item:bg-background/15",
-                          typeTint(entry.types[0] ?? ""),
-                        )}
-                      >
-                        <img
-                          src={artworkUrl(entry.id)}
-                          alt=""
-                          width={64}
-                          height={64}
-                          decoding="async"
-                          className="size-full object-contain p-1 drop-shadow-sm"
-                          onError={(event) => {
-                            const fallback = spriteUrl(entry.id);
-                            if (event.currentTarget.src !== fallback) {
-                              event.currentTarget.src = fallback;
-                              event.currentTarget.style.imageRendering = "pixelated";
-                            }
-                          }}
-                        />
-                      </div>
-                      <ItemContent className="min-w-0">
-                        <ItemTitle className="w-full">{entry.name}</ItemTitle>
-                        <ItemDescription>
-                          <span className="flex items-center gap-3">
-                            <DexNumber value={entry.dexNumber} className="shrink-0 text-sm" />
-                            <span className="flex gap-1 [&_img]:size-4">
-                              {entry.types.map((identifier) => (
-                                <TypeBadge key={identifier} identifier={identifier} />
-                              ))}
-                            </span>
-                          </span>
-                        </ItemDescription>
-                      </ItemContent>
-                    </ColumnItem>
-                  </li>
+                      <ArtworkImage pokemonId={entry.id} className="size-14" />
+                      <span className="w-full truncate text-center text-xs font-medium text-foreground group-data-selected/item:text-background">
+                        {entry.name}
+                      </span>
+                    </div>
+                  </ColumnItem>
                 );
-              })}
-            </ul>
-          </ColumnList>
+              }
+
+              return (
+                <ColumnItem
+                  size="row-xl"
+                  selected={pokemonId === entry.identifier}
+                  card={lanes > 1}
+                  render={link}
+                >
+                  <PokemonArtwork entry={entry} />
+                  <ItemContent className="min-w-0">
+                    <ItemTitle className="w-full">{entry.name}</ItemTitle>
+                    <ItemDescription>
+                      <span className="flex items-center gap-3">
+                        <DexNumber value={entry.dexNumber} className="shrink-0 text-sm" />
+                        <span className="flex gap-1 [&_img]:size-4">
+                          {entry.types.map((identifier) => (
+                            <TypeBadge key={identifier} identifier={identifier} />
+                          ))}
+                        </span>
+                      </span>
+                    </ItemDescription>
+                  </ItemContent>
+                </ColumnItem>
+              );
+            }}
+          />
         </ColumnBody>
       )}
     </Column>
+  );
+}
+
+/** Illustration d'une entrée, teintée par son premier type ; repli sur le sprite de jeu. */
+function PokemonArtwork({ entry }: { entry: { id: number; types: string[] } }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={cn(
+        "grid size-16 shrink-0 place-items-center rounded-xl group-data-selected/item:bg-background/15",
+        typeTint(entry.types[0] ?? ""),
+      )}
+    >
+      <ArtworkImage pokemonId={entry.id} className="size-full p-1" />
+    </div>
+  );
+}
+
+/** Illustration officielle, avec repli sur le sprite de jeu. */
+function ArtworkImage({ pokemonId, className }: { pokemonId: number; className?: string }) {
+  return (
+    <img
+      src={artworkUrl(pokemonId)}
+      alt=""
+      width={64}
+      height={64}
+      decoding="async"
+      className={cn("object-contain drop-shadow-sm", className)}
+      onError={(event) => {
+        const fallback = spriteUrl(pokemonId);
+        if (event.currentTarget.src !== fallback) {
+          event.currentTarget.src = fallback;
+          event.currentTarget.style.imageRendering = "pixelated";
+        }
+      }}
+    />
   );
 }

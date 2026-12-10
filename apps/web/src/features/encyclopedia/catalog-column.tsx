@@ -1,5 +1,5 @@
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@pokedata/ui/components/input-group";
-import { ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@pokedata/ui/components/item";
+import { ItemContent, ItemDescription, ItemTitle } from "@pokedata/ui/components/item";
 import { cn } from "@pokedata/ui/lib/utils";
 import { useNavigate, useRouterState, useSearch } from "@tanstack/react-router";
 import { useVirtualizer } from "@tanstack/react-virtual";
@@ -9,18 +9,17 @@ import {
   useEffect,
   useMemo,
   useState,
-  type CSSProperties,
   type ReactElement,
   type ReactNode,
 } from "react";
 
+import { ColumnGrid, GRID_GAP, useGridLanes } from "@/components/column-grid";
 import {
   Column,
   ColumnBody,
   ColumnEmpty,
   ColumnHeader,
   ColumnItem,
-  ColumnList,
   LIST_COLUMN_WIDTH,
 } from "@/components/columns-panel";
 import { GenerationSelect } from "@/components/generation-select";
@@ -30,7 +29,13 @@ import { LATEST_GENERATION } from "@/features/pokedex/search";
 const GENERATIONS = Array.from({ length: LATEST_GENERATION }, (_, index) => index + 1);
 
 const ROW_HEIGHT = 48;
+/** En grille, les cartes laissent la place à deux lignes de détail. */
+const CARD_HEIGHT = 80;
 const LIST_PADDING = 8;
+/** Largeur minimale d'une carte quand la liste s'affiche en grille. */
+const CARD_MIN_WIDTH = 190;
+/** Au-delà, les cartes s'élargissent plutôt que de se multiplier. */
+const MAX_LANES = 5;
 
 export type CatalogEntry = {
   identifier: string;
@@ -88,10 +93,14 @@ export function CatalogColumn({
   }, [entries, deferredQuery]);
 
   const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
+  const lanes = useGridLanes(viewport, CARD_MIN_WIDTH, MAX_LANES);
   const virtualizer = useVirtualizer({
     count: filtered.length,
     getScrollElement: () => viewport,
-    estimateSize: () => ROW_HEIGHT,
+    estimateSize: () => (lanes > 1 ? CARD_HEIGHT : ROW_HEIGHT),
+    // En liste, les lignes se touchent ; en grille, les cartes s'espacent.
+    gap: lanes > 1 ? GRID_GAP : 0,
+    lanes,
     getItemKey: (index) => filtered[index]?.identifier ?? index,
     paddingStart: LIST_PADDING,
     paddingEnd: LIST_PADDING,
@@ -129,8 +138,8 @@ export function CatalogColumn({
       mobile={mobile}
       className={cn(LIST_COLUMN_WIDTH, className)}
     >
-      <ColumnHeader className="flex-col items-stretch">
-        <InputGroup>
+      <ColumnHeader>
+        <InputGroup className="min-w-0 flex-1">
           <InputGroupAddon align="inline-start">
             <SearchIcon aria-hidden="true" />
           </InputGroupAddon>
@@ -142,72 +151,66 @@ export function CatalogColumn({
             onChange={(event) => void setQuery(event.target.value)}
           />
         </InputGroup>
-        <div className="flex items-end justify-between gap-3 px-1">
-          <p className="label-mono text-muted-foreground" aria-live="polite">
-            {filtered.length} {label}
-          </p>
-          {showGeneration ? (
-            <GenerationSelect
-              label="Génération"
-              value={gen}
-              generations={GENERATIONS}
-              onValueChange={(next) =>
-                void navigate({
-                  to: ".",
-                  search: (previous) => ({ ...previous, gen: next }),
-                  resetScroll: false,
-                })
-              }
-            />
-          ) : null}
-        </div>
+        {/* Le compte n'est plus affiché, mais reste annoncé aux lecteurs d'écran. */}
+        <p className="sr-only" aria-live="polite">
+          {filtered.length} {label}
+        </p>
+        {showGeneration ? (
+          <GenerationSelect
+            label="Génération"
+            hideLabel
+            value={gen}
+            generations={GENERATIONS}
+            onValueChange={(next) =>
+              void navigate({
+                to: ".",
+                search: (previous) => ({ ...previous, gen: next }),
+                resetScroll: false,
+              })
+            }
+          />
+        ) : null}
       </ColumnHeader>
 
       {filtered.length === 0 ? (
         <ColumnEmpty>Aucun résultat pour cette recherche.</ColumnEmpty>
       ) : (
         <ColumnBody viewportRef={setViewport}>
-          <ColumnList
+          <ColumnGrid
+            virtualizer={virtualizer}
+            lanes={lanes}
+            count={filtered.length}
             size="row-lg"
+            gap={0}
             selectedIndex={filtered.findIndex((entry) => entry.identifier === selectedIdentifier)}
-          >
-            <ul
-              className="relative h-(--list-height)"
-              style={{ "--list-height": `${virtualizer.getTotalSize()}px` } as CSSProperties}
-            >
-              {virtualizer.getVirtualItems().map((row) => {
-                const entry = filtered[row.index];
-                if (!entry) return null;
+            renderItem={(index) => {
+              const entry = filtered[index];
+              if (!entry) return null;
 
-                return (
-                  <li
-                    key={row.key}
-                    aria-setsize={filtered.length}
-                    aria-posinset={row.index + 1}
-                    className="absolute inset-x-2 top-0 h-(--row-height) translate-y-(--row-start)"
-                    style={
-                      {
-                        "--row-height": `${row.size}px`,
-                        "--row-start": `${row.start}px`,
-                      } as CSSProperties
-                    }
-                  >
-                    <ColumnItem
-                      size="row-lg"
-                      selected={entry.identifier === selectedIdentifier}
-                      render={renderLink(entry, onSelect)}
-                    >
-                      {entry.media ? <ItemMedia>{entry.media}</ItemMedia> : null}
-                      <ItemContent className="min-w-0">
-                        <ItemTitle className="w-full">{entry.name}</ItemTitle>
-                        {entry.meta ? <ItemDescription>{entry.meta}</ItemDescription> : null}
-                      </ItemContent>
-                    </ColumnItem>
-                  </li>
-                );
-              })}
-            </ul>
-          </ColumnList>
+              return (
+                <ColumnItem
+                  size={lanes > 1 ? "row-xl" : "row-lg"}
+                  selected={entry.identifier === selectedIdentifier}
+                  card={lanes > 1}
+                  render={renderLink(entry, onSelect)}
+                >
+                  {/* Pas d'`ItemMedia` : il s'aligne sur le titre, l'icône doit rester centrée sur la ligne. */}
+                  {entry.media ? (
+                    <span className="flex shrink-0 items-center">{entry.media}</span>
+                  ) : null}
+                  <ItemContent className="min-w-0">
+                    {/* Hauteur de ligne fixe : un nom trop long est coupé, jamais renvoyé à la ligne. */}
+                    <ItemTitle className="w-full">
+                      <span className="truncate" title={entry.name}>
+                        {entry.name}
+                      </span>
+                    </ItemTitle>
+                    {entry.meta ? <ItemDescription>{entry.meta}</ItemDescription> : null}
+                  </ItemContent>
+                </ColumnItem>
+              );
+            }}
+          />
         </ColumnBody>
       )}
     </Column>
