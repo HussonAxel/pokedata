@@ -3,7 +3,6 @@ import {
   Gamepad2Icon,
   LibraryIcon,
   SwordsIcon,
-  UserIcon,
   UsersIcon,
   WrenchIcon,
 } from "lucide-react";
@@ -27,7 +26,7 @@ export const pages = [
     path: "/explorer",
     title: "Explorer",
     section: "Explorer",
-    description: "Pokédex, encyclopédie et recherche.",
+    description: "Pokédex, attaques, talents, objets et types.",
   },
   {
     path: "/strategie",
@@ -72,22 +71,16 @@ export const pages = [
     description: "Espace prévu pour pokédex national.",
   },
   {
-    path: "/encyclopedie",
-    title: "Encyclopédie",
-    section: "Explorer",
-    description: "Espace prévu pour encyclopédie.",
-  },
-  {
     path: "/pokedex/regionaux",
     title: "Pokédex régionaux",
     section: "Explorer",
-    description: "Espace prévu pour pokédex régionaux.",
+    description: "Le Pokédex de chaque région, dans la numérotation de ses jeux.",
   },
   {
     path: "/pokedex/regionaux/$pokedexId",
     title: "Détail du Pokédex régional",
     section: "Explorer",
-    description: "Espace prévu pour détail du pokédex régional.",
+    description: "Pokémon d’un Pokédex régional, dans son ordre.",
   },
   {
     path: "/dex-custom",
@@ -221,13 +214,13 @@ export const pages = [
     path: "/encyclopedie/mecaniques",
     title: "Mécaniques",
     section: "Explorer",
-    description: "Espace prévu pour mécaniques.",
+    description: "Statistiques, dégâts, capture, reproduction : les règles du jeu expliquées.",
   },
   {
     path: "/encyclopedie/mecaniques/$slug",
     title: "Détail : Mécaniques",
     section: "Explorer",
-    description: "Espace prévu pour détail : mécaniques.",
+    description: "Explication d’une mécanique de jeu.",
   },
   {
     path: "/strategie/formats",
@@ -344,16 +337,28 @@ export const pages = [
     description: "Espace prévu pour compatibilité des transferts.",
   },
   {
-    path: "/collection/modeles",
-    title: "Modèles de collection",
+    path: "/collection/living-dex",
+    title: "Living Dex",
     section: "Collection",
-    description: "Espace prévu pour modèles de collection.",
+    description: "Une boîte par Pokémon : suivez votre Pokédex vivant, espèce par espèce.",
+  },
+  {
+    path: "/collection/living-dex-chromatique",
+    title: "Shiny Living Dex",
+    section: "Collection",
+    description: "Le Living Dex en version chromatique.",
   },
   {
     path: "/cartes",
-    title: "Catalogue de cartes",
+    title: "JCC",
     section: "Collection",
-    description: "Espace prévu pour catalogue de cartes.",
+    description: "Cartes et extensions du Jeu de Cartes à Collectionner.",
+  },
+  {
+    path: "/cartes-pocket",
+    title: "JCC Pocket",
+    section: "Collection",
+    description: "Cartes et extensions du JCC sur mobile (Pokémon TCG Pocket).",
   },
   {
     path: "/cartes/$carteId",
@@ -362,13 +367,7 @@ export const pages = [
     description: "Espace prévu pour fiche de carte.",
   },
   {
-    path: "/extensions",
-    title: "Extensions du JCC",
-    section: "Collection",
-    description: "Espace prévu pour extensions du jcc.",
-  },
-  {
-    path: "/extensions/$extensionId",
+    path: "/cartes/extensions/$extensionId",
     title: "Détail de l’extension",
     section: "Collection",
     description: "Espace prévu pour détail de l’extension.",
@@ -595,7 +594,7 @@ export const sections = [
     title: "Explorer",
     path: "/explorer",
     icon: CompassIcon,
-    description: "Pokédex, encyclopédie et recherche.",
+    description: "Pokédex, attaques, talents, objets et types.",
   },
   {
     title: "Stratégie",
@@ -626,12 +625,6 @@ export const sections = [
     path: "/outils",
     icon: WrenchIcon,
     description: "Calculateurs et outils pour préparer votre aventure.",
-  },
-  {
-    title: "Mon espace",
-    path: "/moi",
-    icon: UserIcon,
-    description: "Équipes, collections et progression personnelles.",
   },
 ] as const;
 export const exampleParams = {

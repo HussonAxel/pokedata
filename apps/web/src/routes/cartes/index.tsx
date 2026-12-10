@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { PlannedPage } from "@/features/navigation/planned-page";
 
 export const Route = createFileRoute("/cartes/")({
-  head: () => ({ meta: [{ title: "Catalogue de cartes · Pokedata" }] }),
+  head: () => ({ meta: [{ title: "JCC · Pokedata" }] }),
   component: Page,
 });
 

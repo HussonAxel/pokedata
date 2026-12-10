@@ -71,6 +71,9 @@ export function UserMenu() {
           <DropdownMenuItem render={<Link to="/moi/progression" />}>
             Ma progression
           </DropdownMenuItem>
+          <DropdownMenuItem render={<Link to="/moi/parametres" />}>
+            Paramètres du compte
+          </DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
