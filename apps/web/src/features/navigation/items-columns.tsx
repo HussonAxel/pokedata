@@ -2,7 +2,6 @@ import type { ComponentType } from "react";
 
 import { CustomDexLocationColumn, CustomDexPokemonColumn } from "@/features/custom-dex/columns";
 import {
-  BerryColumn,
   ItemColumn,
   MechanicColumn,
   MoveColumn,
@@ -39,7 +38,6 @@ export const ITEMS_COLUMNS = {
     label: "Mécaniques",
     pickLabel: "Changer de mécanique",
   },
-  baies: { Column: BerryColumn, label: "Baies", pickLabel: "Changer de baie" },
   dexCustom: {
     Column: CustomDexPokemonColumn,
     label: "Dex custom",

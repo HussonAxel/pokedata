@@ -3,7 +3,6 @@ import { useMemo } from "react";
 
 import { formatDamageClass } from "@/features/encyclopedia/format";
 import {
-  berryListOptions,
   itemListOptions,
   moveListOptions,
   talentListOptions,
@@ -25,7 +24,6 @@ export const searchQueries = () =>
     talentListOptions(SEARCH_SCOPE),
     moveListOptions(SEARCH_SCOPE),
     itemListOptions(SEARCH_SCOPE),
-    berryListOptions(SEARCH_SCOPE),
   ] as const;
 
 export type SearchResult = {
@@ -38,7 +36,7 @@ export type SearchResult = {
   text: string;
 };
 
-export type SearchCategory = "pokemon" | "talents" | "moves" | "items" | "berries";
+export type SearchCategory = "pokemon" | "talents" | "moves" | "items";
 
 /** Les entrées de `entries` qui contiennent `needle` (déjà normalisé), les `limit` premières. */
 export function matchEntries(entries: SearchResult[], needle: string, limit = RESULTS_PER_GROUP) {
@@ -57,7 +55,7 @@ export function matchEntries(entries: SearchResult[], needle: string, limit = RE
  * l'encyclopédie, déjà en cache, et une frappe ne coûte aucune requête.
  */
 export function useSearchCatalog(): Record<SearchCategory, SearchResult[]> {
-  const [pokemon, talents, moves, items, berries] = useSuspenseQueries({
+  const [pokemon, talents, moves, items] = useSuspenseQueries({
     queries: searchQueries(),
   });
 
@@ -91,14 +89,8 @@ export function useSearchCatalog(): Record<SearchCategory, SearchResult[]> {
         image: itemSpriteUrl(entry.identifier),
         text: normalizeSearch(entry.name),
       })),
-      berries: berries.data.entries.map((entry) => ({
-        identifier: entry.identifier,
-        name: entry.name,
-        image: itemSpriteUrl(entry.identifier),
-        text: normalizeSearch(entry.name),
-      })),
     }),
-    [pokemon.data, talents.data, moves.data, items.data, berries.data],
+    [pokemon.data, talents.data, moves.data, items.data],
   );
 }
 
@@ -115,7 +107,6 @@ export function useGlobalSearch(query: string) {
       talents: matchEntries(groups.talents, needle),
       moves: matchEntries(groups.moves, needle),
       items: matchEntries(groups.items, needle),
-      berries: matchEntries(groups.berries, needle),
     };
   }, [groups, query]);
 }

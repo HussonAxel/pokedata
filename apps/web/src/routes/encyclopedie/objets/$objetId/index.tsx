@@ -1,7 +1,5 @@
-import { Button } from "@pokedata/ui/components/button";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Link, createFileRoute, notFound } from "@tanstack/react-router";
-import { ArrowRightIcon } from "lucide-react";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 
 import { Fact, FactList } from "@/components/fact-list";
 import { PageContainer } from "@/components/page-container";
@@ -13,8 +11,13 @@ import {
   SectionHeader,
   SectionTitle,
 } from "@/components/section";
+import { BerrySections } from "@/features/encyclopedia/berry-sections";
 import { ItemSprite } from "@/features/encyclopedia/item-sprite";
-import { itemDetailOptions, itemListOptions } from "@/features/encyclopedia/queries";
+import {
+  berryDetailOptions,
+  itemDetailOptions,
+  itemListOptions,
+} from "@/features/encyclopedia/queries";
 import { encyclopediaSearchSchema } from "@/features/encyclopedia/search";
 
 export const Route = createFileRoute("/encyclopedie/objets/$objetId/")({
@@ -30,6 +33,11 @@ export const Route = createFileRoute("/encyclopedie/objets/$objetId/")({
       context.queryClient.ensureQueryData(itemListOptions(scope)),
     ]);
     if (!detail) throw notFound();
+    if (detail.isBerry) {
+      await context.queryClient.ensureQueryData(
+        berryDetailOptions({ identifier: params.objetId, ...scope }),
+      );
+    }
     return { name: detail.name };
   },
   head: ({ loaderData }) => ({
@@ -76,34 +84,15 @@ function Page() {
           <SectionTitle>Informations</SectionTitle>
         </SectionHeader>
         <SectionContent>
-          <div className="flex flex-col gap-5">
-            <FactList className="grid-cols-[repeat(auto-fill,minmax(10rem,1fr))]">
-              <Fact label="Catégorie">{data.category ?? "Non renseignée"}</Fact>
-              <Fact label="Prix en boutique">
-                {data.cost ? `${data.cost.toLocaleString("fr-FR")} ₽` : "Non vendu"}
-              </Fact>
-            </FactList>
-            {data.isBerry ? (
-              <Button
-                variant="outline"
-                size="sm"
-                nativeButton={false}
-                className="self-start"
-                render={
-                  <Link
-                    to="/encyclopedie/baies/$baieId"
-                    params={{ baieId: data.identifier }}
-                    search={{ gen }}
-                  />
-                }
-              >
-                Voir la fiche de la baie
-                <ArrowRightIcon data-icon="inline-end" />
-              </Button>
-            ) : null}
-          </div>
+          <FactList className="grid-cols-[repeat(auto-fill,minmax(10rem,1fr))]">
+            <Fact label="Catégorie">{data.category ?? "Non renseignée"}</Fact>
+            <Fact label="Prix en boutique">
+              {data.cost ? `${data.cost.toLocaleString("fr-FR")} ₽` : "Non vendu"}
+            </Fact>
+          </FactList>
         </SectionContent>
       </Section>
+      {data.isBerry ? <BerrySections identifier={data.identifier} gen={gen} /> : null}
     </PageContainer>
   );
 }

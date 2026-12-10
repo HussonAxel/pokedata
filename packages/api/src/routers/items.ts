@@ -76,25 +76,7 @@ const detail = publicProcedure.input(detailInput).handler(async ({ context, inpu
 
 export const itemsRouter = { list, detail };
 
-/** Baies, dans l'ordre du jeu ; leur identifiant d'URL est celui de l'objet. */
-const berryList = publicProcedure.input(scopeInput).handler(async ({ context, input }) => {
-  const entries = await context.db
-    .select({
-      id: berry.id,
-      identifier: item.identifier,
-      name: itemName.name,
-      firmness: berry.firmness,
-      naturalGiftType: type.identifier,
-    })
-    .from(berry)
-    .innerJoin(item, eq(item.id, berry.itemId))
-    .innerJoin(itemName, and(eq(itemName.itemId, item.id), eq(itemName.language, input.locale)))
-    .leftJoin(type, eq(type.id, berry.naturalGiftTypeId))
-    .orderBy(asc(berry.id));
-
-  return { generationId: input.generationId, entries };
-});
-
+/** Fiche de baie ; son identifiant d'URL est celui de l'objet. */
 const berryDetail = publicProcedure.input(detailInput).handler(async ({ context, input }) => {
   const [entry] = await context.db
     .select({
@@ -129,4 +111,4 @@ const berryDetail = publicProcedure.input(detailInput).handler(async ({ context,
   return { ...entry, flavors };
 });
 
-export const berriesRouter = { list: berryList, detail: berryDetail };
+export const berriesRouter = { detail: berryDetail };

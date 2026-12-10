@@ -13,13 +13,12 @@ import { searchQueries, useGlobalSearch } from "@/features/search/use-global-sea
 export const Route = createFileRoute("/recherche/")({
   validateSearch: z.object({ q: z.string().trim().max(50).optional() }),
   loader: async ({ context }) => {
-    const [pokemon, talents, moves, items, berries] = searchQueries();
+    const [pokemon, talents, moves, items] = searchQueries();
     await Promise.all([
       context.queryClient.ensureQueryData(pokemon),
       context.queryClient.ensureQueryData(talents),
       context.queryClient.ensureQueryData(moves),
       context.queryClient.ensureQueryData(items),
-      context.queryClient.ensureQueryData(berries),
     ]);
   },
   head: () => ({ meta: [{ title: "Recherche globale · Pokedata" }] }),
@@ -38,7 +37,7 @@ function Page() {
   return (
     <PageContainer className="max-w-4xl">
       <PageHeader>
-        <PageEyebrow>recherche ( pokémon, talents, attaques, objets, baies )</PageEyebrow>
+        <PageEyebrow>recherche ( pokémon, talents, attaques, objets )</PageEyebrow>
         <PageTitle>Recherche globale</PageTitle>
       </PageHeader>
 
@@ -162,27 +161,6 @@ function Page() {
                   <Link
                     to="/encyclopedie/objets/$objetId"
                     params={{ objetId: entry.identifier }}
-                    search={{ gen }}
-                  />
-                }
-              />
-            ))}
-          </SearchGroup>
-          <SearchGroup
-            id="baies"
-            title="Baies"
-            total={results.berries.total}
-            shown={results.berries.results.length}
-            allResults={<Link to="/encyclopedie/baies" search={{ q: query, gen }} />}
-          >
-            {results.berries.results.map((entry) => (
-              <SearchResultItem
-                key={entry.identifier}
-                name={entry.name}
-                link={
-                  <Link
-                    to="/encyclopedie/baies/$baieId"
-                    params={{ baieId: entry.identifier }}
                     search={{ gen }}
                   />
                 }

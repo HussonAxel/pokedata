@@ -18,7 +18,6 @@ import {
   ArrowRightIcon,
   BackpackIcon,
   ChevronRightIcon,
-  CherryIcon,
   CircleDotIcon,
   FileTextIcon,
   SearchIcon,
@@ -92,13 +91,6 @@ const categories: Record<SearchCategory, CategoryDefinition> = {
       navigate({ to: "/encyclopedie/objets/$objetId", params: { objetId }, search: { gen: GEN } }),
     openList: (navigate, q) => navigate({ to: "/encyclopedie/objets", search: { q, gen: GEN } }),
   },
-  berries: {
-    title: "Baies",
-    icon: CherryIcon,
-    openEntry: (navigate, baieId) =>
-      navigate({ to: "/encyclopedie/baies/$baieId", params: { baieId }, search: { gen: GEN } }),
-    openList: (navigate, q) => navigate({ to: "/encyclopedie/baies", search: { q, gen: GEN } }),
-  },
 };
 
 const categoryOrder = Object.keys(categories) as SearchCategory[];
@@ -122,12 +114,11 @@ export function SearchPalette() {
 
   // Le catalogue n'est chargé qu'à la première intention d'ouvrir la palette.
   const prefetch = useCallback(() => {
-    const [pokemon, talents, moves, items, berries] = searchQueries();
+    const [pokemon, talents, moves, items] = searchQueries();
     void queryClient.prefetchQuery(pokemon);
     void queryClient.prefetchQuery(talents);
     void queryClient.prefetchQuery(moves);
     void queryClient.prefetchQuery(items);
-    void queryClient.prefetchQuery(berries);
   }, [queryClient]);
 
   const show = useCallback(() => {
@@ -167,7 +158,7 @@ export function SearchPalette() {
           setOpen(next);
         }}
         title="Recherche"
-        description="Pokémon, talents, attaques, objets, baies et pages du site."
+        description="Pokémon, talents, attaques, objets et pages du site."
       >
         <Command
           shouldFilter={false}
