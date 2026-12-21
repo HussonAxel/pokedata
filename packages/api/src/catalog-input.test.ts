@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { withoutRedundantForms } from "./catalog-input";
+import { detailInput, withoutRedundantForms } from "./catalog-input";
 
 const variety = (identifier: string, speciesIdentifier = identifier) => ({
   identifier,
@@ -30,5 +30,19 @@ describe("withoutRedundantForms", () => {
       "raichu",
       "raichu-alola",
     ]);
+  });
+});
+
+describe("detailInput", () => {
+  const parse = (identifier: string) => detailInput.parse({ identifier }).identifier;
+
+  it("garde un identifiant du catalogue", () => {
+    expect(parse("raichu-alola")).toBe("raichu-alola");
+  });
+
+  it("rend introuvable un identifiant mal formé, sans erreur", () => {
+    expect(parse("a".repeat(81))).toBe("");
+    expect(parse("pikachu\0")).toBe("");
+    expect(parse("Pikachu !")).toBe("");
   });
 });

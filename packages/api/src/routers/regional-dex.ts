@@ -11,7 +11,7 @@ import {
 import { and, asc, eq, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import { locale } from "../catalog-input";
+import { identifier, locale } from "../catalog-input";
 import { publicProcedure } from "../index";
 
 /** Le Pokédex national a déjà sa propre page. */
@@ -42,7 +42,7 @@ const list = publicProcedure.input(z.object({ locale })).handler(async ({ contex
 
 /** Un Pokédex régional et ses espèces, dans sa numérotation. */
 const detail = publicProcedure
-  .input(z.object({ locale, identifier: z.string().min(1).max(80) }))
+  .input(z.object({ locale, identifier }))
   .handler(async ({ context, input }) => {
     const [entry] = await context.db
       .select({

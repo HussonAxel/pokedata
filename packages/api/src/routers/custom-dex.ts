@@ -3,13 +3,15 @@ import { z } from "zod";
 import { listCustomDexes, loadCustomDex } from "../custom-dex/store";
 import { publicProcedure } from "../index";
 
+/** Mal formés, un jeu ou une fiche sont introuvables, comme un `identifier` du catalogue. */
 const slug = z
   .string()
   .min(1)
   .max(60)
-  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+  .catch("");
 const dexInput = z.object({ slug });
-const entryInput = dexInput.extend({ identifier: z.string().min(1).max(120) });
+const entryInput = dexInput.extend({ identifier: z.string().max(120).catch("") });
 
 /** Pokédex de jeux modifiés importés, avec leurs effectifs. */
 const list = publicProcedure.handler(async ({ context }) => {

@@ -19,7 +19,7 @@ export const Route = createFileRoute("/login")({
   validateSearch: z.object({
     mode: z.enum(MODES).optional().catch(undefined),
     // Page à rouvrir après connexion ; vérifiée par `safeRedirect`.
-    redirect: z.string().max(500).optional(),
+    redirect: z.string().max(500).optional().catch(undefined),
   }),
   head: () => ({ meta: [{ title: "Connexion · Pokedata" }] }),
   component: Page,

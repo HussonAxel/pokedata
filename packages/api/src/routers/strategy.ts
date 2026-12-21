@@ -18,18 +18,18 @@ import { z } from "zod";
 
 import type { Context } from "../context";
 import { abilityDescription } from "../ability-description";
-import { locale, pokemonEntryColumns, withFormSuffix } from "../catalog-input";
+import { identifier, locale, pokemonEntryColumns, withFormSuffix } from "../catalog-input";
 import { itemDescription, moveDescription } from "../flavor-text";
 import { publicProcedure } from "../index";
 import { moveStatAt } from "../move-stat";
 import { topDuos } from "../strategy-cores";
 
+/** Mal formé, un format est introuvable, comme un `identifier`. */
 const formatId = z
   .string()
   .max(30)
-  .regex(/^gen\d[a-z0-9]+$/);
-
-const identifier = z.string().min(1).max(80);
+  .regex(/^gen\d[a-z0-9]+$/)
+  .catch("");
 
 const formatColumns = {
   id: competitiveFormat.id,

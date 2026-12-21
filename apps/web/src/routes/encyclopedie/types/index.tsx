@@ -7,11 +7,11 @@ import { GenerationSelect } from "@/components/generation-select";
 import { PageContainer } from "@/components/page-container";
 import { PageHeader, PageTitle } from "@/components/page-header";
 import { pokedexReferenceOptions, pokedexTypeChartOptions } from "@/features/pokedex/queries";
-import { LATEST_GENERATION } from "@/features/pokedex/search";
+import { generationSearchSchema } from "@/features/pokedex/search";
 
 /** La génération vit dans l'URL : une table se partage telle qu'elle est lue. */
 const searchSchema = z.object({
-  gen: z.coerce.number().int().min(1).max(LATEST_GENERATION).default(LATEST_GENERATION),
+  gen: generationSearchSchema,
 });
 
 export const Route = createFileRoute("/encyclopedie/types/")({
