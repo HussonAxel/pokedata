@@ -57,6 +57,9 @@ import { publicProcedure } from "../index";
 
 export { LATEST_GENERATION } from "../catalog-input";
 
+/** Nom anglais, pour que la recherche le trouve aussi. */
+const englishSpeciesName = alias(speciesName, "english_species_name");
+
 /**
  * Index compact du Pokédex : une ligne par variété par défaut, plus les formes
  * régionales (Alola, Galar, Hisui, Paldea) juste après leur espèce, sans
@@ -76,6 +79,7 @@ const index = publicProcedure
         speciesIdentifier: species.identifier,
         dexNumber: species.id,
         name: speciesName.name,
+        englishName: englishSpeciesName.name,
         types: sql<string[]>`array_agg(${type.identifier} order by ${pokemonType.slot})`,
       })
       .from(pokemon)
@@ -83,6 +87,10 @@ const index = publicProcedure
       .innerJoin(
         speciesName,
         and(eq(speciesName.speciesId, species.id), eq(speciesName.language, input.locale)),
+      )
+      .leftJoin(
+        englishSpeciesName,
+        and(eq(englishSpeciesName.speciesId, species.id), eq(englishSpeciesName.language, "en")),
       )
       .innerJoin(
         pokemonType,
@@ -94,7 +102,7 @@ const index = publicProcedure
         ),
       )
       .innerJoin(type, eq(type.id, pokemonType.typeId))
-      .groupBy(pokemon.id, species.id, speciesName.name)
+      .groupBy(pokemon.id, species.id, speciesName.name, englishSpeciesName.name)
       .orderBy(asc(species.id), asc(pokemon.id));
 
     const entries = rows.flatMap(({ isDefault, speciesIdentifier, ...row }) => {

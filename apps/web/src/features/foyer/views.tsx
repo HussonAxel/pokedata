@@ -13,6 +13,8 @@ import { Button } from "@pokedata/ui/components/button";
 import { cn } from "@pokedata/ui/lib/utils";
 import { type CSSProperties, useDeferredValue, useMemo, useState } from "react";
 
+import { matchesSearch, normalizeSearch } from "@/lib/text-search";
+
 import { CostList, MonSprite, formatAmount } from "./foyer-ui";
 
 type Apply = (result: ActionResult, success?: string) => boolean;
@@ -41,7 +43,7 @@ export function DexView({
   const [region, setRegion] = useState(0);
   const [query, setQuery] = useState("");
   const [reveal, setReveal] = useState(false);
-  const search = useDeferredValue(query.trim().toLowerCase());
+  const search = useDeferredValue(normalizeSearch(query));
   const caught = useMemo(() => new Set(state.caught), [state.caught]);
   const seen = useMemo(() => new Set(state.seen), [state.seen]);
   const all = useMemo(() => [...dex.values()], [dex]);
@@ -51,7 +53,7 @@ export function DexView({
       (!region || species.generation === region) &&
       (!search ||
         String(species.id) === search ||
-        ((reveal || seen.has(species.id)) && species.name.toLowerCase().includes(search))),
+        ((reveal || seen.has(species.id)) && matchesSearch(normalizeSearch(species.name), search))),
   );
 
   return (

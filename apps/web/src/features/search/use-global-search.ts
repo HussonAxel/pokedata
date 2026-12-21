@@ -7,15 +7,13 @@ import {
   moveListOptions,
   talentListOptions,
 } from "@/features/encyclopedia/queries";
-import { normalizeSearch } from "@/features/encyclopedia/search";
 import { formatDexNumber } from "@/features/pokedex/dex-number";
 import { pokedexIndexOptions } from "@/features/pokedex/queries";
 import { itemSpriteUrl, spriteUrl } from "@/features/pokedex/sprites";
+import { matchEntries, type SearchResult } from "@/features/search/match-entries";
+import { normalizeSearch, searchText } from "@/lib/text-search";
 
 export const SEARCH_SCOPE = { locale: "fr", generationId: 9 } as const;
-
-/** Résultats affichés par catégorie ; le reste se trouve dans la liste dédiée. */
-export const RESULTS_PER_GROUP = 8;
 
 /** Les listes interrogées par la recherche, dans un ordre fixe. */
 export const searchQueries = () =>
@@ -26,29 +24,7 @@ export const searchQueries = () =>
     itemListOptions(SEARCH_SCOPE),
   ] as const;
 
-export type SearchResult = {
-  identifier: string;
-  name: string;
-  detail?: string;
-  /** Visuel de la ligne : sprite de jeu, sprite d'objet ou icône de type. */
-  image?: string;
-  /** Texte comparé à la recherche, déjà normalisé : nom, et numéro pour les Pokémon. */
-  text: string;
-};
-
 export type SearchCategory = "pokemon" | "talents" | "moves" | "items";
-
-/** Les entrées de `entries` qui contiennent `needle` (déjà normalisé), les `limit` premières. */
-export function matchEntries(entries: SearchResult[], needle: string, limit = RESULTS_PER_GROUP) {
-  const found = entries.filter((entry) => entry.text.includes(needle));
-  // Les noms qui commencent par la recherche passent devant ; le tri est stable.
-  found.sort(
-    (a, b) =>
-      Number(!normalizeSearch(a.name).startsWith(needle)) -
-      Number(!normalizeSearch(b.name).startsWith(needle)),
-  );
-  return { total: found.length, results: found.slice(0, limit) };
-}
 
 /**
  * Le catalogue comparable, par catégorie : les listes sont celles des colonnes de
@@ -65,29 +41,33 @@ export function useSearchCatalog(): Record<SearchCategory, SearchResult[]> {
       pokemon: pokemon.data.entries.map((entry) => ({
         identifier: entry.identifier,
         name: entry.name,
+        englishName: entry.englishName,
         detail: `N° ${formatDexNumber(entry.dexNumber)}`,
         image: spriteUrl(entry.id),
-        text: normalizeSearch(`${entry.name} ${formatDexNumber(entry.dexNumber)}`),
+        text: searchText(entry.name, entry.englishName, formatDexNumber(entry.dexNumber)),
       })),
       talents: talents.data.entries.map((entry) => ({
         identifier: entry.identifier,
         name: entry.name,
+        englishName: entry.englishName,
         detail: `Génération ${entry.introducedIn}`,
-        text: normalizeSearch(entry.name),
+        text: searchText(entry.name, entry.englishName),
       })),
       moves: moves.data.entries.map((entry) => ({
         identifier: entry.identifier,
         name: entry.name,
+        englishName: entry.englishName,
         detail: formatDamageClass(entry.damageClass),
         image: `/pokemon-types/${entry.type}.svg`,
-        text: normalizeSearch(entry.name),
+        text: searchText(entry.name, entry.englishName),
       })),
       items: items.data.entries.map((entry) => ({
         identifier: entry.identifier,
         name: entry.name,
+        englishName: entry.englishName,
         detail: entry.category ?? undefined,
         image: itemSpriteUrl(entry.identifier),
-        text: normalizeSearch(entry.name),
+        text: searchText(entry.name, entry.englishName),
       })),
     }),
     [pokemon.data, talents.data, moves.data, items.data],

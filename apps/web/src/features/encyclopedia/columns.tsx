@@ -30,6 +30,7 @@ export function TalentColumn(props: ColumnProps) {
       data.entries.map((entry) => ({
         identifier: entry.identifier,
         name: entry.name,
+        englishName: entry.englishName,
       })),
     [data.entries],
   );
@@ -61,6 +62,7 @@ export function MoveColumn(props: ColumnProps) {
       data.entries.map((entry) => ({
         identifier: entry.identifier,
         name: entry.name,
+        englishName: entry.englishName,
         media: <TypeBadge identifier={entry.type} />,
         meta: (
           <span className="flex items-center gap-2 whitespace-nowrap">
@@ -99,6 +101,7 @@ export function ItemColumn(props: ColumnProps) {
       data.entries.map((entry) => ({
         identifier: entry.identifier,
         name: entry.name,
+        englishName: entry.englishName,
         media: <ItemSprite identifier={entry.identifier} />,
         meta: entry.machineMove ?? entry.category ?? undefined,
       })),

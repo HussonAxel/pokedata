@@ -12,12 +12,16 @@ import {
   versionGroup,
 } from "@pokedata/db/schema/catalog";
 import { and, asc, eq, isNull, ne, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 
 import { detailInput, scopeInput } from "../catalog-input";
 import { itemDescription } from "../flavor-text";
 import { publicProcedure } from "../index";
 
 const UNUSED_CATEGORY = "unused";
+
+/** Nom anglais, pour que la recherche le trouve aussi. */
+const englishItemName = alias(itemName, "english_item_name");
 
 /** Objets traduits dans la langue consultée, par ordre alphabétique. */
 const list = publicProcedure.input(scopeInput).handler(async ({ context, input }) => {
@@ -26,6 +30,7 @@ const list = publicProcedure.input(scopeInput).handler(async ({ context, input }
       id: item.id,
       identifier: item.identifier,
       name: itemName.name,
+      englishName: englishItemName.name,
       category: itemCategoryName.name,
       // Capsule : l'attaque enseignée dans le jeu le plus récent de la génération consultée.
       machineMove: sql<string | null>`(
@@ -40,6 +45,10 @@ const list = publicProcedure.input(scopeInput).handler(async ({ context, input }
     })
     .from(item)
     .innerJoin(itemName, and(eq(itemName.itemId, item.id), eq(itemName.language, input.locale)))
+    .leftJoin(
+      englishItemName,
+      and(eq(englishItemName.itemId, item.id), eq(englishItemName.language, "en")),
+    )
     .leftJoin(itemCategory, eq(itemCategory.id, item.categoryId))
     .leftJoin(
       itemCategoryName,

@@ -9,9 +9,10 @@ import { PageContainer } from "@/components/page-container";
 import { PageHeader, PageTitle } from "@/components/page-header";
 import { SearchGroup, SearchResultItem } from "@/features/search/search-results";
 import { searchQueries, useGlobalSearch } from "@/features/search/use-global-search";
+import { searchQuerySchema } from "@/lib/text-search";
 
 export const Route = createFileRoute("/recherche/")({
-  validateSearch: z.object({ q: z.string().trim().max(50).optional() }),
+  validateSearch: z.object({ q: searchQuerySchema }),
   loader: async ({ context }) => {
     const [pokemon, talents, moves, items] = searchQueries();
     await Promise.all([
@@ -65,7 +66,7 @@ function Page() {
           <EmptyHeader>
             <EmptyTitle>Que cherchez-vous ?</EmptyTitle>
             <EmptyDescription>
-              Saisissez au moins deux lettres, ou un numéro de Pokédex.
+              Saisissez au moins deux lettres d’un nom français ou anglais, ou un numéro de Pokédex.
             </EmptyDescription>
           </EmptyHeader>
         </Empty>

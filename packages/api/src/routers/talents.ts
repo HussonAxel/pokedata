@@ -7,6 +7,7 @@ import {
   speciesName,
 } from "@pokedata/db/schema/catalog";
 import { and, asc, eq, lte } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 
 import { abilityDescription } from "../ability-description";
 import {
@@ -18,6 +19,9 @@ import {
 } from "../catalog-input";
 import { publicProcedure } from "../index";
 
+/** Nom anglais, pour que la recherche le trouve aussi. */
+const englishAbilityName = alias(abilityName, "english_ability_name");
+
 /** Talents connus à la génération consultée, par ordre alphabétique. */
 const list = publicProcedure.input(scopeInput).handler(async ({ context, input }) => {
   const entries = await context.db
@@ -25,12 +29,17 @@ const list = publicProcedure.input(scopeInput).handler(async ({ context, input }
       id: ability.id,
       identifier: ability.identifier,
       name: abilityName.name,
+      englishName: englishAbilityName.name,
       introducedIn: ability.generationId,
     })
     .from(ability)
     .innerJoin(
       abilityName,
       and(eq(abilityName.abilityId, ability.id), eq(abilityName.language, input.locale)),
+    )
+    .leftJoin(
+      englishAbilityName,
+      and(eq(englishAbilityName.abilityId, ability.id), eq(englishAbilityName.language, "en")),
     )
     .where(lte(ability.generationId, input.generationId))
     .orderBy(asc(abilityName.name));

@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { searchQuerySchema } from "@/lib/text-search";
+
 /** Onglets d'une fiche du dex custom : l'identifiant vit dans l'URL, les libellés ici. */
 export const CUSTOM_DEX_TABS = [
   ["apercu", "Aperçu"],
@@ -15,7 +17,7 @@ export type CustomDexTab = (typeof CUSTOM_DEX_TABS)[number][0];
  * ouvrir une fiche ne réinitialise pas la recherche.
  */
 export const customDexSearchSchema = z.object({
-  q: z.string().trim().max(50).optional(),
+  q: searchQuerySchema,
   onglet: z.enum(CUSTOM_DEX_TABS.map(([id]) => id) as [CustomDexTab, ...CustomDexTab[]]).optional(),
 });
 
