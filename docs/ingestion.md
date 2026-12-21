@@ -71,27 +71,51 @@ tracée avec son erreur.
 ## Données historiques
 
 Les valeurs qui changent d'une époque à l'autre sont résolues **une fois à
-l'import**, et matérialisées par génération : `pokemon_type`, `pokemon_stat` et
-`type_efficacy` portent toutes une colonne `generation_id`. Une requête
-applicative n'a donc jamais à arbitrer entre valeur courante et valeur passée.
+l'import**, et matérialisées par génération : `pokemon_type`, `pokemon_stat`,
+`pokemon_ability` et `type_efficacy` portent toutes une colonne `generation_id`.
+Une requête applicative n'a donc jamais à arbitrer entre valeur courante et valeur
+passée.
 
-Les deux tables historiques de veekun n'ont pas la même sémantique, et les
+Les attaques sont matérialisées **par jeu** (`move_stat.version_group_id`), car elles
+changent parfois au sein d'une génération : Hypnose a 70 de précision dans Diamant et
+Perle, 60 à partir de Platine. Quand le jeu n'est pas connu (page d'une attaque, liste
+d'un type), `moveStatAt` dans `packages/api/src/move-stat.ts` prend le dernier jeu
+principal de la génération. Les colonnes de valeurs de `move` sont les valeurs
+actuelles : ne pas les afficher.
+
+Les tables historiques de la source n'ont pas toutes la même sémantique, et les
 confondre produit des données fausses :
 
-| Table source         | Sémantique                                             | Résolution                                                         |
-| -------------------- | ------------------------------------------------------ | ------------------------------------------------------------------ |
-| `pokemon_types_past` | typage **complet** d'une génération                    | remplace tous les slots                                            |
-| `pokemon_stats_past` | correctif **partiel**, seulement les valeurs modifiées | remplace statistique par statistique, repli sur la valeur courante |
+| Table source             | Sémantique                                                                                     | Résolution                                                         |
+| ------------------------ | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `pokemon_types_past`     | typage **complet** d'une génération                                                            | remplace tous les slots                                            |
+| `pokemon_stats_past`     | correctif **partiel**, seulement les valeurs modifiées                                         | remplace statistique par statistique, repli sur la valeur courante |
+| `pokemon_abilities_past` | correctif **partiel** ; un talent vide signifie que l'emplacement n'existait pas               | remplace emplacement par emplacement, repli sur le talent courant  |
+| `move_changelog`         | valeur **avant** le changement survenu dans `changed_in_version_group_id`, colonne par colonne | première valeur postérieure au jeu, repli sur la valeur courante   |
 
-Dans les deux cas, une ligne historique s'applique jusqu'à sa génération incluse.
+Dans les trois tables `*_past`, une ligne s'applique jusqu'à sa génération incluse.
+Dans `move_changelog`, elle s'applique jusqu'au jeu **précédant** celui indiqué.
 
-Deux autres règles sont encodées dans la transformation :
+D'autres règles sont encodées dans la transformation :
 
 - La première génération n'avait qu'une statistique `special` (id 9), scindée en
   Spéciale Attaque et Spéciale Défense à partir de la deuxième. Le périmètre des
   statistiques dépend donc de la génération.
 - Une variété n'existe pas avant l'introduction de sa forme : Raichu d'Alola
   appartient à une espèce de première génération mais n'apparaît qu'en septième.
+- Les talents existent à partir de la troisième génération, les talents cachés à
+  partir de la cinquième.
+- Jusqu'à la troisième génération, la catégorie d'une attaque offensive (physique ou
+  spéciale) dépend de son type, pas de l'attaque.
+- Malédiction avait le type « ??? » jusqu'en quatrième génération. Ce type n'est pas
+  importé : l'attaque est rattachée au type Spectre à toutes les générations.
+- Une attaque apprise à plusieurs niveaux garde une ligne par niveau dans
+  `pokemon_move`.
+
+Limites de la source, à ne pas corriger à la main : elle ne suit pas les changements
+de catégorie après la quatrième génération (Sheauriken était physique en sixième), ni
+les valeurs propres à Légendes : Arceus, Légendes : Z-A et Champions. Quelques formes
+n'y ont ni talent ni attaque, dont les Gigamax pour les attaques.
 
 Contrôles de non-régression utiles après un import :
 
@@ -103,6 +127,23 @@ select generation_id, factor from type_efficacy
  where damage_type_id = 8 and target_type_id = 14;
 -- Pikachu : 5 statistiques en gen 1 dont `special`, 6 ensuite
 select generation_id, count(*) from pokemon_stat where pokemon_id = 25 group by 1;
+-- Ectoplasma : Lévitation de la gen 3 à la gen 6, Corps Maudit ensuite, rien avant
+select pa.generation_id, a.identifier from pokemon_ability pa
+  join ability a on a.id = pa.ability_id where pa.pokemon_id = 94 order by 1;
+-- Morsure : Normal physique en gen 1, Ténèbres spéciale en gen 2-3, physique ensuite
+select vg.generation_id, t.identifier, ms.damage_class from move_stat ms
+  join version_group vg on vg.id = ms.version_group_id join type t on t.id = ms.type_id
+ where ms.move_id = 44 group by 1, 2, 3 order by 1;
+-- Hypnose : 70 de précision dans Diamant et Perle seulement
+select vg.identifier from move_stat ms join version_group vg on vg.id = ms.version_group_id
+ where ms.move_id = 95 and ms.accuracy = 70;
+-- Les formes ont des talents et des attaques (Raichu d'Alola)
+select count(distinct pa.ability_id), count(distinct pm.move_id) from pokemon p
+  join pokemon_ability pa on pa.pokemon_id = p.id
+  join pokemon_move pm on pm.pokemon_id = p.id where p.identifier = 'raichu-alola';
+-- Aucune attaque apprise sans valeurs dans son jeu : 0
+select count(*) from pokemon_move pm
+  left join move_stat ms using (move_id, version_group_id) where ms.move_id is null;
 ```
 
 ## Points d'attention

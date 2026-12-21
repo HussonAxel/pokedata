@@ -3,7 +3,6 @@ import {
   abilityName,
   pokemon,
   pokemonAbility,
-  pokemonType,
   species,
   speciesName,
 } from "@pokedata/db/schema/catalog";
@@ -11,11 +10,11 @@ import { and, asc, eq, lte } from "drizzle-orm";
 
 import { abilityDescription } from "../ability-description";
 import {
-  HIDDEN_ABILITY_GENERATION,
   detailInput,
   pokemonEntryColumns,
   scopeInput,
   withFormSuffix,
+  withoutRedundantForms,
 } from "../catalog-input";
 import { publicProcedure } from "../index";
 
@@ -73,27 +72,15 @@ const detail = publicProcedure.input(detailInput).handler(async ({ context, inpu
       speciesName,
       and(eq(speciesName.speciesId, species.id), eq(speciesName.language, input.locale)),
     )
-    .innerJoin(
-      pokemonType,
-      // Comme dans l'index du Pokédex : une variété absente à cette génération
-      // n'a aucune ligne de typage et disparaît de la liste.
-      and(
-        eq(pokemonType.pokemonId, pokemon.id),
-        eq(pokemonType.generationId, input.generationId),
-        eq(pokemonType.slot, 1),
-      ),
-    )
     .where(
       and(
         eq(pokemonAbility.abilityId, entry.id),
-        input.generationId < HIDDEN_ABILITY_GENERATION
-          ? eq(pokemonAbility.isHidden, false)
-          : undefined,
+        eq(pokemonAbility.generationId, input.generationId),
       ),
     )
     .orderBy(asc(species.id), asc(pokemon.id));
 
-  return { ...entry, pokemon: withFormSuffix(holders) };
+  return { ...entry, pokemon: withFormSuffix(withoutRedundantForms(holders)) };
 });
 
 export const talentsRouter = { list, detail };

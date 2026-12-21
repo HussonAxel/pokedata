@@ -18,6 +18,7 @@ import {
   locationName,
   move,
   moveName,
+  moveStat,
   pokemonAbility,
   pokemonEggGroup,
   pokemonEvolution,
@@ -43,7 +44,7 @@ import { z } from "zod";
 import type { Context } from "../context";
 import { abilityDescription } from "../ability-description";
 import { moveDescription } from "../flavor-text";
-import { HIDDEN_ABILITY_GENERATION, generationId, locale } from "../catalog-input";
+import { generationId, locale } from "../catalog-input";
 import {
   conditionsForForm,
   conditionsForGeneration,
@@ -198,13 +199,21 @@ const detail = publicProcedure
         isMythical: species.isMythical,
         speciesId: species.id,
         introducedIn: species.generationId,
+        // La source ne répertorie que les variétés par défaut : une forme suit son espèce,
+        // une fois apparue (elle a alors un typage).
         isAvailableInGeneration: sql<boolean>`exists (
           select 1
             from staging.pokemon_game_indices game_index
+            join pokemon variety on variety.id = game_index.pokemon_id::int
             join version game_version on game_version.id = game_index.version_id::int
             join version_group game_group on game_group.id = game_version.version_group_id
-           where game_index.pokemon_id::int = ${pokemon.id}
+           where variety.species_id = ${species.id}
              and game_group.generation_id = ${input.generationId}
+        ) and exists (
+          select 1
+            from pokemon_type own_type
+           where own_type.pokemon_id = ${pokemon.id}
+             and own_type.generation_id = ${input.generationId}
         )`,
       })
       .from(pokemon)
@@ -392,10 +401,7 @@ const detail = publicProcedure
         .where(
           and(
             eq(pokemonAbility.pokemonId, entry.id),
-            // Pas de talent caché avant la cinquième génération.
-            input.generationId < HIDDEN_ABILITY_GENERATION
-              ? eq(pokemonAbility.isHidden, false)
-              : undefined,
+            eq(pokemonAbility.generationId, input.generationId),
           ),
         )
         .orderBy(asc(pokemonAbility.slot)),
@@ -404,12 +410,11 @@ const detail = publicProcedure
           id: move.id,
           identifier: move.identifier,
           name: moveName.name,
-          typeId: move.typeId,
-          power: move.power,
-          pp: move.pp,
-          accuracy: move.accuracy,
-          priority: move.priority,
-          damageClass: move.damageClass,
+          power: moveStat.power,
+          pp: moveStat.pp,
+          accuracy: moveStat.accuracy,
+          priority: moveStat.priority,
+          damageClass: moveStat.damageClass,
           typeIdentifier: type.identifier,
           methodId: pokemonMove.methodId,
           level: pokemonMove.level,
@@ -419,7 +424,15 @@ const detail = publicProcedure
         .from(pokemonMove)
         .innerJoin(move, eq(move.id, pokemonMove.moveId))
         .innerJoin(moveName, and(eq(moveName.moveId, move.id), eq(moveName.language, input.locale)))
-        .leftJoin(type, eq(type.id, move.typeId))
+        // Valeurs de l'attaque dans le jeu où elle est apprise.
+        .innerJoin(
+          moveStat,
+          and(
+            eq(moveStat.moveId, pokemonMove.moveId),
+            eq(moveStat.versionGroupId, pokemonMove.versionGroupId),
+          ),
+        )
+        .innerJoin(type, eq(type.id, moveStat.typeId))
         .innerJoin(
           versionGroup,
           and(
@@ -795,10 +808,7 @@ const preview = publicProcedure
         .where(
           and(
             eq(pokemonAbility.pokemonId, entry.id),
-            // Pas de talent caché avant la cinquième génération.
-            input.generationId < HIDDEN_ABILITY_GENERATION
-              ? eq(pokemonAbility.isHidden, false)
-              : undefined,
+            eq(pokemonAbility.generationId, input.generationId),
           ),
         )
         .orderBy(asc(pokemonAbility.slot)),

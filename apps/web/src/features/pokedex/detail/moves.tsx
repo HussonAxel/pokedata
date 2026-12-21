@@ -45,13 +45,21 @@ export function MovesSection() {
     ),
   ].sort((a, b) => a - b);
   const activeMethod = method !== null && methods.includes(method) ? method : null;
-  // Une ligne par attaque, méthode et niveau ; sans filtre de jeu, les jeux ne sont listés
-  // que s'ils ne couvrent pas toute la génération.
+  // Une ligne par attaque, méthode, niveau et valeurs (Hypnose est moins précise dès Platine) ;
+  // sans filtre de jeu, les jeux ne sont listés que s'ils ne couvrent pas toute la génération.
   const rows = new Map<string, { move: Move; versionGroupIds: number[] }>();
   for (const move of pokemon.moves) {
     if (activeMethod !== null && move.methodId !== activeMethod) continue;
     if (activeGroup !== null && move.versionGroupId !== activeGroup) continue;
-    const key = `${move.id}-${move.methodId}-${move.level}`;
+    const key = [
+      move.id,
+      move.methodId,
+      move.level,
+      move.typeIdentifier,
+      move.power,
+      move.pp,
+      move.accuracy,
+    ].join("-");
     const row = rows.get(key);
     if (row) row.versionGroupIds.push(move.versionGroupId);
     else rows.set(key, { move, versionGroupIds: [move.versionGroupId] });
@@ -114,11 +122,7 @@ export function MovesSection() {
                         </div>
                       </TableCell>
                       <TableCell>
-                        {move.typeIdentifier ? (
-                          <TypeBadgeLink identifier={move.typeIdentifier} />
-                        ) : (
-                          "—"
-                        )}
+                        <TypeBadgeLink identifier={move.typeIdentifier} />
                       </TableCell>
                       <TableCell>
                         <MoveCategoryIcon damageClass={move.damageClass} />

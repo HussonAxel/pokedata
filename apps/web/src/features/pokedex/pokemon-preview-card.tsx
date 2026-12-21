@@ -109,21 +109,24 @@ export function PokemonPreview({ identifier, gen }: { identifier: string; gen: n
       </div>
 
       <div className="flex flex-col gap-3 px-4 pt-3">
-        <div className="flex flex-col gap-1.5">
-          <span className="text-xs font-medium text-muted-foreground">Talents</span>
-          <ul className="flex flex-wrap gap-1.5">
-            {data.abilities.map((ability) => (
-              <li
-                key={ability.id}
-                className="rounded-md border px-2 py-1 text-xs"
-                title={ability.isHidden ? "Talent caché" : undefined}
-              >
-                {ability.name}
-                {ability.isHidden ? " · caché" : ""}
-              </li>
-            ))}
-          </ul>
-        </div>
+        {/* Pas de talent avant la troisième génération. */}
+        {data.abilities.length ? (
+          <div className="flex flex-col gap-1.5">
+            <span className="text-xs font-medium text-muted-foreground">Talents</span>
+            <ul className="flex flex-wrap gap-1.5">
+              {data.abilities.map((ability) => (
+                <li
+                  key={ability.id}
+                  className="rounded-md border px-2 py-1 text-xs"
+                  title={ability.isHidden ? "Talent caché" : undefined}
+                >
+                  {ability.name}
+                  {ability.isHidden ? " · caché" : ""}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
 
         <div className="flex flex-col gap-1.5">
           <span className="text-xs font-medium text-muted-foreground">Couverture défensive</span>

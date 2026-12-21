@@ -222,6 +222,9 @@ function loadDex(db: Context["db"]): Promise<Species[]> {
       type_gen as (
         select pokemon_id, max(generation_id) as gid from pokemon_type group by pokemon_id
       ),
+      ability_gen as (
+        select pokemon_id, max(generation_id) as gid from pokemon_ability group by pokemon_id
+      ),
       abilities as (
         select pa.pokemon_id,
           array[
@@ -230,6 +233,7 @@ function loadDex(db: Context["db"]): Promise<Species[]> {
             max(a.identifier) filter (where pa.slot = 3)
           ] as abilities
         from pokemon_ability pa
+        join ability_gen g on g.pokemon_id = pa.pokemon_id and g.gid = pa.generation_id
         join ability a on a.id = pa.ability_id
         group by pa.pokemon_id
       ),

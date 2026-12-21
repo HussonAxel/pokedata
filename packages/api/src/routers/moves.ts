@@ -1,6 +1,7 @@
 import {
   move,
   moveName,
+  moveStat,
   pokemon,
   pokemonMove,
   pokemonType,
@@ -12,9 +13,16 @@ import {
 } from "@pokedata/db/schema/catalog";
 import { and, asc, eq, lte, sql } from "drizzle-orm";
 
-import { detailInput, pokemonEntryColumns, scopeInput, withFormSuffix } from "../catalog-input";
+import {
+  detailInput,
+  pokemonEntryColumns,
+  scopeInput,
+  withFormSuffix,
+  withoutRedundantForms,
+} from "../catalog-input";
 import { moveDescription } from "../flavor-text";
 import { publicProcedure } from "../index";
+import { moveStatAt } from "../move-stat";
 
 /** Montée de niveau, dans `pokemon_move.method_id`. */
 const LEVEL_UP_METHOD = 1;
@@ -27,12 +35,13 @@ const list = publicProcedure.input(scopeInput).handler(async ({ context, input }
       identifier: move.identifier,
       name: moveName.name,
       type: type.identifier,
-      damageClass: move.damageClass,
-      power: move.power,
+      damageClass: moveStat.damageClass,
+      power: moveStat.power,
     })
     .from(move)
     .innerJoin(moveName, and(eq(moveName.moveId, move.id), eq(moveName.language, input.locale)))
-    .innerJoin(type, eq(type.id, move.typeId))
+    .innerJoin(moveStat, moveStatAt(input.generationId))
+    .innerJoin(type, eq(type.id, moveStat.typeId))
     .where(lte(move.generationId, input.generationId))
     .orderBy(asc(moveName.name));
 
@@ -47,17 +56,18 @@ const detail = publicProcedure.input(detailInput).handler(async ({ context, inpu
       name: moveName.name,
       introducedIn: move.generationId,
       type: { identifier: type.identifier, name: typeName.name },
-      damageClass: move.damageClass,
-      power: move.power,
-      accuracy: move.accuracy,
-      pp: move.pp,
-      priority: move.priority,
-      effectChance: move.effectChance,
+      damageClass: moveStat.damageClass,
+      power: moveStat.power,
+      accuracy: moveStat.accuracy,
+      pp: moveStat.pp,
+      priority: moveStat.priority,
+      effectChance: moveStat.effectChance,
       description: moveDescription(move.id, input.locale, input.generationId),
     })
     .from(move)
     .innerJoin(moveName, and(eq(moveName.moveId, move.id), eq(moveName.language, input.locale)))
-    .innerJoin(type, eq(type.id, move.typeId))
+    .innerJoin(moveStat, moveStatAt(input.generationId))
+    .innerJoin(type, eq(type.id, moveStat.typeId))
     .innerJoin(typeName, and(eq(typeName.typeId, type.id), eq(typeName.language, input.locale)))
     .where(and(eq(move.identifier, input.identifier), lte(move.generationId, input.generationId)))
     .limit(1);
@@ -102,7 +112,7 @@ const detail = publicProcedure.input(detailInput).handler(async ({ context, inpu
     .groupBy(pokemon.id, species.id, speciesName.name)
     .orderBy(asc(species.id), asc(pokemon.id));
 
-  return { ...entry, learners: withFormSuffix(learners) };
+  return { ...entry, learners: withFormSuffix(withoutRedundantForms(learners)) };
 });
 
 export const movesRouter = { list, detail };

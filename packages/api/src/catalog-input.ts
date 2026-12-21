@@ -1,16 +1,13 @@
 import { pokemon, species, speciesName } from "@pokedata/db/schema/catalog";
 import { z } from "zod";
 
-import { formSuffix } from "./evolution-family";
+import { formSuffix, isRegionalForm } from "./evolution-family";
 
 /**
  * Génération par défaut du catalogue. À dériver de `select max(id) from generation`
  * le jour où le sélecteur de version sera exposé dans l'interface.
  */
 export const LATEST_GENERATION = 9;
-
-/** Les talents cachés apparaissent en génération 5 (Noir et Blanc). */
-export const HIDDEN_ABILITY_GENERATION = 5;
 
 export const locale = z.enum(["fr", "en"]).default("fr");
 export const generationId = z
@@ -35,6 +32,25 @@ export const pokemonEntryColumns = {
   dexNumber: species.id,
   name: speciesName.name,
 };
+
+/**
+ * Retire les formes qui n'apprennent rien au lecteur d'une liste : une forme n'y a sa
+ * ligne que si elle est régionale, ou si la variété par défaut de son espèce n'y est
+ * pas (Motisma Lavage pour Hydrocanon, mais pas les treize couleurs de Météno).
+ */
+export function withoutRedundantForms<
+  T extends { identifier: string; isDefault: boolean; speciesIdentifier: string },
+>(rows: T[]) {
+  const listedByDefault = new Set(
+    rows.flatMap((row) => (row.isDefault ? [row.speciesIdentifier] : [])),
+  );
+  return rows.filter(
+    (row) =>
+      row.isDefault ||
+      !listedByDefault.has(row.speciesIdentifier) ||
+      isRegionalForm(formSuffix(row)),
+  );
+}
 
 /** Remplace les colonnes techniques d'une variété par son suffixe de forme. */
 export function withFormSuffix<
