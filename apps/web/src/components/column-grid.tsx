@@ -35,6 +35,33 @@ export function useGridLanes(
 }
 
 /**
+ * Garde la ligne ouverte en vue : à l'arrivée sur une fiche par son lien, puis chaque fois
+ * que `layout` change. La place d'une ligne dépend du nombre de cartes par ligne, qui n'est
+ * connu qu'une fois la colonne mesurée et change quand elle se resserre à côté d'une fiche.
+ * Ouvrir une autre ligne ne déplace pas la liste.
+ */
+export function useCenteredSelection({
+  virtualizer,
+  viewport,
+  selectedIndex,
+  layout,
+}: {
+  virtualizer: Virtualizer<HTMLDivElement, Element>;
+  viewport: HTMLElement | null;
+  /** `-1` si aucune fiche n'est ouverte. */
+  selectedIndex: number;
+  /** Tout ce qui déplace les lignes : cartes par ligne, hauteur des cartes, génération. */
+  layout: string;
+}) {
+  useEffect(() => {
+    if (!viewport || selectedIndex < 0) return;
+    virtualizer.scrollToIndex(selectedIndex, { align: "center" });
+    // Un clic change `selectedIndex` sans devoir déplacer la liste.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewport, layout]);
+}
+
+/**
  * Liste virtualisée d'une colonne, en grille quand `lanes > 1`. En liste, la
  * sélection est l'indicateur glissant de `ColumnList` ; en grille, chaque carte
  * porte la sienne (l'indicateur ne couvre qu'une ligne pleine largeur).
