@@ -5,6 +5,7 @@ import {
   itemName,
   move,
   moveName,
+  moveStat,
   pokemon,
   species,
   speciesName,
@@ -20,6 +21,7 @@ import { abilityDescription } from "../ability-description";
 import { locale, pokemonEntryColumns, withFormSuffix } from "../catalog-input";
 import { itemDescription, moveDescription } from "../flavor-text";
 import { publicProcedure } from "../index";
+import { moveStatAt } from "../move-stat";
 import { topDuos } from "../strategy-cores";
 
 const formatId = z
@@ -102,7 +104,8 @@ async function catalogNames(
               description: moveDescription(move.id, language, generationId),
             })
             .from(move)
-            .innerJoin(type, eq(type.id, move.typeId))
+            .innerJoin(moveStat, moveStatAt(generationId))
+            .innerJoin(type, eq(type.id, moveStat.typeId))
             .where(inArray(move.identifier, moves))
         : [],
       wanted.abilities.length

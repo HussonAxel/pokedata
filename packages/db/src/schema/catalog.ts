@@ -250,21 +250,32 @@ export const abilityFlavorText = pgTable(
   (table) => [primaryKey({ columns: [table.abilityId, table.language, table.versionGroupId] })],
 );
 
+/** Talents, résolus pour chaque génération où la variété existe, à partir de la troisième. */
 export const pokemonAbility = pgTable(
   "pokemon_ability",
   {
     pokemonId: integer("pokemon_id")
       .notNull()
       .references(() => pokemon.id),
+    generationId: integer("generation_id")
+      .notNull()
+      .references(() => generation.id),
     abilityId: integer("ability_id")
       .notNull()
       .references(() => ability.id),
     slot: integer("slot").notNull(),
     isHidden: boolean("is_hidden").notNull(),
   },
-  (table) => [primaryKey({ columns: [table.pokemonId, table.abilityId] })],
+  (table) => [
+    primaryKey({ columns: [table.pokemonId, table.generationId, table.slot] }),
+    index("pokemon_ability_lookup_idx").on(table.abilityId, table.generationId),
+  ],
 );
 
+/**
+ * Attaque, avec ses valeurs actuelles. Type, puissance, PP, précision et catégorie
+ * changent d'un jeu à l'autre : pour les afficher, lire `move_stat`.
+ */
 export const move = pgTable("move", {
   id: integer("id").primaryKey(),
   identifier: text("identifier").notNull(),
@@ -278,6 +289,37 @@ export const move = pgTable("move", {
   /** `physical`, `special` ou `status`. */
   damageClass: text("damage_class"),
 });
+
+/**
+ * Valeurs d'une attaque, résolues pour chaque jeu depuis son introduction. Par jeu
+ * et non par génération : Hypnose perd en précision dès Platine, et Let's Go a ses
+ * propres valeurs.
+ */
+export const moveStat = pgTable(
+  "move_stat",
+  {
+    moveId: integer("move_id")
+      .notNull()
+      .references(() => move.id),
+    versionGroupId: integer("version_group_id")
+      .notNull()
+      .references(() => versionGroup.id),
+    typeId: integer("type_id")
+      .notNull()
+      .references(() => type.id),
+    power: integer("power"),
+    pp: integer("pp"),
+    accuracy: integer("accuracy"),
+    priority: integer("priority"),
+    effectChance: integer("effect_chance"),
+    /** `physical`, `special` ou `status`. */
+    damageClass: text("damage_class"),
+  },
+  (table) => [
+    primaryKey({ columns: [table.moveId, table.versionGroupId] }),
+    index("move_stat_lookup_idx").on(table.versionGroupId, table.typeId),
+  ],
+);
 
 export const moveName = pgTable(
   "move_name",
@@ -323,7 +365,10 @@ export const pokemonMove = pgTable(
     order: integer("order"),
   },
   (table) => [
-    primaryKey({ columns: [table.pokemonId, table.versionGroupId, table.moveId, table.methodId] }),
+    // Le niveau en fait partie : Blizzaroi réapprend Vent Glace au niveau 1 et au niveau 9.
+    primaryKey({
+      columns: [table.pokemonId, table.versionGroupId, table.moveId, table.methodId, table.level],
+    }),
   ],
 );
 

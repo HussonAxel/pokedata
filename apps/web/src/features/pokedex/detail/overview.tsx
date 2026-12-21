@@ -178,6 +178,9 @@ export function TypeRelationsSection() {
   );
 }
 
+/** Les talents apparaissent avec Rubis et Saphir. */
+const FIRST_ABILITY_GENERATION = 3;
+
 export function AbilitiesSection() {
   const { pokemon, gen } = usePokemonDetail();
 
@@ -233,7 +236,11 @@ export function AbilitiesSection() {
             ))}
           </ul>
         ) : (
-          <SectionEmpty>Aucun talent renseigné.</SectionEmpty>
+          <SectionEmpty>
+            {gen < FIRST_ABILITY_GENERATION
+              ? `Les talents n’existent qu’à partir de la génération ${FIRST_ABILITY_GENERATION}.`
+              : "Aucun talent renseigné."}
+          </SectionEmpty>
         )}
       </SectionContent>
     </Section>

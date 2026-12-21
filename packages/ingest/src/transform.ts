@@ -41,6 +41,7 @@ const DOMAIN_TABLES = [
   "egg_group_name",
   "egg_group",
   "pokemon_move",
+  "move_stat",
   "move_flavor_text",
   "move_name",
   "move",
@@ -250,10 +251,47 @@ const STEPS: { label: string; sql: string }[] = [
       where n.ability_id::int < 10000`,
   },
   {
+    // `pokemon_abilities_past` se lit emplacement par emplacement : la valeur historique
+    // s'applique jusqu'à sa génération incluse, et une valeur vide veut dire que
+    // l'emplacement n'existait pas encore. Les talents datent de la troisième
+    // génération, les talents cachés de la cinquième.
     label: "pokemon_ability",
-    sql: `insert into pokemon_ability (pokemon_id, ability_id, slot, is_hidden)
-      select pokemon_id::int, ability_id::int, slot::int, is_hidden = '1' from staging.pokemon_abilities
-      where pokemon_id::int < 10000 and ability_id::int < 10000`,
+    sql: `insert into pokemon_ability (pokemon_id, generation_id, slot, ability_id, is_hidden)
+      with ${POKEMON_SPAN},
+      current_ability as (
+        select pokemon_id::int as pokemon_id, slot::int as slot,
+               ability_id::int as ability_id, is_hidden = '1' as is_hidden
+          from staging.pokemon_abilities
+      ),
+      past_ability as (
+        select pokemon_id::int as pokemon_id, slot::int as slot,
+               nullif(ability_id, '')::int as ability_id, is_hidden = '1' as is_hidden,
+               generation_id::int as generation_id
+          from staging.pokemon_abilities_past
+      ),
+      ability_slot as (
+        select pokemon_id, slot from current_ability
+        union
+        select pokemon_id, slot from past_ability
+      ),
+      resolved as (
+        select s.pokemon_id, g.id::int as generation_id, l.slot,
+               case when past.pokemon_id is null then c.ability_id else past.ability_id end as ability_id,
+               case when past.pokemon_id is null then c.is_hidden else past.is_hidden end as is_hidden
+          from pokemon_span s
+          join staging.generations g on g.id::int >= greatest(s.from_generation, 3)
+          join ability_slot l on l.pokemon_id = s.pokemon_id
+          left join current_ability c on c.pokemon_id = l.pokemon_id and c.slot = l.slot
+          left join lateral (
+            select p.* from past_ability p
+             where p.pokemon_id = l.pokemon_id and p.slot = l.slot and p.generation_id >= g.id::int
+             order by p.generation_id
+             limit 1
+          ) past on true
+      )
+      select pokemon_id, generation_id, slot, ability_id, is_hidden
+        from resolved
+       where ability_id < 10000 and (not is_hidden or generation_id >= 5)`,
   },
   {
     label: "ability_flavor_text",
@@ -275,6 +313,55 @@ const STEPS: { label: string; sql: string }[] = [
       where m.id::int < 10000 and m.type_id::int < 10000`,
   },
   {
+    // `move_changelog` donne, colonne par colonne, la valeur d'avant un changement :
+    // celle d'un jeu est donc celle du premier changement qui le suit, à défaut la
+    // valeur actuelle. Jusqu'à la troisième génération, la catégorie d'une attaque
+    // offensive est celle de son type.
+    //
+    // Malédiction était de type « ??? » jusqu'à la quatrième génération : ce type
+    // (id 10001) n'est pas dans le catalogue, elle y garde son type actuel, Spectre.
+    label: "move_stat",
+    sql: `insert into move_stat (
+        move_id, version_group_id, type_id, power, pp, accuracy, priority, effect_chance, damage_class
+      )
+      with change as (
+        select c.move_id::int as move_id, vg."order" as changed_at,
+               case when c.type_id::int < 10000 then c.type_id::int end as type_id,
+               c.power::int as power, c.pp::int as pp, c.accuracy::int as accuracy,
+               c.priority::int as priority, c.effect_chance::int as effect_chance
+          from staging.move_changelog c
+          join version_group vg on vg.id = c.changed_in_version_group_id::int
+      ),
+      resolved as (
+        select m.id as move_id, vg.id as version_group_id, vg.generation_id,
+               coalesce(past.type_id, m.type_id) as type_id,
+               coalesce(past.power, m.power) as power,
+               coalesce(past.pp, m.pp) as pp,
+               coalesce(past.accuracy, m.accuracy) as accuracy,
+               coalesce(past.priority, m.priority) as priority,
+               coalesce(past.effect_chance, m.effect_chance) as effect_chance,
+               m.damage_class
+          from move m
+          join version_group vg on vg.generation_id >= m.generation_id
+          cross join lateral (
+            select (array_agg(c.type_id order by c.changed_at) filter (where c.type_id is not null))[1] as type_id,
+                   (array_agg(c.power order by c.changed_at) filter (where c.power is not null))[1] as power,
+                   (array_agg(c.pp order by c.changed_at) filter (where c.pp is not null))[1] as pp,
+                   (array_agg(c.accuracy order by c.changed_at) filter (where c.accuracy is not null))[1] as accuracy,
+                   (array_agg(c.priority order by c.changed_at) filter (where c.priority is not null))[1] as priority,
+                   (array_agg(c.effect_chance order by c.changed_at) filter (where c.effect_chance is not null))[1] as effect_chance
+              from change c
+             where c.move_id = m.id and c.changed_at > vg."order"
+          ) past
+      )
+      select r.move_id, r.version_group_id, r.type_id, r.power, r.pp, r.accuracy, r.priority, r.effect_chance,
+             case when r.generation_id <= 3 and r.damage_class <> 'status'
+                  then type_class.identifier else r.damage_class end
+        from resolved r
+        join staging.types t on t.id::int = r.type_id
+        left join staging.move_damage_classes type_class on type_class.id = t.damage_class_id`,
+  },
+  {
     label: "move_name",
     sql: `insert into move_name (move_id, language, name)
       select n.move_id::int, l.code, n.name from staging.move_names n
@@ -294,13 +381,11 @@ const STEPS: { label: string; sql: string }[] = [
   {
     label: "pokemon_move",
     sql: `insert into pokemon_move (pokemon_id, version_group_id, move_id, method_id, level, "order")
-      select distinct on (pokemon_id::int, version_group_id::int, move_id::int, pokemon_move_method_id::int)
-        pokemon_id::int, version_group_id::int, move_id::int, pokemon_move_method_id::int,
-        coalesce(nullif(level, '')::int, 0), nullif("order", '')::int
+      select pokemon_id::int, version_group_id::int, move_id::int, pokemon_move_method_id::int,
+        coalesce(nullif(level, '')::int, 0), min(nullif("order", '')::int)
       from staging.pokemon_moves
-      where pokemon_id::int < 10000 and move_id::int < 10000 and version_group_id::int < 10000
-      order by pokemon_id::int, version_group_id::int, move_id::int, pokemon_move_method_id::int,
-        nullif(level, '')::int desc nulls last, nullif("order", '')::int nulls last`,
+      where move_id::int < 10000
+      group by 1, 2, 3, 4, 5`,
   },
   {
     label: "egg_group",
@@ -456,8 +541,7 @@ const STEPS: { label: string; sql: string }[] = [
     sql: `insert into encounter (id, pokemon_id, location_area_id, version_id, min_level, max_level, method_id, rarity)
       select e.id::int, e.pokemon_id::int, e.location_area_id::int, e.version_id::int,
         e.min_level::int, e.max_level::int, nullif(s.encounter_method_id, '')::int, nullif(s.rarity, '')::int
-      from staging.encounters e left join staging.encounter_slots s on s.id = e.encounter_slot_id
-      where e.pokemon_id::int < 10000`,
+      from staging.encounters e left join staging.encounter_slots s on s.id = e.encounter_slot_id`,
   },
   {
     label: "location_area_name",

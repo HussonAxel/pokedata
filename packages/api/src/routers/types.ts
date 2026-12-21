@@ -1,6 +1,7 @@
 import {
   move,
   moveName,
+  moveStat,
   pokemon,
   pokemonType,
   species,
@@ -14,6 +15,7 @@ import { alias } from "drizzle-orm/pg-core";
 
 import { detailInput, pokemonEntryColumns, withFormSuffix } from "../catalog-input";
 import { publicProcedure } from "../index";
+import { moveStatAt } from "../move-stat";
 
 const otherType = alias(type, "other_type");
 const otherTypeName = alias(typeName, "other_type_name");
@@ -85,14 +87,15 @@ const detail = publicProcedure.input(detailInput).handler(async ({ context, inpu
         id: move.id,
         identifier: move.identifier,
         name: moveName.name,
-        damageClass: move.damageClass,
-        power: move.power,
-        accuracy: move.accuracy,
-        pp: move.pp,
+        damageClass: moveStat.damageClass,
+        power: moveStat.power,
+        accuracy: moveStat.accuracy,
+        pp: moveStat.pp,
       })
       .from(move)
+      .innerJoin(moveStat, moveStatAt(input.generationId))
       .innerJoin(moveName, and(eq(moveName.moveId, move.id), eq(moveName.language, input.locale)))
-      .where(and(eq(move.typeId, entry.id), lte(move.generationId, input.generationId)))
+      .where(eq(moveStat.typeId, entry.id))
       .orderBy(asc(moveName.name)),
   ]);
 

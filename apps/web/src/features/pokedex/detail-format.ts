@@ -33,6 +33,7 @@ const MOVE_METHOD_LABELS: Record<number, string> = {
   10: "Changement de forme",
   11: "Boîte Zygarde",
   12: "Entraînement",
+  13: "Réapprentissage",
 };
 
 /** Couleur de chaque méthode d'apprentissage ; les méthodes rares restent neutres. */
