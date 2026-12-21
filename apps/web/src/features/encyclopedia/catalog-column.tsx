@@ -13,7 +13,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { ColumnGrid, GRID_GAP, useGridLanes } from "@/components/column-grid";
+import { ColumnGrid, GRID_GAP, useCenteredSelection, useGridLanes } from "@/components/column-grid";
 import {
   Column,
   ColumnBody,
@@ -120,13 +120,8 @@ export function CatalogColumn({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [deferredQuery]);
 
-  // Arrivé sur une fiche par son lien, on retrouve sa ligne.
-  useEffect(() => {
-    if (!viewport || !selectedIdentifier) return;
-    const index = filtered.findIndex((entry) => entry.identifier === selectedIdentifier);
-    if (index >= 0) virtualizer.scrollToIndex(index, { align: "center" });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [viewport]);
+  const selectedIndex = filtered.findIndex((entry) => entry.identifier === selectedIdentifier);
+  useCenteredSelection({ virtualizer, viewport, selectedIndex, layout: `${lanes}` });
 
   const setQuery = (value: string) =>
     navigate({
@@ -186,7 +181,7 @@ export function CatalogColumn({
             count={filtered.length}
             size="row-lg"
             gap={0}
-            selectedIndex={filtered.findIndex((entry) => entry.identifier === selectedIdentifier)}
+            selectedIndex={selectedIndex}
             renderItem={(index) => {
               const entry = filtered[index];
               if (!entry) return null;

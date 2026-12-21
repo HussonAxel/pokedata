@@ -7,7 +7,7 @@ import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { cn } from "@pokedata/ui/lib/utils";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@pokedata/ui/components/input-group";
 import { ItemContent, ItemDescription, ItemTitle } from "@pokedata/ui/components/item";
-import { ColumnGrid, GRID_GAP, useGridLanes } from "@/components/column-grid";
+import { ColumnGrid, GRID_GAP, useCenteredSelection, useGridLanes } from "@/components/column-grid";
 import {
   Column,
   ColumnBody,
@@ -106,14 +106,13 @@ export function PokemonColumn({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [deferredQuery, type]);
 
-  // Arrivé sur une fiche par son lien, on retrouve sa ligne. Les clics dans la
-  // liste ne relancent pas ce centrage : seul le changement de génération le fait.
-  useEffect(() => {
-    if (!viewport || !pokemonId) return;
-    const index = entries.findIndex((entry) => entry.identifier === pokemonId);
-    if (index >= 0) virtualizer.scrollToIndex(index, { align: "center" });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [viewport, gen]);
+  const selectedIndex = entries.findIndex((entry) => entry.identifier === pokemonId);
+  useCenteredSelection({
+    virtualizer,
+    viewport,
+    selectedIndex,
+    layout: `${gen}-${compact}-${lanes}`,
+  });
 
   const setFilters = (patch: Partial<PokedexSearch>, replace = true) =>
     navigate({
@@ -163,7 +162,7 @@ export function PokemonColumn({
             count={entries.length}
             size="row-xl"
             gap={ROW_GAP}
-            selectedIndex={entries.findIndex((entry) => entry.identifier === pokemonId)}
+            selectedIndex={selectedIndex}
             grid={compact || lanes > 1}
             renderItem={(index) => {
               const entry = entries[index];
