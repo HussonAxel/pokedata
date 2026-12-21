@@ -11,6 +11,8 @@ import {
 } from "@pokedata/game";
 import { useDeferredValue, useState } from "react";
 
+import { matchesSearch, normalizeSearch } from "@/lib/text-search";
+
 import { EfficiencyPill, MonSprite } from "./foyer-ui";
 
 /** La boîte : tous les Pokémon du foyer, les meilleurs travailleurs en premier. */
@@ -25,7 +27,7 @@ export function MonBox({
 }) {
   const [query, setQuery] = useState("");
   const [freeOnly, setFreeOnly] = useState(true);
-  const search = useDeferredValue(query.trim().toLowerCase());
+  const search = useDeferredValue(normalizeSearch(query));
   const day = isDay(state.lastTick) ? 1 : 0;
 
   const rows = state.mons
@@ -34,7 +36,7 @@ export function MonBox({
       (row): row is { mon: typeof row.mon; species: NonNullable<typeof row.species> } =>
         !!row.species &&
         (!freeOnly || (!row.mon.job && !isAway(state, row.mon.uid))) &&
-        (!search || row.species.name.toLowerCase().includes(search)),
+        (!search || matchesSearch(normalizeSearch(row.species.name), search)),
     )
     .map((row) => {
       const best = bestWorkerBuilding(row.species, row.mon, day);

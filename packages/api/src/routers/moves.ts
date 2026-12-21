@@ -12,6 +12,7 @@ import {
   versionGroup,
 } from "@pokedata/db/schema/catalog";
 import { and, asc, eq, lte, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 
 import {
   detailInput,
@@ -27,6 +28,9 @@ import { moveStatAt } from "../move-stat";
 /** Montée de niveau, dans `pokemon_move.method_id`. */
 const LEVEL_UP_METHOD = 1;
 
+/** Nom anglais, pour que la recherche le trouve aussi. */
+const englishMoveName = alias(moveName, "english_move_name");
+
 /** Attaques connues à la génération consultée, par ordre alphabétique. */
 const list = publicProcedure.input(scopeInput).handler(async ({ context, input }) => {
   const entries = await context.db
@@ -34,12 +38,17 @@ const list = publicProcedure.input(scopeInput).handler(async ({ context, input }
       id: move.id,
       identifier: move.identifier,
       name: moveName.name,
+      englishName: englishMoveName.name,
       type: type.identifier,
       damageClass: moveStat.damageClass,
       power: moveStat.power,
     })
     .from(move)
     .innerJoin(moveName, and(eq(moveName.moveId, move.id), eq(moveName.language, input.locale)))
+    .leftJoin(
+      englishMoveName,
+      and(eq(englishMoveName.moveId, move.id), eq(englishMoveName.language, "en")),
+    )
     .innerJoin(moveStat, moveStatAt(input.generationId))
     .innerJoin(type, eq(type.id, moveStat.typeId))
     .where(lte(move.generationId, input.generationId))

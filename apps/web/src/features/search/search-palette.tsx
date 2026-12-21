@@ -27,16 +27,15 @@ import {
 } from "lucide-react";
 import { Suspense, useCallback, useMemo, useState, type ReactNode } from "react";
 
-import { normalizeSearch } from "@/features/encyclopedia/search";
 import { sections, staticPages } from "@/features/navigation/pages";
+import { matchEntries, type SearchResult } from "@/features/search/match-entries";
 import {
-  matchEntries,
   searchQueries,
   useSearchCatalog,
   type SearchCategory,
-  type SearchResult,
 } from "@/features/search/use-global-search";
 import { useSearchShortcut } from "@/features/search/use-search-shortcut";
+import { matchesSearch, normalizeSearch, searchText } from "@/lib/text-search";
 
 /** Résultats par catégorie à la racine : la sous-page de la catégorie montre la suite. */
 const ROOT_RESULTS = 5;
@@ -365,7 +364,7 @@ function PageGroup({
 }) {
   const navigate = useNavigate();
   const found = staticPages
-    .filter((page) => normalizeSearch(`${page.title} ${page.section}`).includes(needle))
+    .filter((page) => matchesSearch(searchText(page.title, page.section), needle))
     .slice(0, limit);
   if (found.length === 0) return null;
 

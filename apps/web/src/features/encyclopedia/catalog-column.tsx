@@ -23,8 +23,8 @@ import {
   LIST_COLUMN_WIDTH,
 } from "@/components/columns-panel";
 import { GenerationSelect } from "@/components/generation-select";
-import { normalizeSearch } from "@/features/encyclopedia/search";
 import { LATEST_GENERATION } from "@/features/pokedex/search";
+import { matchesSearch, normalizeSearch, searchText } from "@/lib/text-search";
 
 const GENERATIONS = Array.from({ length: LATEST_GENERATION }, (_, index) => index + 1);
 
@@ -40,6 +40,8 @@ const MAX_LANES = 5;
 export type CatalogEntry = {
   identifier: string;
   name: string;
+  /** Nom anglais, trouvé par la recherche sans être affiché. */
+  englishName?: string | null;
   /** Seconde ligne : catégorie, type, puissance… */
   meta?: ReactNode;
   /** Visuel en tête de ligne : icône de type, sprite d'objet. */
@@ -89,7 +91,9 @@ export function CatalogColumn({
   const filtered = useMemo(() => {
     const needle = normalizeSearch(deferredQuery);
     if (!needle) return entries;
-    return entries.filter((entry) => normalizeSearch(entry.name).includes(needle));
+    return entries.filter((entry) =>
+      matchesSearch(searchText(entry.name, entry.englishName), needle),
+    );
   }, [entries, deferredQuery]);
 
   const [viewport, setViewport] = useState<HTMLDivElement | null>(null);

@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { searchQuerySchema } from "@/lib/text-search";
+
 export const LATEST_GENERATION = 9;
 
 /**
@@ -7,7 +9,7 @@ export const LATEST_GENERATION = 9;
  * l'URL, donc une vue se partage et ouvrir une fiche ne réinitialise rien.
  */
 export const pokedexSearchSchema = z.object({
-  q: z.string().trim().max(50).optional(),
+  q: searchQuerySchema,
   // Un ou deux types, séparés par une virgule (`fire,flying`) : voir `parseTypes`.
   type: z.string().max(40).optional(),
   gen: z.coerce.number().int().min(1).max(LATEST_GENERATION).default(LATEST_GENERATION),
@@ -57,4 +59,4 @@ export const pokemonSearchSchema = pokedexSearchSchema.extend({
 export type PokemonSearch = z.infer<typeof pokemonSearchSchema>;
 
 /** Recherche d'une liste sans génération (Pokédex régionaux, mécaniques), conservée à l'ouverture d'une fiche. */
-export const listSearchSchema = z.object({ q: z.string().trim().max(50).optional() });
+export const listSearchSchema = z.object({ q: searchQuerySchema });

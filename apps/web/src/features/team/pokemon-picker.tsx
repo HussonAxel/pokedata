@@ -18,14 +18,14 @@ import {
 import { PlusIcon, SearchIcon } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 
-import { normalizeSearch } from "@/features/encyclopedia/search";
 import { formatDexNumber } from "@/features/pokedex/dex-number";
 import { PokemonSprite } from "@/features/pokedex/pokemon-sprite";
+import { matchesSearch, normalizeSearch, searchText } from "@/lib/text-search";
 
 /** Résultats affichés : assez pour choisir, peu pour rester rapide. */
 const MAX_RESULTS = 30;
 
-type PickerEntry = { id: number; name: string; dexNumber: number };
+type PickerEntry = { id: number; name: string; englishName: string | null; dexNumber: number };
 
 /** Choisir un Pokémon dans une fenêtre, par nom ou numéro. */
 export function PokemonPicker({
@@ -44,10 +44,11 @@ export function PokemonPicker({
   const results = useMemo(() => {
     const needle = normalizeSearch(deferred);
     const matches = needle
-      ? entries.filter(
-          (entry) =>
-            normalizeSearch(entry.name).includes(needle) ||
-            formatDexNumber(entry.dexNumber).includes(needle),
+      ? entries.filter((entry) =>
+          matchesSearch(
+            searchText(entry.name, entry.englishName, formatDexNumber(entry.dexNumber)),
+            needle,
+          ),
         )
       : entries;
     return matches.slice(0, MAX_RESULTS);

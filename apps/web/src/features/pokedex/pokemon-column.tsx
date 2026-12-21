@@ -22,6 +22,7 @@ import { LATEST_GENERATION, parseTypes, type PokedexSearch } from "@/features/po
 import { artworkUrl, preloadImage, spriteUrl } from "@/features/pokedex/sprites";
 import { TypeBadge, typeTint } from "@/features/pokedex/type-badge";
 import { DexNumber, formatDexNumber } from "@/features/pokedex/dex-number";
+import { matchesSearch, normalizeSearch, searchText } from "@/lib/text-search";
 
 const ROW_HEIGHT = 80;
 const ROW_GAP = GRID_GAP;
@@ -61,17 +62,17 @@ export function PokemonColumn({
   const types = useMemo(() => parseTypes(type), [type]);
 
   const entries = useMemo(() => {
-    const needle = deferredQuery.trim().toLowerCase();
+    const needle = normalizeSearch(deferredQuery);
 
-    return index.entries.filter((entry) => {
-      if (!types.every((identifier) => entry.types.includes(identifier))) return false;
-      if (!needle) return true;
-
-      return (
-        entry.name.toLowerCase().includes(needle) ||
-        formatDexNumber(entry.dexNumber).includes(needle)
-      );
-    });
+    return index.entries.filter(
+      (entry) =>
+        types.every((identifier) => entry.types.includes(identifier)) &&
+        (!needle ||
+          matchesSearch(
+            searchText(entry.name, entry.englishName, formatDexNumber(entry.dexNumber)),
+            needle,
+          )),
+    );
   }, [index.entries, deferredQuery, types]);
 
   // La liste compte 1 000+ entrées : seules les lignes visibles (et quelques-unes
