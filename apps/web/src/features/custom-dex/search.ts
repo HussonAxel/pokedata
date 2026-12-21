@@ -18,7 +18,11 @@ export type CustomDexTab = (typeof CUSTOM_DEX_TABS)[number][0];
  */
 export const customDexSearchSchema = z.object({
   q: searchQuerySchema,
-  onglet: z.enum(CUSTOM_DEX_TABS.map(([id]) => id) as [CustomDexTab, ...CustomDexTab[]]).optional(),
+  // Un onglet inconnu retombe sur l'aperçu au lieu de casser le lien.
+  onglet: z
+    .enum(CUSTOM_DEX_TABS.map(([id]) => id) as [CustomDexTab, ...CustomDexTab[]])
+    .optional()
+    .catch(undefined),
 });
 
 /** Onglet à conserver d'une fiche à l'autre ; celui d'une autre liste (« Médias ») est ignoré. */

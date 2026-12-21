@@ -17,11 +17,21 @@ export const generationId = z
   .max(LATEST_GENERATION)
   .default(LATEST_GENERATION);
 
+/**
+ * Identifiant du catalogue, souvent repris d'une adresse (`/pokedex/garchomp`). Mal formé,
+ * il ne désigne rien : il devient vide, donc introuvable, sans faire échouer la page.
+ */
+export const identifier = z
+  .string()
+  .max(80)
+  .regex(/^[a-z0-9-]+$/)
+  .catch("");
+
 /** Entrée des listes du catalogue : langue et génération consultées. */
 export const scopeInput = z.object({ locale, generationId });
 
 /** Entrée des fiches : l'identifiant PokéAPI en plus de la portée. */
-export const detailInput = scopeInput.extend({ identifier: z.string().min(1).max(80) });
+export const detailInput = scopeInput.extend({ identifier });
 
 /** Colonnes d'une variété affichée dans une liste de Pokémon (talent, type, attaque). */
 export const pokemonEntryColumns = {

@@ -25,7 +25,7 @@ import { formatDamageClass, formatValue } from "@/features/encyclopedia/format";
 import { typeDetailOptions } from "@/features/encyclopedia/queries";
 import { formatVarietyName } from "@/features/pokedex/detail-format";
 import { PokemonLinkCard } from "@/features/pokedex/pokemon-link-card";
-import { LATEST_GENERATION } from "@/features/pokedex/search";
+import { generationSearchSchema } from "@/features/pokedex/search";
 import { TypeBadge, typeTint } from "@/features/pokedex/type-badge";
 import { TypeRelations } from "@/features/pokedex/type-relations";
 import { ItemDescription } from "@pokedata/ui/components/item";
@@ -33,7 +33,7 @@ import { cn } from "@pokedata/ui/lib/utils";
 
 export const Route = createFileRoute("/encyclopedie/types/$typeId/")({
   validateSearch: z.object({
-    gen: z.coerce.number().int().min(1).max(LATEST_GENERATION).default(LATEST_GENERATION),
+    gen: generationSearchSchema,
   }),
   loaderDeps: ({ search }) => ({ gen: search.gen }),
   loader: async ({ context, params, deps }) => {

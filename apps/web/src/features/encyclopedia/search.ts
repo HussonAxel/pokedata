@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { LATEST_GENERATION } from "@/features/pokedex/search";
+import { generationSearchSchema } from "@/features/pokedex/search";
 import { searchQuerySchema } from "@/lib/text-search";
 
 /**
@@ -9,7 +9,7 @@ import { searchQuerySchema } from "@/lib/text-search";
  */
 export const encyclopediaSearchSchema = z.object({
   q: searchQuerySchema,
-  gen: z.coerce.number().int().min(1).max(LATEST_GENERATION).default(LATEST_GENERATION),
+  gen: generationSearchSchema,
 });
 
 export type EncyclopediaSearch = z.infer<typeof encyclopediaSearchSchema>;

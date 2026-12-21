@@ -4,6 +4,15 @@ import { searchQuerySchema } from "@/lib/text-search";
 
 export const LATEST_GENERATION = 9;
 
+/** Génération portée par l'URL (`?gen=`) ; absente ou inconnue, c'est la plus récente. */
+export const generationSearchSchema = z.coerce
+  .number()
+  .int()
+  .min(1)
+  .max(LATEST_GENERATION)
+  .default(LATEST_GENERATION)
+  .catch(LATEST_GENERATION);
+
 /**
  * Filtres de la liste, partagés par la liste et la fiche : ils vivent dans
  * l'URL, donc une vue se partage et ouvrir une fiche ne réinitialise rien.
@@ -11,8 +20,8 @@ export const LATEST_GENERATION = 9;
 export const pokedexSearchSchema = z.object({
   q: searchQuerySchema,
   // Un ou deux types, séparés par une virgule (`fire,flying`) : voir `parseTypes`.
-  type: z.string().max(40).optional(),
-  gen: z.coerce.number().int().min(1).max(LATEST_GENERATION).default(LATEST_GENERATION),
+  type: z.string().max(40).optional().catch(undefined),
+  gen: generationSearchSchema,
 });
 
 export const MAX_TYPES = 2;
