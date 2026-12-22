@@ -1,7 +1,7 @@
 import { cn } from "@pokedata/ui/lib/utils";
 import { useState } from "react";
 
-import { artworkUrl, spriteUrl } from "@/features/pokedex/sprites";
+import { illustrationUrl, spriteUrl } from "@/features/pokedex/sprites";
 import { typeTint } from "@/features/pokedex/type-badge";
 
 /**
@@ -35,7 +35,7 @@ export function PokemonArtwork({
         ref={(image) => {
           if (image?.complete && image.naturalWidth > 0) setLoaded(true);
         }}
-        src={artworkUrl(pokemonId)}
+        src={illustrationUrl(pokemonId, "hero")}
         alt=""
         width={192}
         height={192}

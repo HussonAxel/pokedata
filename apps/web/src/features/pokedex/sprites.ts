@@ -3,9 +3,19 @@ const SPRITES_URL = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sp
 /** Petit sprite de jeu (96 px), lisible dans une liste. */
 export const spriteUrl = (pokemonId: number | string) => `${SPRITES_URL}/${pokemonId}.png`;
 
-/** Illustration officielle (475 px), pour mettre un Pokémon en avant. */
+/** Illustration officielle d'origine (475 px, environ 150 Ko) : réservée à la galerie. */
 export const artworkUrl = (pokemonId: number) =>
   `${SPRITES_URL}/other/official-artwork/${pokemonId}.png`;
+
+/**
+ * Illustration officielle réduite par le site (`routes/api/illustrations`), quelques Ko.
+ * `list` pour une ligne ou une carte, `hero` pour mettre un Pokémon en avant.
+ */
+export const illustrationUrl = (pokemonId: number, size: "list" | "hero" = "list") =>
+  `/api/illustrations/${ILLUSTRATION_SIZES[size]}/${pokemonId}.webp`;
+
+/** Tailles servies, en pixels : le double de l'affichage, pour les écrans denses. */
+export const ILLUSTRATION_SIZES = { list: 160, hero: 384 } as const;
 
 /**
  * Démarre le téléchargement d'une image avant son affichage : au survol d'un
