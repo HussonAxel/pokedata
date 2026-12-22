@@ -15,9 +15,9 @@ demanderait des milliers de requêtes pour la même information.
 - `veekun/pokedex` : MIT.
 
 Les deux autorisent la redistribution en conservant la notice de copyright. La
-clause BSD interdit d'utiliser le nom PokéAPI pour promouvoir le site. Une page
-de crédits doit citer les deux projets avec leurs notices, et rappeler que
-Pokémon et les noms de personnages sont des marques de Nintendo.
+clause BSD interdit d'utiliser le nom PokéAPI pour promouvoir le site. La page
+`/credits` reproduit les deux notices et rappelle que Pokémon et les noms de
+personnages sont des marques de Nintendo : la compléter quand une source s'ajoute.
 
 ## Les deux couches
 
@@ -117,6 +117,29 @@ de catégorie après la quatrième génération (Sheauriken était physique en s
 les valeurs propres à Légendes : Arceus, Légendes : Z-A et Champions. Quelques formes
 n'y ont ni talent ni attaque, dont les Gigamax pour les attaques.
 
+## Noms, effets et lieux
+
+- `pokemon_name` porte le nom complet d'une variété (« Raichu d'Alola »,
+  « Méga-Dracaufeu X »), `pokemon_form_name` celui d'une forme. La recherche, les
+  listes et les fiches lisent ces tables ; ne pas recomposer un nom dans l'interface.
+- `ability_effect` et `move_effect` portent l'effet détaillé rédigé par veekun, dans
+  les langues où il existe : une petite partie des attaques et des talents n'en a pas en
+  français. Il décrit les jeux récents, pas chaque génération : l'interface le précise.
+- Quelques coquilles françaises de la source sont corrigées à l'import
+  (`FORM_NAME_TYPOS`), pas à la main dans la base : un nouvel import les ramènerait.
+- Un lieu, une méthode ou une condition sans nom français reprend le nom anglais. Les
+  antres Dynamax et les conditions « En échange de… » ou « Dans le Sac : … » sont
+  recomposés à partir de noms déjà traduits.
+- Les conditions restantes sont traduites **à la lecture** par
+  `packages/api/src/encounter-labels.ts`.
+
+Limites des rencontres, à dire à l'écran plutôt qu'à combler :
+
+- aucune rencontre pour Diamant Étincelant et Perle Scintillante, Légendes : Arceus et
+  la neuvième génération ;
+- pas de taux pour les Pokémon qui se promènent dans Let's Go : la source les note tous
+  à 100 %, l'import retire cette valeur.
+
 Contrôles de non-régression utiles après un import :
 
 ```sql
@@ -141,6 +164,10 @@ select vg.identifier from move_stat ms join version_group vg on vg.id = ms.versi
 select count(distinct pa.ability_id), count(distinct pm.move_id) from pokemon p
   join pokemon_ability pa on pa.pokemon_id = p.id
   join pokemon_move pm on pm.pokemon_id = p.id where p.identifier = 'raichu-alola';
+-- Let's Go : des taux pour les seuls cadeaux, échanges et rencontres fixes, tous à 100
+select n.name, count(*), count(rarity) from encounter e
+  join encounter_method_name n on n.method_id = e.method_id and n.language = 'fr'
+ where e.version_id in (31, 32) group by 1;
 -- Aucune attaque apprise sans valeurs dans son jeu : 0
 select count(*) from pokemon_move pm
   left join move_stat ms using (move_id, version_group_id) where ms.move_id is null;
@@ -153,9 +180,10 @@ select count(*) from pokemon_move pm
   français et l'anglais (`language_id` 5 et 9, voir `languages.csv`).
 - `pokemon_moves.csv` fait environ 11 Mo : le chargement passe par
   `COPY ... FROM STDIN`, jamais par des `INSERT`.
-- Les sprites, illustrations et cris ne sont pas dans ces CSV. Ils vivent dans le
-  dépôt séparé [`PokeAPI/sprites`](https://github.com/PokeAPI/sprites) et feront
-  l'objet d'une étape distincte.
+- Les sprites, illustrations et cris ne sont pas dans ces CSV. Ils vivent dans les
+  dépôts [`PokeAPI/sprites`](https://github.com/PokeAPI/sprites) et `PokeAPI/cries`,
+  lus à distance. Les grandes illustrations passent par `/api/illustrations/`, qui les
+  réduit et les convertit en WebP.
 
 ## Dex custom : jeux modifiés
 

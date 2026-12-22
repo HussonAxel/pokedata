@@ -4,9 +4,11 @@ import { groupEncounters, type EncounterSlot } from "./encounters";
 
 const slot = (id: number, overrides: Partial<EncounterSlot> = {}): EncounterSlot => ({
   id,
+  pokemonId: 50,
   versionId: 33,
   versionGroupId: 20,
   locationId: 1,
+  locationIdentifier: "rolling-fields",
   location: "Plaine Verdoyante",
   areaId: 10,
   area: "Plaine Verdoyante",

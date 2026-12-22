@@ -3,9 +3,9 @@ import {
   moveName,
   moveStat,
   pokemon,
+  pokemonName,
   pokemonType,
   species,
-  speciesName,
   type,
   typeEfficacy,
   typeName,
@@ -13,7 +13,7 @@ import {
 import { and, asc, eq, lte } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
-import { detailInput, pokemonEntryColumns, withFormSuffix } from "../catalog-input";
+import { detailInput, pokemonEntryColumns, pokemonNameIn } from "../catalog-input";
 import { publicProcedure } from "../index";
 import { moveStatAt } from "../move-stat";
 
@@ -74,10 +74,7 @@ const detail = publicProcedure.input(detailInput).handler(async ({ context, inpu
       .from(pokemonType)
       .innerJoin(pokemon, eq(pokemon.id, pokemonType.pokemonId))
       .innerJoin(species, eq(species.id, pokemon.speciesId))
-      .innerJoin(
-        speciesName,
-        and(eq(speciesName.speciesId, species.id), eq(speciesName.language, input.locale)),
-      )
+      .innerJoin(pokemonName, pokemonNameIn(input.locale))
       .where(
         and(eq(pokemonType.typeId, entry.id), eq(pokemonType.generationId, input.generationId)),
       )
@@ -108,7 +105,7 @@ const detail = publicProcedure.input(detailInput).handler(async ({ context, inpu
     ...entry,
     defense: defense.map(toMatchup),
     offense: offense.map(toMatchup),
-    pokemon: withFormSuffix(holders),
+    pokemon: holders,
     moves,
   };
 });

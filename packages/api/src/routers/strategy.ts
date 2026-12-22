@@ -7,8 +7,8 @@ import {
   moveName,
   moveStat,
   pokemon,
+  pokemonName,
   species,
-  speciesName,
   type,
   typeName,
 } from "@pokedata/db/schema/catalog";
@@ -18,7 +18,7 @@ import { z } from "zod";
 
 import type { Context } from "../context";
 import { abilityDescription } from "../ability-description";
-import { identifier, locale, pokemonEntryColumns, withFormSuffix } from "../catalog-input";
+import { identifier, locale, pokemonEntryColumns, pokemonNameIn } from "../catalog-input";
 import { itemDescription, moveDescription } from "../flavor-text";
 import { publicProcedure } from "../index";
 import { moveStatAt } from "../move-stat";
@@ -46,12 +46,9 @@ async function pokemonEntries(db: Context["db"], ids: number[], language: "fr" |
     .select(pokemonEntryColumns)
     .from(pokemon)
     .innerJoin(species, eq(species.id, pokemon.speciesId))
-    .innerJoin(
-      speciesName,
-      and(eq(speciesName.speciesId, species.id), eq(speciesName.language, language)),
-    )
+    .innerJoin(pokemonName, pokemonNameIn(language))
     .where(inArray(pokemon.id, ids));
-  return new Map(withFormSuffix(rows).map((row) => [row.id, row]));
+  return new Map(rows.map((row) => [row.id, row]));
 }
 
 /**

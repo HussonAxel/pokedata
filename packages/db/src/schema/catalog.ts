@@ -152,6 +152,22 @@ export const pokemon = pgTable(
   (table) => [index("pokemon_species_idx").on(table.speciesId)],
 );
 
+/**
+ * Nom complet d'une variété : « Raichu d’Alola », « Motisma Lavage », « Méga-Dracaufeu X ».
+ * La variété par défaut porte celui de son espèce. C'est ce nom qu'affichent les listes.
+ */
+export const pokemonName = pgTable(
+  "pokemon_name",
+  {
+    pokemonId: integer("pokemon_id")
+      .notNull()
+      .references(() => pokemon.id),
+    language: text("language").notNull(),
+    name: text("name").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.pokemonId, table.language] })],
+);
+
 /** Forme : variante d'une variété, cosmétique ou non. */
 export const pokemonForm = pgTable(
   "pokemon_form",
@@ -172,6 +188,19 @@ export const pokemonForm = pgTable(
     order: integer("order"),
   },
   (table) => [index("pokemon_form_pokemon_idx").on(table.pokemonId)],
+);
+
+/** Nom d'une forme seule : « Motif Bleu », « Cape Sable », « B » pour Zarbi. */
+export const pokemonFormName = pgTable(
+  "pokemon_form_name",
+  {
+    formId: integer("form_id")
+      .notNull()
+      .references(() => pokemonForm.id),
+    language: text("language").notNull(),
+    name: text("name").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.formId, table.language] })],
 );
 
 /** Types d'une variété, résolus pour chaque génération où elle existe. */
@@ -248,6 +277,24 @@ export const abilityFlavorText = pgTable(
     flavorText: text("flavor_text").notNull(),
   },
   (table) => [primaryKey({ columns: [table.abilityId, table.language, table.versionGroupId] })],
+);
+
+/**
+ * Effet précis d'un talent, rédigé par veekun. Il décrit le fonctionnement actuel, sans
+ * historique, et manque pour les plus récents : la description du jeu sert alors de repli.
+ */
+export const abilityEffect = pgTable(
+  "ability_effect",
+  {
+    abilityId: integer("ability_id")
+      .notNull()
+      .references(() => ability.id),
+    language: text("language").notNull(),
+    shortEffect: text("short_effect").notNull(),
+    /** Paragraphes séparés par une ligne vide. */
+    effect: text("effect").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.abilityId, table.language] })],
 );
 
 /** Talents, résolus pour chaque génération où la variété existe, à partir de la troisième. */
@@ -348,6 +395,20 @@ export const moveFlavorText = pgTable(
   (table) => [primaryKey({ columns: [table.moveId, table.language, table.versionGroupId] })],
 );
 
+/** Effet précis d'une attaque, avec les mêmes limites que `ability_effect`. */
+export const moveEffect = pgTable(
+  "move_effect",
+  {
+    moveId: integer("move_id")
+      .notNull()
+      .references(() => move.id),
+    language: text("language").notNull(),
+    shortEffect: text("short_effect").notNull(),
+    effect: text("effect").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.moveId, table.language] })],
+);
+
 export const pokemonMove = pgTable(
   "pokemon_move",
   {
@@ -369,6 +430,8 @@ export const pokemonMove = pgTable(
     primaryKey({
       columns: [table.pokemonId, table.versionGroupId, table.moveId, table.methodId, table.level],
     }),
+    // « Qui apprend cette attaque ? »
+    index("pokemon_move_lookup_idx").on(table.moveId, table.versionGroupId),
   ],
 );
 
@@ -544,9 +607,28 @@ export const itemName = pgTable(
   (table) => [primaryKey({ columns: [table.itemId, table.language] })],
 );
 
+export const region = pgTable("region", {
+  id: integer("id").primaryKey(),
+  identifier: text("identifier").notNull(),
+});
+
+export const regionName = pgTable(
+  "region_name",
+  {
+    regionId: integer("region_id")
+      .notNull()
+      .references(() => region.id),
+    language: text("language").notNull(),
+    name: text("name").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.regionId, table.language] })],
+);
+
 export const location = pgTable("location", {
   id: integer("id").primaryKey(),
   identifier: text("identifier").notNull(),
+  /** Distingue les lieux homonymes : cinq régions ont une « Route 1 ». */
+  regionId: integer("region_id").references(() => region.id),
 });
 
 export const locationName = pgTable(

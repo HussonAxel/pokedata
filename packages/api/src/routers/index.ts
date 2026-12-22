@@ -8,6 +8,7 @@ import { customDexRouter } from "./custom-dex";
 import { eggGroupsRouter } from "./egg-groups";
 import { foyerRouter } from "./foyer";
 import { berriesRouter, itemsRouter } from "./items";
+import { locationsRouter } from "./locations";
 import { memberRouter } from "./member";
 import { movesRouter } from "./moves";
 import { regionalDexRouter } from "./regional-dex";
@@ -35,6 +36,7 @@ export const appRouter = {
   berries: berriesRouter,
   types: typesRouter,
   eggGroups: eggGroupsRouter,
+  locations: locationsRouter,
   foyer: foyerRouter,
   strategy: strategyRouter,
   customDex: customDexRouter,

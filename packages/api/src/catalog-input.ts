@@ -1,4 +1,5 @@
-import { pokemon, species, speciesName } from "@pokedata/db/schema/catalog";
+import { pokemon, pokemonName, species } from "@pokedata/db/schema/catalog";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { formSuffix, isRegionalForm } from "./evolution-family";
@@ -33,14 +34,25 @@ export const scopeInput = z.object({ locale, generationId });
 /** Entrée des fiches : l'identifiant PokéAPI en plus de la portée. */
 export const detailInput = scopeInput.extend({ identifier });
 
-/** Colonnes d'une variété affichée dans une liste de Pokémon (talent, type, attaque). */
+/**
+ * Colonnes d'une variété affichée dans une liste de Pokémon (talent, type, attaque). La
+ * requête joint `species` et `pokemonName` avec `pokemonNameIn`.
+ */
 export const pokemonEntryColumns = {
   id: pokemon.id,
   identifier: pokemon.identifier,
+  dexNumber: species.id,
+  name: pokemonName.name,
+};
+
+/** Condition de jointure du nom complet d'une variété : « Raichu d’Alola ». */
+export const pokemonNameIn = (language: "fr" | "en") =>
+  and(eq(pokemonName.pokemonId, pokemon.id), eq(pokemonName.language, language));
+
+/** Colonnes attendues par `withoutRedundantForms`, en plus de celles de l'entrée. */
+export const formColumns = {
   isDefault: pokemon.isDefault,
   speciesIdentifier: species.identifier,
-  dexNumber: species.id,
-  name: speciesName.name,
 };
 
 /**
@@ -54,20 +66,12 @@ export function withoutRedundantForms<
   const listedByDefault = new Set(
     rows.flatMap((row) => (row.isDefault ? [row.speciesIdentifier] : [])),
   );
-  return rows.filter(
-    (row) =>
-      row.isDefault ||
-      !listedByDefault.has(row.speciesIdentifier) ||
-      isRegionalForm(formSuffix(row)),
-  );
-}
-
-/** Remplace les colonnes techniques d'une variété par son suffixe de forme. */
-export function withFormSuffix<
-  T extends { identifier: string; isDefault: boolean; speciesIdentifier: string },
->(rows: T[]) {
-  return rows.map(({ isDefault, speciesIdentifier, ...row }) => ({
-    ...row,
-    formSuffix: formSuffix({ identifier: row.identifier, isDefault, speciesIdentifier }),
-  }));
+  return rows
+    .filter(
+      (row) =>
+        row.isDefault ||
+        !listedByDefault.has(row.speciesIdentifier) ||
+        isRegionalForm(formSuffix(row)),
+    )
+    .map(({ isDefault: _isDefault, speciesIdentifier: _speciesIdentifier, ...row }) => row);
 }
