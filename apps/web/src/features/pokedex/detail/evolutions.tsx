@@ -10,11 +10,8 @@ import { Fragment } from "react";
 
 import { Section, SectionContent, SectionHeader, SectionTitle } from "@/components/section";
 import {
-  capitalize,
   evolutionConditionParts,
   formatEvolutionCondition,
-  formatForm,
-  formatVarietyName,
 } from "@/features/pokedex/detail-format";
 import { ItemSprite } from "@/features/encyclopedia/item-sprite";
 import { usePokemonDetail, type PokemonDetail } from "@/features/pokedex/detail/context";
@@ -43,7 +40,7 @@ function evolutionStages(pokemon: PokemonDetail, gen: number, game: number | nul
     speciesId: stage.speciesId,
     pokemonId: stage.pokemonId,
     identifier: stage.identifier,
-    name: formatVarietyName(stage.name, stage.formSuffix),
+    name: stage.name,
     evolvesFromSpeciesId: stage.evolvesFromSpeciesId,
     // Plusieurs lignes du catalogue donnent parfois le même texte (lieu ou capacité non détaillés).
     condition: stage.conditions.length
@@ -135,10 +132,6 @@ export function EvolutionSection() {
 function OtherForms() {
   const { pokemon, gen } = usePokemonDetail();
   const familyPokemonIds = new Set(pokemon.evolutionFamily.map((stage) => stage.pokemonId));
-  const formOf = (identifier: string) =>
-    identifier.startsWith(`${pokemon.speciesIdentifier}-`)
-      ? identifier.slice(pokemon.speciesIdentifier.length + 1)
-      : "";
   const varieties = pokemon.varieties.filter((entry) => !familyPokemonIds.has(entry.id));
   const forms = pokemon.forms.filter((form) => !form.isDefault);
 
@@ -147,7 +140,7 @@ function OtherForms() {
   return (
     <div id="formes" className="flex flex-col gap-3 border-t border-dashed pt-4">
       <h3 className="label-mono text-center text-muted-foreground">
-        Autres formes de {pokemon.name}
+        Autres formes de {pokemon.speciesName}
       </h3>
       <ul className="flex flex-wrap justify-center gap-3">
         {varieties.map((entry) => (
@@ -156,14 +149,11 @@ function OtherForms() {
               pokemonId={entry.id}
               identifier={entry.identifier}
               dexNumber={pokemon.speciesId}
-              name={formatVarietyName(
-                pokemon.name,
-                entry.isDefault ? "" : formOf(entry.identifier),
-              )}
+              name={entry.name}
               gen={gen}
             >
               <ItemDescription>
-                {entry.isDefault ? "Variété principale" : `Variété de ${pokemon.name}`}
+                {entry.isDefault ? "Variété principale" : `Variété de ${pokemon.speciesName}`}
               </ItemDescription>
             </PokemonLinkCard>
           </li>
@@ -177,7 +167,7 @@ function OtherForms() {
               <ItemContent className="min-w-0">
                 <ItemDescription>Forme de {pokemon.name}</ItemDescription>
                 <ItemTitle>
-                  {capitalize(formatForm(form.formIdentifier || form.identifier))}
+                  {form.name ?? (form.formIdentifier || form.identifier).replaceAll("-", " ")}
                 </ItemTitle>
                 <ItemDescription>{formDescription(form)}</ItemDescription>
               </ItemContent>
@@ -191,7 +181,6 @@ function OtherForms() {
 
 function formDescription(form: PokemonDetail["forms"][number]) {
   return [
-    form.isDefault && form.formIdentifier ? `Forme ${formatForm(form.formIdentifier)}` : null,
     form.isMega ? "Méga-Évolution" : null,
     form.isBattleOnly ? "En combat uniquement" : null,
     form.introducedIn !== null ? `Depuis la génération ${form.introducedIn}` : null,

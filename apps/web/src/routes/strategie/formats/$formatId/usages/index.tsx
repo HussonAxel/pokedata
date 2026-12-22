@@ -10,7 +10,6 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link, createFileRoute, notFound } from "@tanstack/react-router";
 
 import { PageContainer } from "@/components/page-container";
-import { formatVarietyName } from "@/features/pokedex/detail-format";
 import { PokemonSprite } from "@/features/pokedex/pokemon-sprite";
 import { formatShare } from "@/features/strategy/format";
 import { FormatHeader } from "@/features/strategy/format-header";
@@ -55,7 +54,7 @@ function Page() {
                   className="flex items-center gap-2 hover:underline [&_img]:size-8"
                 >
                   <PokemonSprite pokemonId={entry.id} />
-                  {formatVarietyName(entry.name, entry.formSuffix)}
+                  {entry.name}
                 </Link>
               </TableCell>
               <TableCell variant="numeric">{formatShare(entry.usage)}</TableCell>

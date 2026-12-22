@@ -11,7 +11,7 @@ import {
   PreviewCardTrigger,
 } from "@pokedata/ui/components/preview-card";
 import { pokedexPreviewOptions } from "@/features/pokedex/queries";
-import { artworkUrl, preloadImage } from "@/features/pokedex/sprites";
+import { illustrationUrl, preloadImage } from "@/features/pokedex/sprites";
 import { TypeBadgeLink, typeTint } from "@/features/pokedex/type-badge";
 import { formatDexNumber } from "@/features/pokedex/dex-number";
 
@@ -35,7 +35,7 @@ export function PokemonPreviewCard({
   const warm = () => {
     void queryClient.prefetchQuery(options).then(() => {
       const data = queryClient.getQueryData(options.queryKey);
-      if (data) preloadImage(artworkUrl(data.id));
+      if (data) preloadImage(illustrationUrl(data.id));
     });
   };
 
@@ -89,7 +89,7 @@ export function PokemonPreview({ identifier, gen }: { identifier: string; gen: n
 
       <div className="-mt-10 flex items-end gap-3 px-4">
         <img
-          src={artworkUrl(data.id)}
+          src={illustrationUrl(data.id)}
           alt=""
           width={80}
           height={80}

@@ -1,10 +1,5 @@
 import { Link } from "@tanstack/react-router";
 import {
-  PreviewCard,
-  PreviewCardPanel,
-  PreviewCardTrigger,
-} from "@pokedata/ui/components/preview-card";
-import {
   Table,
   TableBody,
   TableCell,
@@ -12,7 +7,7 @@ import {
   TableHeader,
   TableRow,
 } from "@pokedata/ui/components/table";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 
 import {
   Section,
@@ -100,8 +95,8 @@ export function MovesSection() {
               </TableHeader>
               <TableBody>
                 {[...rows].map(([key, { move, versionGroupIds }]) => (
-                  <PreviewCard key={key} followCursor="x">
-                    <PreviewCardTrigger delay={250} closeDelay={200} render={<TableRow />}>
+                  <Fragment key={key}>
+                    <TableRow variant={move.description ? "annotated" : "default"}>
                       <TableCell variant="label">
                         <div className="flex flex-col items-start gap-1">
                           <Link
@@ -132,14 +127,16 @@ export function MovesSection() {
                       <TableCell variant="numeric">{move.power ?? "—"}</TableCell>
                       <TableCell variant="numeric">{move.pp ?? "—"}</TableCell>
                       <TableCell variant="numeric">{move.accuracy ?? "—"}</TableCell>
-                    </PreviewCardTrigger>
-                    <PreviewCardPanel side="top">
-                      <p>
-                        {move.description ??
-                          "Aucune description française disponible pour cette génération."}
-                      </p>
-                    </PreviewCardPanel>
-                  </PreviewCard>
+                    </TableRow>
+                    {move.description ? (
+                      <TableRow>
+                        <TableCell variant="note" colSpan={8}>
+                          {/* Reste lisible sans faire défiler le tableau sur un petit écran. */}
+                          <p className="sticky left-2 w-fit max-w-[75cqw]">{move.description}</p>
+                        </TableCell>
+                      </TableRow>
+                    ) : null}
+                  </Fragment>
                 ))}
               </TableBody>
             </Table>

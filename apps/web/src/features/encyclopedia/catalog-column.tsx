@@ -26,7 +26,7 @@ import { GenerationSelect } from "@/components/generation-select";
 import { LATEST_GENERATION } from "@/features/pokedex/search";
 import { matchesSearch, normalizeSearch, searchText } from "@/lib/text-search";
 
-const GENERATIONS = Array.from({ length: LATEST_GENERATION }, (_, index) => index + 1);
+const ALL_GENERATIONS = Array.from({ length: LATEST_GENERATION }, (_, index) => index + 1);
 
 const ROW_HEIGHT = 48;
 /** En grille, les cartes laissent la place à deux lignes de détail. */
@@ -42,6 +42,8 @@ export type CatalogEntry = {
   name: string;
   /** Nom anglais, trouvé par la recherche sans être affiché. */
   englishName?: string | null;
+  /** Autres mots que la recherche trouve : la région d'un lieu. */
+  keywords?: string | null;
   /** Seconde ligne : catégorie, type, puissance… */
   meta?: ReactNode;
   /** Visuel en tête de ligne : icône de type, sprite d'objet. */
@@ -59,6 +61,7 @@ export function CatalogColumn({
   entries,
   renderLink,
   showGeneration = true,
+  generations = ALL_GENERATIONS,
   mobile,
   className,
   onSelect,
@@ -72,6 +75,8 @@ export function CatalogColumn({
   renderLink: (entry: CatalogEntry, onSelect?: () => void) => ReactElement;
   /** Sélecteur de génération ; inutile pour une liste qui ne dépend pas du catalogue officiel. */
   showGeneration?: boolean;
+  /** Générations proposées ; toutes par défaut. */
+  generations?: number[];
   mobile: boolean;
   className?: string;
   onSelect?: () => void;
@@ -92,7 +97,7 @@ export function CatalogColumn({
     const needle = normalizeSearch(deferredQuery);
     if (!needle) return entries;
     return entries.filter((entry) =>
-      matchesSearch(searchText(entry.name, entry.englishName), needle),
+      matchesSearch(searchText(entry.name, entry.englishName, entry.keywords), needle),
     );
   }, [entries, deferredQuery]);
 
@@ -159,7 +164,7 @@ export function CatalogColumn({
             label="Génération"
             hideLabel
             value={gen}
-            generations={GENERATIONS}
+            generations={generations}
             onValueChange={(next) =>
               void navigate({
                 to: ".",

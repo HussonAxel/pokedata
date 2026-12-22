@@ -14,7 +14,6 @@ import {
 } from "@/components/section";
 import { eggGroupDetailOptions } from "@/features/encyclopedia/queries";
 import { encyclopediaSearchSchema } from "@/features/encyclopedia/search";
-import { formatVarietyName } from "@/features/pokedex/detail-format";
 import { PokemonLinkCard } from "@/features/pokedex/pokemon-link-card";
 
 export const Route = createFileRoute("/encyclopedie/groupes-oeufs/$groupeId/")({
@@ -71,7 +70,7 @@ function Page() {
                     pokemonId={entry.id}
                     identifier={entry.identifier}
                     dexNumber={entry.dexNumber}
-                    name={formatVarietyName(entry.name, entry.formSuffix)}
+                    name={entry.name}
                     gen={gen}
                   />
                 </CardGridItem>

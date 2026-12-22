@@ -1,6 +1,8 @@
 import { useMatches } from "@tanstack/react-router";
 
-import { pages as allPages, sections, staticPages } from "@/features/navigation/pages";
+import { pages, plannedPages, sections, staticPages } from "@/features/navigation/pages";
+
+const allPages = [...pages, ...plannedPages];
 
 const normalize = (path: string) => path.replace(/\/+$/, "") || "/";
 
@@ -14,10 +16,10 @@ export function useShellState() {
   const sectionTitle = allPages.find((page) => page.path === fullPath)?.section;
   const section = sections.find((entry) => entry.title === sectionTitle);
 
-  const pages = section
+  const sectionPages = section
     ? staticPages.filter((page) => page.section === section.title && page.path !== section.path)
     : [];
-  const page = pages
+  const page = sectionPages
     .filter((entry) => fullPath === entry.path || fullPath.startsWith(`${entry.path}/`))
     .sort((a, b) => b.path.length - a.path.length)[0];
 
@@ -43,7 +45,7 @@ export function useShellState() {
   // Une fiche ouverte à côté de sa liste : la barre de la fiche peut masquer la liste.
   const compact = detail && itemsColumn !== undefined;
 
-  return { section, pages, page, itemsColumn, detail, level, compact, immersive };
+  return { section, pages: sectionPages, page, itemsColumn, detail, level, compact, immersive };
 }
 
 export type ShellState = ReturnType<typeof useShellState>;

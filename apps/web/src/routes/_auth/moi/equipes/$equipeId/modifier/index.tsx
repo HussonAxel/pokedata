@@ -12,30 +12,17 @@ import {
 } from "@pokedata/ui/components/dialog";
 import { Field, FieldLabel } from "@pokedata/ui/components/field";
 import { Input } from "@pokedata/ui/components/input";
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemMedia,
-  ItemTitle,
-} from "@pokedata/ui/components/item";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { SaveIcon, Trash2Icon, XIcon } from "lucide-react";
+import { SaveIcon, Trash2Icon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
-import { CardGrid, CardGridItem } from "@/components/card-grid";
 import { PageContainer } from "@/components/page-container";
 import { PageHeader, PageTitle, PageTitleNote } from "@/components/page-header";
 import { memberKey, teamOptions } from "@/features/member/queries";
-import { formatVarietyName } from "@/features/pokedex/detail-format";
-import { DexNumber } from "@/features/pokedex/dex-number";
-import { PokemonSprite } from "@/features/pokedex/pokemon-sprite";
 import { pokedexIndexOptions, pokedexTypeChartOptions } from "@/features/pokedex/queries";
-import { TypeBadge } from "@/features/pokedex/type-badge";
-import { PokemonPicker } from "@/features/team/pokemon-picker";
+import { PokemonSlots } from "@/features/team/pokemon-slots";
 import { TeamAnalysis } from "@/features/team/team-analysis";
 import { orpc } from "@/utils/orpc";
 import { play } from "cuelume";
@@ -91,7 +78,7 @@ function TeamEditor({ team }: { team: Team }) {
     return {
       id,
       identifier: entry?.identifier ?? fallback?.identifier ?? String(id),
-      name: entry?.name ?? (fallback ? formatVarietyName(fallback.name, fallback.formSuffix) : "?"),
+      name: entry?.name ?? fallback?.name ?? "?",
       dexNumber: entry?.dexNumber ?? fallback?.dexNumber ?? 0,
       types: entry?.types ?? fallback?.types ?? [],
     };
@@ -164,53 +151,19 @@ function TeamEditor({ team }: { team: Team }) {
         />
       </Field>
 
-      <CardGrid>
-        {members.map((member, slot) => (
-          <CardGridItem key={`${member.id}-${slot}`}>
-            <Item variant="outline" className="h-full flex-nowrap">
-              <ItemMedia>
-                <PokemonSprite pokemonId={member.id} />
-              </ItemMedia>
-              <ItemContent className="min-w-0">
-                <ItemDescription>
-                  <DexNumber value={member.dexNumber} />
-                </ItemDescription>
-                <ItemTitle>{member.name}</ItemTitle>
-                <span className="flex gap-1">
-                  {member.types.map((identifier) => (
-                    <TypeBadge key={identifier} identifier={identifier} />
-                  ))}
-                </span>
-              </ItemContent>
-              <ItemActions>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={`Retirer ${member.name} de l’équipe`}
-                  data-cuelume-close=""
-                  onClick={() =>
-                    setPokemonIds((current) => current.filter((_, index) => index !== slot))
-                  }
-                >
-                  <XIcon />
-                </Button>
-              </ItemActions>
-            </Item>
-          </CardGridItem>
-        ))}
-        {members.length < TEAM_SIZE ? (
-          <CardGridItem className="grid min-h-24 place-items-center rounded-lg border border-dashed">
-            <PokemonPicker
-              entries={index.entries}
-              onPick={(entry) =>
-                setPokemonIds((current) =>
-                  current.length < TEAM_SIZE ? [...current, entry.id] : current,
-                )
-              }
-            />
-          </CardGridItem>
-        ) : null}
-      </CardGrid>
+      <PokemonSlots
+        members={members}
+        size={TEAM_SIZE}
+        entries={index.entries}
+        onPick={(entry) =>
+          setPokemonIds((current) =>
+            current.length < TEAM_SIZE ? [...current, entry.id] : current,
+          )
+        }
+        onRemove={(slot) =>
+          setPokemonIds((current) => current.filter((_, position) => position !== slot))
+        }
+      />
 
       <TeamAnalysis chart={chart} members={members} />
     </PageContainer>

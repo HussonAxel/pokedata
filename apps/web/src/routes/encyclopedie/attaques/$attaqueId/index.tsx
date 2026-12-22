@@ -13,6 +13,7 @@ import {
   SectionHeader,
   SectionTitle,
 } from "@/components/section";
+import { EffectSection } from "@/features/encyclopedia/effect-section";
 import { formatDamageClass, formatValue } from "@/features/encyclopedia/format";
 import { moveDetailOptions, moveListOptions } from "@/features/encyclopedia/queries";
 import { encyclopediaSearchSchema } from "@/features/encyclopedia/search";
@@ -21,7 +22,6 @@ import {
   MOVE_METHOD_COLORS,
   formatLearnLevel,
   formatMoveMethod,
-  formatVarietyName,
 } from "@/features/pokedex/detail-format";
 import { ColorPill } from "@/features/pokedex/game-version";
 import { MoveCategoryIcon } from "@/features/pokedex/detail/moves";
@@ -96,6 +96,8 @@ function Page() {
         </SectionContent>
       </Section>
 
+      {data.effect ? <EffectSection effect={data.effect} /> : null}
+
       <Section id="apprentissage">
         <SectionHeader>
           <SectionTitle>Pokémon qui l’apprennent</SectionTitle>
@@ -113,7 +115,7 @@ function Page() {
                     pokemonId={learner.id}
                     identifier={learner.identifier}
                     dexNumber={learner.dexNumber}
-                    name={formatVarietyName(learner.name, learner.formSuffix)}
+                    name={learner.name}
                     gen={gen}
                   >
                     <span className="flex flex-wrap gap-1">

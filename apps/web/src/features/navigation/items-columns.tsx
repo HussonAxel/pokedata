@@ -3,6 +3,7 @@ import type { ComponentType } from "react";
 import { CustomDexLocationColumn, CustomDexPokemonColumn } from "@/features/custom-dex/columns";
 import {
   ItemColumn,
+  LocationColumn,
   MechanicColumn,
   MoveColumn,
   TalentColumn,
@@ -33,6 +34,7 @@ export const ITEMS_COLUMNS = {
   talents: { Column: TalentColumn, label: "Talents", pickLabel: "Changer de talent" },
   attaques: { Column: MoveColumn, label: "Attaques", pickLabel: "Changer d’attaque" },
   objets: { Column: ItemColumn, label: "Objets", pickLabel: "Changer d’objet" },
+  lieux: { Column: LocationColumn, label: "Lieux", pickLabel: "Changer de lieu" },
   mecaniques: {
     Column: MechanicColumn,
     label: "Mécaniques",

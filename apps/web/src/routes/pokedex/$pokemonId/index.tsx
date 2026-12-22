@@ -7,9 +7,11 @@ import {
   ReproductionSection,
   TrainingSection,
 } from "@/features/pokedex/detail/breeding";
+import { playedGameIn } from "@/features/played-game/played-game";
 import { PokemonDetailProvider } from "@/features/pokedex/detail/context";
 import { EncountersSection } from "@/features/pokedex/detail/encounters";
 import { EvolutionSection } from "@/features/pokedex/detail/evolutions";
+import { HistorySection } from "@/features/pokedex/detail/history";
 import { MediaSection } from "@/features/pokedex/detail/media";
 import { MovesSection } from "@/features/pokedex/detail/moves";
 import {
@@ -75,7 +77,7 @@ function Page() {
   };
 
   return (
-    <PokemonDetailProvider pokemon={data} gen={gen} game={jeu}>
+    <PokemonDetailProvider pokemon={data} gen={gen} game={jeu ?? playedGameIn(gen)}>
       <main
         id="contenu"
         className="@container mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-8 px-5 py-6 @2xl:px-8"
@@ -96,6 +98,7 @@ function Page() {
               <StatsSection />
               <TypeRelationsSection />
             </div>
+            <HistorySection />
             <DescriptionSection />
           </TabsContent>
           <TabsContent value="famille" className="flex flex-col gap-6">

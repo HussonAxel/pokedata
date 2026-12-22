@@ -2,7 +2,6 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link, createFileRoute, notFound } from "@tanstack/react-router";
 
 import { PageContainer } from "@/components/page-container";
-import { formatVarietyName } from "@/features/pokedex/detail-format";
 import { FormatHeader } from "@/features/strategy/format-header";
 import { PokemonAnalysis } from "@/features/strategy/pokemon-analysis";
 import { pokemonAnalysisOptions } from "@/features/strategy/queries";
@@ -14,7 +13,7 @@ export const Route = createFileRoute("/strategie/formats/$formatId/pokemon/$poke
     );
     if (!data?.pokemon) throw notFound();
     return {
-      name: `${formatVarietyName(data.pokemon.name, data.pokemon.formSuffix)} · G${data.format.generationId} ${data.format.name}`,
+      name: `${data.pokemon.name} · G${data.format.generationId} ${data.format.name}`,
     };
   },
   head: ({ loaderData }) => ({
@@ -30,10 +29,7 @@ function Page() {
 
   return (
     <PageContainer className="max-w-5xl">
-      <FormatHeader
-        format={data.format}
-        title={formatVarietyName(data.pokemon.name, data.pokemon.formSuffix)}
-      />
+      <FormatHeader format={data.format} title={data.pokemon.name} />
       <Link
         to="/pokedex/$pokemonId"
         params={{ pokemonId }}

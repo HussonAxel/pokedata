@@ -25,7 +25,7 @@ export function UserMenu() {
   // La session n'est connue du client qu'après l'hydratation : même rendu avant.
   const hydrated = useHydrated();
 
-  if (!hydrated || isPending) return <Skeleton className="h-7 w-24" />;
+  if (!hydrated || isPending) return <Skeleton className="h-7 w-24 max-sm:w-7" />;
 
   if (!session) {
     return (

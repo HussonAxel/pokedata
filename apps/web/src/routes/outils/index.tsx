@@ -1,11 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { PlannedPage } from "@/features/navigation/planned-page";
+
+import { SectionPage } from "@/features/navigation/page-cards";
 
 export const Route = createFileRoute("/outils/")({
   head: () => ({ meta: [{ title: "Outils · Pokedata" }] }),
-  component: Page,
+  component: () => <SectionPage path="/outils" />,
 });
-
-function Page() {
-  return <PlannedPage path="/outils" />;
-}
