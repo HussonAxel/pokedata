@@ -7,7 +7,6 @@ import { ListPlaceholder } from "@/components/list-placeholder";
 import { PageContainer } from "@/components/page-container";
 import { PageHeader, PageTitle, PageTitleNote } from "@/components/page-header";
 import { favoritesOptions } from "@/features/member/queries";
-import { formatVarietyName } from "@/features/pokedex/detail-format";
 import { PokemonLinkCard } from "@/features/pokedex/pokemon-link-card";
 import { LATEST_GENERATION } from "@/features/pokedex/search";
 
@@ -50,7 +49,7 @@ function Page() {
               pokemonId={entry.id}
               identifier={entry.identifier}
               dexNumber={entry.dexNumber}
-              name={formatVarietyName(entry.name, entry.formSuffix)}
+              name={entry.name}
               gen={LATEST_GENERATION}
             />
           </CardGridItem>

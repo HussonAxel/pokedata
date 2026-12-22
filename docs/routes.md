@@ -1,12 +1,12 @@
 # Pokedata — plan des routes
 
-Squelette de navigation, sans données métier. Les identifiants des liens de démonstration sont fictifs. Les routes /moi sont protégées par le layout _auth existant. /dashboard redirige vers /moi.
+Les pages du Pokédex, de l’encyclopédie, de la stratégie, des outils cités plus bas et de l’espace membre sont en ligne ; les autres sont annoncées « À venir ». Les routes /moi sont protégées par le layout _auth existant. /dashboard redirige vers /moi.
 
-Chaque page possède son propre index.tsx. Les dossiers organisent les URL ; ajouter route.tsx et Outlet lorsqu’un layout partagé devient nécessaire. Ne pas modifier routeTree.gen.ts à la main. Le catalogue src/features/navigation/pages.ts sert aux menus et au plan du site.
+Chaque page possède son propre index.tsx. Les dossiers organisent les URL ; ajouter route.tsx et Outlet lorsqu’un layout partagé devient nécessaire. Ne pas modifier routeTree.gen.ts à la main. Le catalogue src/features/navigation/pages.ts sert aux menus et au plan du site, et dit lesquelles sont en ligne.
 
-Les données du site sont versionnées par version de jeu : pas de routes `/jeux/...`, la dernière version sert de référence tant que le sélecteur de version n’existe pas. Les filtres, tris, pagination, source statistique, période et seuil de classement seront des search params validés par domaine, pas des routes supplémentaires.
+Les données du site sont versionnées par génération et par jeu : pas de routes `/jeux/...`, mais les search params `gen` et `jeu`. Sans eux, la génération vient de « ma partie » (le jeu choisi dans l’en-tête, gardé dans un cookie), à défaut de la dernière. Une adresse qui précise `gen` garde la main, pour qu’un lien partagé montre la même chose à tout le monde. Les filtres, tris et sélections d’outils sont aussi des search params validés par domaine, pas des routes supplémentaires.
 
-Les fiches de démonstration ne valident pas encore l’existence des identifiants. Ajouter les loaders et notFound avec les vrais référentiels. Les données privées devront aussi être protégées dans les procédures serveur. Les futures métadonnées SEO et règles d’indexation seront définies avant publication.
+Les lieux s’arrêtent à la génération 8 : la source ne décrit aucune rencontre au-delà. Les outils en ligne sont le comparateur, la vitesse et la couverture. Les données privées sont protégées dans les procédures serveur, pas seulement par la route.
 
 | Route                                              | Page                         | Univers    |
 | -------------------------------------------------- | ---------------------------- | ---------- |
@@ -21,6 +21,7 @@ Les fiches de démonstration ne valident pas encore l’existence des identifian
 | `/pokedex/`                                        | Pokédex national             | Explorer   |
 | `/encyclopedie/`                                   | Encyclopédie                 | Explorer   |
 | `/recherche/`                                      | Recherche globale            | Explorer   |
+| `/pokedex/recherche/`                              | Recherche avancée            | Explorer   |
 | `/pokedex/regionaux/`                              | Pokédex régionaux            | Explorer   |
 | `/pokedex/regionaux/$pokedexId/`                   | Détail du Pokédex régional   | Explorer   |
 | `/pokedex/$pokemonId/`                             | Fiche Pokémon                | Explorer   |
@@ -46,6 +47,8 @@ Les fiches de démonstration ne valident pas encore l’existence des identifian
 | `/encyclopedie/baies/$baieId/`                     | Détail : Baies               | Explorer   |
 | `/encyclopedie/types/`                             | Types                        | Explorer   |
 | `/encyclopedie/types/$typeId/`                     | Détail : Types               | Explorer   |
+| `/encyclopedie/lieux/`                             | Lieux                        | Explorer   |
+| `/encyclopedie/lieux/$lieuId/`                     | Détail : Lieux               | Explorer   |
 | `/encyclopedie/mecaniques/`                        | Mécaniques                   | Explorer   |
 | `/encyclopedie/mecaniques/$slug/`                  | Détail : Mécaniques          | Explorer   |
 | `/strategie/formats/`                              | Formats                      | Stratégie  |
@@ -107,3 +110,4 @@ Les fiches de démonstration ne valident pas encore l’existence des identifian
 | `/moi/notifications/`                              | Notifications                | Mon espace |
 | `/moi/parametres/`                                 | Paramètres du compte         | Mon espace |
 | `/plan-du-site/`                                   | Plan du site                 | Accueil    |
+| `/credits/`                                        | Crédits                      | Accueil    |

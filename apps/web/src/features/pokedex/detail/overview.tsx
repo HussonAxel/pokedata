@@ -6,11 +6,6 @@ import {
   ItemDescription,
   ItemTitle,
 } from "@pokedata/ui/components/item";
-import {
-  PreviewCard,
-  PreviewCardPanel,
-  PreviewCardTrigger,
-} from "@pokedata/ui/components/preview-card";
 import { Link } from "@tanstack/react-router";
 import { EyeOffIcon } from "lucide-react";
 import type { CSSProperties } from "react";
@@ -24,6 +19,7 @@ import {
 } from "@/components/section";
 import { STAT_LABELS, formatAbilitySlot } from "@/features/pokedex/detail-format";
 import { usePokemonDetail } from "@/features/pokedex/detail/context";
+import { FIRST_ABILITY_GENERATION } from "@/features/pokedex/generation";
 import { statRange } from "@/features/pokedex/stat-range";
 import { GameVersionBadge } from "@/features/pokedex/game-version";
 import { TypeRelations } from "@/features/pokedex/type-relations";
@@ -178,9 +174,6 @@ export function TypeRelationsSection() {
   );
 }
 
-/** Les talents apparaissent avec Rubis et Saphir. */
-const FIRST_ABILITY_GENERATION = 3;
-
 export function AbilitiesSection() {
   const { pokemon, gen } = usePokemonDetail();
 
@@ -194,44 +187,33 @@ export function AbilitiesSection() {
           <ul className="grid gap-3 @lg:grid-cols-2 @3xl:grid-cols-3">
             {pokemon.abilities.map((ability) => (
               <li key={ability.id}>
-                <PreviewCard>
-                  <PreviewCardTrigger
-                    delay={250}
-                    closeDelay={200}
-                    render={
-                      <Item
-                        variant={ability.isHidden ? "signal" : "outline"}
-                        className="h-full"
-                        render={
-                          <Link
-                            to="/encyclopedie/talents/$talentId"
-                            params={{ talentId: ability.identifier }}
-                            search={{ gen }}
-                          />
-                        }
-                      >
-                        <ItemContent>
-                          <ItemTitle>{ability.name}</ItemTitle>
-                          <ItemDescription>{formatAbilitySlot(ability)}</ItemDescription>
-                        </ItemContent>
-                        {ability.isHidden ? (
-                          <ItemActions>
-                            <Badge variant="signal">
-                              <EyeOffIcon data-icon="inline-start" />
-                              Caché
-                            </Badge>
-                          </ItemActions>
-                        ) : null}
-                      </Item>
-                    }
-                  />
-                  <PreviewCardPanel side="top">
-                    <p>
-                      {ability.description ??
-                        "Aucune description française disponible pour cette génération."}
-                    </p>
-                  </PreviewCardPanel>
-                </PreviewCard>
+                <Item
+                  variant={ability.isHidden ? "signal" : "outline"}
+                  className="h-full items-start"
+                  render={
+                    <Link
+                      to="/encyclopedie/talents/$talentId"
+                      params={{ talentId: ability.identifier }}
+                      search={{ gen }}
+                    />
+                  }
+                >
+                  <ItemContent>
+                    <ItemTitle>{ability.name}</ItemTitle>
+                    <ItemDescription>{formatAbilitySlot(ability)}</ItemDescription>
+                    {ability.description ? (
+                      <p className="pt-1 text-xs/relaxed">{ability.description}</p>
+                    ) : null}
+                  </ItemContent>
+                  {ability.isHidden ? (
+                    <ItemActions>
+                      <Badge variant="signal">
+                        <EyeOffIcon data-icon="inline-start" />
+                        Caché
+                      </Badge>
+                    </ItemActions>
+                  ) : null}
+                </Item>
               </li>
             ))}
           </ul>

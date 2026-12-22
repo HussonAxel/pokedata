@@ -1,74 +1,60 @@
-import {
-  CompassIcon,
-  Gamepad2Icon,
-  LibraryIcon,
-  SwordsIcon,
-  UsersIcon,
-  WrenchIcon,
-} from "lucide-react";
+import { CompassIcon, SwordsIcon, WrenchIcon } from "lucide-react";
 
 import type { FileRouteTypes } from "@/routeTree.gen";
 
+type RoutePath = FileRouteTypes["to"];
+
 export type PageDefinition = {
-  path: FileRouteTypes["to"];
+  path: RoutePath;
   title: string;
   section: string;
   description: string;
 };
+
+/** Pages en ligne. Une page prévue passe de `plannedPages` à ce tableau à sa mise en service. */
 export const pages = [
   {
     path: "/",
-    title: "Bienvenue sur Pokedata",
+    title: "Accueil",
     section: "Accueil",
-    description: "Explorez les univers du projet et parcourez les pages prévues.",
+    description: "Le catalogue Pokémon, génération par génération.",
+  },
+  {
+    path: "/plan-du-site",
+    title: "Plan du site",
+    section: "Accueil",
+    description: "Toutes les pages en ligne, et celles qui sont prévues.",
+  },
+  {
+    path: "/credits",
+    title: "Crédits et sources",
+    section: "Accueil",
+    description: "D’où viennent les données et les images, et sous quelles licences.",
   },
   {
     path: "/explorer",
     title: "Explorer",
     section: "Explorer",
-    description: "Pokédex, attaques, talents, objets et types.",
-  },
-  {
-    path: "/strategie",
-    title: "Stratégie",
-    section: "Stratégie",
-    description: "Formats, équipes et analyse compétitive.",
-  },
-  {
-    path: "/collection",
-    title: "Collection",
-    section: "Collection",
-    description: "Pokémon, cartes et suivi de collection.",
-  },
-  {
-    path: "/mini-jeux",
-    title: "Mini-jeux",
-    section: "Mini-jeux",
-    description: "Défis, quiz et jeux de connaissance.",
-  },
-  {
-    path: "/communaute",
-    title: "Communauté",
-    section: "Communauté",
-    description: "Discussions et créations des membres.",
-  },
-  {
-    path: "/outils",
-    title: "Outils",
-    section: "Outils",
-    description: "Calculateurs et outils pour préparer votre aventure.",
-  },
-  {
-    path: "/moi",
-    title: "Mon espace",
-    section: "Mon espace",
-    description: "Équipes, collections et progression personnelles.",
+    description: "Pokédex, attaques, talents, objets, lieux et types.",
   },
   {
     path: "/pokedex",
     title: "Pokédex national",
     section: "Explorer",
-    description: "Espace prévu pour pokédex national.",
+    description: "Toutes les espèces et leurs formes régionales, avec types et statistiques.",
+  },
+  {
+    path: "/pokedex/$pokemonId",
+    title: "Fiche Pokémon",
+    section: "Explorer",
+    description: "Statistiques, faiblesses, talents, attaques, évolutions et lieux de rencontre.",
+  },
+  {
+    path: "/pokedex/recherche",
+    title: "Recherche avancée",
+    section: "Explorer",
+    description:
+      "Croiser types, statistiques, talent et attaques apprises pour trouver un Pokémon.",
   },
   {
     path: "/pokedex/regionaux",
@@ -81,6 +67,67 @@ export const pages = [
     title: "Détail du Pokédex régional",
     section: "Explorer",
     description: "Pokémon d’un Pokédex régional, dans son ordre.",
+  },
+  {
+    path: "/encyclopedie/attaques",
+    title: "Attaques",
+    section: "Explorer",
+    description: "Puissance, précision, effet et Pokémon qui apprennent chaque attaque.",
+  },
+  {
+    path: "/encyclopedie/attaques/$attaqueId",
+    title: "Détail : Attaques",
+    section: "Explorer",
+    description: "Effet, valeurs et Pokémon qui apprennent l’attaque.",
+  },
+  {
+    path: "/encyclopedie/talents",
+    title: "Talents",
+    section: "Explorer",
+    description: "Effet de chaque talent et Pokémon qui peuvent l’avoir.",
+  },
+  {
+    path: "/encyclopedie/talents/$talentId",
+    title: "Détail : Talents",
+    section: "Explorer",
+    description: "Effet du talent et Pokémon qui peuvent l’avoir.",
+  },
+  {
+    path: "/encyclopedie/objets",
+    title: "Objets",
+    section: "Explorer",
+    description: "Objets, baies et machines, classés par catégorie.",
+  },
+  {
+    path: "/encyclopedie/objets/$objetId",
+    title: "Détail : Objets",
+    section: "Explorer",
+    description: "Description et usages de l’objet.",
+  },
+  {
+    path: "/encyclopedie/lieux",
+    title: "Lieux",
+    section: "Explorer",
+    description: "Pokémon sauvages de chaque lieu, avec niveaux et taux, jeu par jeu.",
+  },
+  {
+    path: "/encyclopedie/lieux/$lieuId",
+    title: "Détail : Lieux",
+    section: "Explorer",
+    description: "Pokémon sauvages d’un lieu, jeu par jeu.",
+  },
+  {
+    path: "/encyclopedie/types",
+    title: "Table des types",
+    section: "Explorer",
+    description:
+      "Efficacité de chaque type d’attaque contre chaque type défenseur, par génération.",
+  },
+  {
+    path: "/encyclopedie/types/$typeId",
+    title: "Détail : Types",
+    section: "Explorer",
+    description: "Forces, faiblesses, Pokémon et attaques d’un type.",
   },
   {
     path: "/dex-custom",
@@ -114,119 +161,16 @@ export const pages = [
     description: "Pokémon sauvages d’un lieu, avec niveaux et taux de rencontre.",
   },
   {
-    path: "/pokedex/$pokemonId",
-    title: "Fiche Pokémon",
-    section: "Explorer",
-    description: "Espace prévu pour fiche pokémon.",
-  },
-  {
-    path: "/pokedex/$pokemonId/formes",
-    title: "Formes et variétés",
-    section: "Explorer",
-    description: "Espace prévu pour formes et variétés.",
-  },
-  {
-    path: "/pokedex/$pokemonId/evolutions",
-    title: "Évolutions",
-    section: "Explorer",
-    description: "Espace prévu pour évolutions.",
-  },
-  {
-    path: "/pokedex/$pokemonId/attaques",
-    title: "Attaques apprises",
-    section: "Explorer",
-    description: "Espace prévu pour attaques apprises.",
-  },
-  {
-    path: "/pokedex/$pokemonId/rencontres",
-    title: "Rencontres",
-    section: "Explorer",
-    description: "Espace prévu pour rencontres.",
-  },
-  {
-    path: "/pokedex/$pokemonId/reproduction",
-    title: "Reproduction",
-    section: "Explorer",
-    description: "Espace prévu pour reproduction.",
-  },
-  {
-    path: "/pokedex/$pokemonId/medias",
-    title: "Images et cris",
-    section: "Explorer",
-    description: "Espace prévu pour images et cris.",
-  },
-  {
-    path: "/pokedex/$pokemonId/historique",
-    title: "Données par génération",
-    section: "Explorer",
-    description: "Espace prévu pour données par génération.",
-  },
-  {
-    path: "/encyclopedie/attaques",
-    title: "Attaques",
-    section: "Explorer",
-    description: "Espace prévu pour attaques.",
-  },
-  {
-    path: "/encyclopedie/attaques/$attaqueId",
-    title: "Détail : Attaques",
-    section: "Explorer",
-    description: "Espace prévu pour détail : attaques.",
-  },
-  {
-    path: "/encyclopedie/talents",
-    title: "Talents",
-    section: "Explorer",
-    description: "Espace prévu pour talents.",
-  },
-  {
-    path: "/encyclopedie/talents/$talentId",
-    title: "Détail : Talents",
-    section: "Explorer",
-    description: "Espace prévu pour détail : talents.",
-  },
-  {
-    path: "/encyclopedie/objets",
-    title: "Objets",
-    section: "Explorer",
-    description: "Espace prévu pour objets.",
-  },
-  {
-    path: "/encyclopedie/objets/$objetId",
-    title: "Détail : Objets",
-    section: "Explorer",
-    description: "Espace prévu pour détail : objets.",
-  },
-  {
-    path: "/encyclopedie/types",
-    title: "Table des types",
-    section: "Explorer",
-    description:
-      "Efficacité de chaque type d'attaque contre chaque type défenseur, par génération.",
-  },
-  {
-    path: "/encyclopedie/types/$typeId",
-    title: "Détail : Types",
-    section: "Explorer",
-    description: "Espace prévu pour détail : types.",
-  },
-  {
-    path: "/encyclopedie/mecaniques",
-    title: "Mécaniques",
-    section: "Explorer",
-    description: "Statistiques, dégâts, capture, reproduction : les règles du jeu expliquées.",
-  },
-  {
-    path: "/encyclopedie/mecaniques/$slug",
-    title: "Détail : Mécaniques",
-    section: "Explorer",
-    description: "Explication d’une mécanique de jeu.",
+    path: "/strategie",
+    title: "Stratégie",
+    section: "Stratégie",
+    description: "Formats, statistiques d’usage et analyse compétitive.",
   },
   {
     path: "/strategie/formats",
     title: "Formats",
     section: "Stratégie",
-    description: "Formats Smogon et VGC par génération.",
+    description: "Formats Smogon par génération : usages, sets joués, coéquipiers et duos.",
   },
   {
     path: "/strategie/formats/$formatId/usages",
@@ -247,94 +191,103 @@ export const pages = [
     description: "Duos les plus joués d’un format.",
   },
   {
-    path: "/strategie/formats/$formatId/archetypes",
-    title: "Archétypes",
-    section: "Stratégie",
-    description: "Espace prévu pour archétypes.",
-  },
-  {
-    path: "/equipes",
-    title: "Équipes publiques",
-    section: "Stratégie",
-    description: "Espace prévu pour équipes publiques.",
-  },
-  {
-    path: "/equipes/$equipeId",
-    title: "Équipe partagée",
-    section: "Stratégie",
-    description: "Espace prévu pour équipe partagée.",
-  },
-  {
-    path: "/outils/constructeur-equipe",
-    title: "Constructeur d’équipe",
+    path: "/outils",
+    title: "Outils",
     section: "Outils",
-    description: "Espace prévu pour constructeur d’équipe.",
-  },
-  {
-    path: "/outils/degats",
-    title: "Calculateur de dégâts",
-    section: "Outils",
-    description: "Espace prévu pour calculateur de dégâts.",
-  },
-  {
-    path: "/outils/couverture",
-    title: "Couverture des types",
-    section: "Outils",
-    description: "Espace prévu pour couverture des types.",
-  },
-  {
-    path: "/outils/vitesse",
-    title: "Comparateur de vitesse",
-    section: "Outils",
-    description: "Espace prévu pour comparateur de vitesse.",
-  },
-  {
-    path: "/outils/statistiques",
-    title: "Calculateur de statistiques",
-    section: "Outils",
-    description: "Espace prévu pour calculateur de statistiques.",
+    description: "Comparer des Pokémon, leur Vitesse et la couverture d’une équipe.",
   },
   {
     path: "/outils/comparateur",
     title: "Comparateur de Pokémon",
     section: "Outils",
-    description: "Espace prévu pour comparateur de pokémon.",
+    description: "Deux à quatre Pokémon côte à côte : statistiques, types, talents et faiblesses.",
   },
   {
-    path: "/outils/capture",
-    title: "Calculateur de capture",
+    path: "/outils/vitesse",
+    title: "Comparateur de vitesse",
     section: "Outils",
-    description: "Espace prévu pour calculateur de capture.",
+    description: "Qui agit en premier, au niveau 50 ou 100, selon l’investissement en Vitesse.",
   },
   {
-    path: "/outils/reproduction",
-    title: "Outil de reproduction",
+    path: "/outils/couverture",
+    title: "Couverture des types",
     section: "Outils",
-    description: "Espace prévu pour outil de reproduction.",
+    description: "Les faiblesses communes d’une équipe et les types qu’elle ne frappe pas fort.",
   },
   {
-    path: "/outils/shiny",
-    title: "Probabilités chromatiques",
-    section: "Outils",
-    description: "Espace prévu pour probabilités chromatiques.",
+    path: "/moi",
+    title: "Mon espace",
+    section: "Mon espace",
+    description: "Équipes, favoris et progression personnelles.",
   },
   {
-    path: "/outils/evolutions",
-    title: "Assistant d’évolution",
-    section: "Outils",
-    description: "Espace prévu pour assistant d’évolution.",
+    path: "/moi/equipes",
+    title: "Mes équipes",
+    section: "Mon espace",
+    description: "Vos équipes enregistrées.",
   },
+  {
+    path: "/moi/equipes/$equipeId/modifier",
+    title: "Modifier mon équipe",
+    section: "Mon espace",
+    description: "Composer et renommer une équipe.",
+  },
+  {
+    path: "/moi/favoris",
+    title: "Mes favoris",
+    section: "Mon espace",
+    description: "Les Pokémon que vous avez mis de côté.",
+  },
+  {
+    path: "/moi/progression",
+    title: "Ma progression",
+    section: "Mon espace",
+    description: "Votre Pokédex national, génération par génération.",
+  },
+] as const satisfies readonly PageDefinition[];
+
+/** Pages prévues : une adresse, mais pas encore de contenu. Listées au seul plan du site. */
+export const plannedPages = [
+  {
+    path: "/encyclopedie/mecaniques",
+    title: "Mécaniques",
+    section: "Explorer",
+    description: "Statistiques, dégâts, capture, reproduction : les règles du jeu expliquées.",
+  },
+  { path: "/encyclopedie/mecaniques/$slug", title: "Détail : Mécaniques", section: "Explorer" },
+  { path: "/pokedex/$pokemonId/formes", title: "Formes et variétés", section: "Explorer" },
+  { path: "/pokedex/$pokemonId/evolutions", title: "Évolutions", section: "Explorer" },
+  { path: "/pokedex/$pokemonId/attaques", title: "Attaques apprises", section: "Explorer" },
+  { path: "/pokedex/$pokemonId/rencontres", title: "Rencontres", section: "Explorer" },
+  { path: "/pokedex/$pokemonId/reproduction", title: "Reproduction", section: "Explorer" },
+  { path: "/pokedex/$pokemonId/medias", title: "Images et cris", section: "Explorer" },
+  { path: "/pokedex/$pokemonId/historique", title: "Données par génération", section: "Explorer" },
+  {
+    path: "/strategie/formats/$formatId/archetypes",
+    title: "Archétypes",
+    section: "Stratégie",
+  },
+  { path: "/equipes", title: "Équipes publiques", section: "Stratégie" },
+  { path: "/equipes/$equipeId", title: "Équipe partagée", section: "Stratégie" },
+  { path: "/outils/constructeur-equipe", title: "Constructeur d’équipe", section: "Outils" },
+  { path: "/outils/degats", title: "Calculateur de dégâts", section: "Outils" },
+  { path: "/outils/statistiques", title: "Calculateur de statistiques", section: "Outils" },
+  { path: "/outils/capture", title: "Calculateur de capture", section: "Outils" },
+  { path: "/outils/reproduction", title: "Outil de reproduction", section: "Outils" },
+  { path: "/outils/shiny", title: "Probabilités chromatiques", section: "Outils" },
+  { path: "/outils/evolutions", title: "Assistant d’évolution", section: "Outils" },
+  { path: "/outils/transferts", title: "Compatibilité des transferts", section: "Outils" },
   {
     path: "/outils/fichiers",
     title: "Gestionnaire de fichiers",
     section: "Outils",
-    description: "Espace de fichiers avec dossiers, imports locaux et aperçus.",
+    description: "Démonstration, avec des fichiers d’exemple.",
   },
   {
-    path: "/outils/transferts",
-    title: "Compatibilité des transferts",
-    section: "Outils",
-    description: "Espace prévu pour compatibilité des transferts.",
+    path: "/collection",
+    title: "Collection",
+    section: "Collection",
+    description: "Pokémon, cartes et suivi de collection.",
   },
   {
     path: "/collection/living-dex",
@@ -360,300 +313,76 @@ export const pages = [
     section: "Collection",
     description: "Cartes et extensions du JCC sur mobile (Pokémon TCG Pocket).",
   },
-  {
-    path: "/cartes/$carteId",
-    title: "Fiche de carte",
-    section: "Collection",
-    description: "Espace prévu pour fiche de carte.",
-  },
+  { path: "/cartes/$carteId", title: "Fiche de carte", section: "Collection" },
   {
     path: "/cartes/extensions/$extensionId",
     title: "Détail de l’extension",
     section: "Collection",
-    description: "Espace prévu pour détail de l’extension.",
   },
+  { path: "/collections/$partageId", title: "Collection partagée", section: "Collection" },
   {
-    path: "/collections/$partageId",
-    title: "Collection partagée",
-    section: "Collection",
-    description: "Espace prévu pour collection partagée.",
-  },
-  {
-    path: "/mini-jeux/defi-du-jour",
-    title: "Défi du jour",
-    section: "Mini-jeux",
-    description: "Espace prévu pour défi du jour.",
-  },
-  {
-    path: "/mini-jeux/devine-pokemon",
-    title: "Devine le Pokémon",
-    section: "Mini-jeux",
-    description: "Espace prévu pour devine le pokémon.",
-  },
-  {
-    path: "/mini-jeux/silhouettes",
-    title: "Silhouettes",
-    section: "Mini-jeux",
-    description: "Espace prévu pour silhouettes.",
-  },
-  {
-    path: "/mini-jeux/cris",
-    title: "Reconnais le cri",
-    section: "Mini-jeux",
-    description: "Espace prévu pour reconnais le cri.",
-  },
-  {
-    path: "/mini-jeux/types",
-    title: "Quiz des types",
-    section: "Mini-jeux",
-    description: "Espace prévu pour quiz des types.",
-  },
-  {
-    path: "/mini-jeux/evolutions",
-    title: "Chaînes d’évolution",
-    section: "Mini-jeux",
-    description: "Espace prévu pour chaînes d’évolution.",
-  },
-  {
-    path: "/mini-jeux/plus-ou-moins",
-    title: "Plus ou moins",
-    section: "Mini-jeux",
-    description: "Espace prévu pour plus ou moins.",
-  },
-  {
-    path: "/mini-jeux/quiz",
-    title: "Quiz",
-    section: "Mini-jeux",
-    description: "Espace prévu pour quiz.",
-  },
-  {
-    path: "/mini-jeux/quiz/$quizId",
-    title: "Jouer au quiz",
-    section: "Mini-jeux",
-    description: "Espace prévu pour jouer au quiz.",
-  },
-  {
-    path: "/mini-jeux/grille",
-    title: "Grille Pokémon",
-    section: "Mini-jeux",
-    description: "Espace prévu pour grille pokémon.",
-  },
-  {
-    path: "/mini-jeux/memory",
-    title: "Memory",
-    section: "Mini-jeux",
-    description: "Espace prévu pour memory.",
-  },
-  {
-    path: "/mini-jeux/classements",
-    title: "Classements des mini-jeux",
-    section: "Mini-jeux",
-    description: "Espace prévu pour classements des mini-jeux.",
-  },
-  {
-    path: "/communaute/discussions",
-    title: "Discussions",
-    section: "Communauté",
-    description: "Espace prévu pour discussions.",
-  },
-  {
-    path: "/communaute/discussions/$discussionId",
-    title: "Discussion",
-    section: "Communauté",
-    description: "Espace prévu pour discussion.",
-  },
-  {
-    path: "/membres/$pseudo",
-    title: "Profil public",
-    section: "Communauté",
-    description: "Espace prévu pour profil public.",
-  },
-  {
-    path: "/guides",
-    title: "Tous les guides",
-    section: "Communauté",
-    description: "Espace prévu pour tous les guides.",
-  },
-  {
-    path: "/guides/$slug",
-    title: "Lire un guide",
-    section: "Communauté",
-    description: "Espace prévu pour lire un guide.",
-  },
-  {
-    path: "/actualites",
-    title: "Actualités",
-    section: "Communauté",
-    description: "Espace prévu pour actualités.",
-  },
-  {
-    path: "/actualites/$slug",
-    title: "Lire une actualité",
-    section: "Communauté",
-    description: "Espace prévu pour lire une actualité.",
-  },
-  {
-    path: "/moi/equipes",
-    title: "Mes équipes",
-    section: "Mon espace",
-    description: "Espace prévu pour mes équipes.",
-  },
-  {
-    path: "/moi/equipes/$equipeId/modifier",
-    title: "Modifier mon équipe",
-    section: "Mon espace",
-    description: "Espace prévu pour modifier mon équipe.",
-  },
-  {
-    path: "/moi/collections",
-    title: "Mes collections",
-    section: "Mon espace",
-    description: "Espace prévu pour mes collections.",
-  },
-  {
-    path: "/moi/collections/$collectionId",
-    title: "Ma collection",
-    section: "Mon espace",
-    description: "Espace prévu pour ma collection.",
-  },
-  {
-    path: "/moi/classeurs",
-    title: "Mes classeurs",
-    section: "Mon espace",
-    description: "Espace prévu pour mes classeurs.",
-  },
-  {
-    path: "/moi/classeurs/$classeurId",
-    title: "Mon classeur",
-    section: "Mon espace",
-    description: "Espace prévu pour mon classeur.",
-  },
-  {
-    path: "/moi/chasses",
-    title: "Mes chasses",
-    section: "Mon espace",
-    description: "Espace prévu pour mes chasses.",
-  },
-  {
-    path: "/moi/chasses/$chasseId",
-    title: "Ma chasse",
-    section: "Mon espace",
-    description: "Espace prévu pour ma chasse.",
-  },
-  {
-    path: "/moi/souhaits",
-    title: "Mes souhaits",
-    section: "Mon espace",
-    description: "Espace prévu pour mes souhaits.",
-  },
-  {
-    path: "/moi/doublons",
-    title: "Mes doublons",
-    section: "Mon espace",
-    description: "Espace prévu pour mes doublons.",
-  },
-  {
-    path: "/moi/favoris",
-    title: "Mes favoris",
-    section: "Mon espace",
-    description: "Espace prévu pour mes favoris.",
-  },
-  {
-    path: "/moi/progression",
-    title: "Ma progression",
-    section: "Mon espace",
-    description: "Espace prévu pour ma progression.",
-  },
-  {
-    path: "/moi/historique",
-    title: "Mon historique",
-    section: "Mon espace",
-    description: "Espace prévu pour mon historique.",
-  },
-  {
-    path: "/moi/notifications",
-    title: "Notifications",
-    section: "Mon espace",
-    description: "Espace prévu pour notifications.",
-  },
-  {
-    path: "/moi/parametres",
-    title: "Paramètres du compte",
-    section: "Mon espace",
-    description: "Espace prévu pour paramètres du compte.",
-  },
-  {
-    path: "/plan-du-site",
-    title: "Plan du site",
-    section: "Accueil",
-    description: "Toutes les pages prévues, y compris les pages privées et les fiches de détail.",
-  },
-] as const satisfies readonly PageDefinition[];
-export const sections = [
-  {
-    title: "Explorer",
-    path: "/explorer",
-    icon: CompassIcon,
-    description: "Pokédex, attaques, talents, objets et types.",
-  },
-  {
-    title: "Stratégie",
-    path: "/strategie",
-    icon: SwordsIcon,
-    description: "Formats, équipes et analyse compétitive.",
-  },
-  {
-    title: "Collection",
-    path: "/collection",
-    icon: LibraryIcon,
-    description: "Pokémon, cartes et suivi de collection.",
-  },
-  {
-    title: "Mini-jeux",
     path: "/mini-jeux",
-    icon: Gamepad2Icon,
+    title: "Mini-jeux",
+    section: "Mini-jeux",
     description: "Défis, quiz et jeux de connaissance.",
   },
+  { path: "/mini-jeux/defi-du-jour", title: "Défi du jour", section: "Mini-jeux" },
+  { path: "/mini-jeux/devine-pokemon", title: "Devine le Pokémon", section: "Mini-jeux" },
+  { path: "/mini-jeux/silhouettes", title: "Silhouettes", section: "Mini-jeux" },
+  { path: "/mini-jeux/cris", title: "Reconnais le cri", section: "Mini-jeux" },
+  { path: "/mini-jeux/types", title: "Quiz des types", section: "Mini-jeux" },
+  { path: "/mini-jeux/evolutions", title: "Chaînes d’évolution", section: "Mini-jeux" },
+  { path: "/mini-jeux/plus-ou-moins", title: "Plus ou moins", section: "Mini-jeux" },
+  { path: "/mini-jeux/quiz", title: "Quiz", section: "Mini-jeux" },
+  { path: "/mini-jeux/quiz/$quizId", title: "Jouer au quiz", section: "Mini-jeux" },
+  { path: "/mini-jeux/grille", title: "Grille Pokémon", section: "Mini-jeux" },
+  { path: "/mini-jeux/memory", title: "Memory", section: "Mini-jeux" },
+  { path: "/mini-jeux/classements", title: "Classements des mini-jeux", section: "Mini-jeux" },
   {
-    title: "Communauté",
     path: "/communaute",
-    icon: UsersIcon,
+    title: "Communauté",
+    section: "Communauté",
     description: "Discussions et créations des membres.",
   },
-  {
-    title: "Outils",
-    path: "/outils",
-    icon: WrenchIcon,
-    description: "Calculateurs et outils pour préparer votre aventure.",
-  },
-] as const;
-export const exampleParams = {
-  pokemonId: "pikachu",
-  pokedexId: "kanto",
-  dexId: "boundless-black-2",
-  lieuId: "route-19",
-  attaqueId: "tonnerre",
-  talentId: "statik",
-  objetId: "potion",
-  typeId: "electrik",
-  slug: "exemple",
-  formatId: "vgc-exemple",
-  equipeId: "exemple",
-  carteId: "exemple",
-  extensionId: "exemple",
-  partageId: "exemple",
-  quizId: "exemple",
-  discussionId: "exemple",
-  pseudo: "dresseur",
-  collectionId: "exemple",
-  classeurId: "exemple",
-  chasseId: "exemple",
-};
+  { path: "/communaute/discussions", title: "Discussions", section: "Communauté" },
+  { path: "/communaute/discussions/$discussionId", title: "Discussion", section: "Communauté" },
+  { path: "/membres/$pseudo", title: "Profil public", section: "Communauté" },
+  { path: "/guides", title: "Tous les guides", section: "Communauté" },
+  { path: "/guides/$slug", title: "Lire un guide", section: "Communauté" },
+  { path: "/actualites", title: "Actualités", section: "Communauté" },
+  { path: "/actualites/$slug", title: "Lire une actualité", section: "Communauté" },
+  { path: "/moi/collections", title: "Mes collections", section: "Mon espace" },
+  { path: "/moi/collections/$collectionId", title: "Ma collection", section: "Mon espace" },
+  { path: "/moi/classeurs", title: "Mes classeurs", section: "Mon espace" },
+  { path: "/moi/classeurs/$classeurId", title: "Mon classeur", section: "Mon espace" },
+  { path: "/moi/chasses", title: "Mes chasses", section: "Mon espace" },
+  { path: "/moi/chasses/$chasseId", title: "Ma chasse", section: "Mon espace" },
+  { path: "/moi/souhaits", title: "Mes souhaits", section: "Mon espace" },
+  { path: "/moi/doublons", title: "Mes doublons", section: "Mon espace" },
+  { path: "/moi/historique", title: "Mon historique", section: "Mon espace" },
+  { path: "/moi/notifications", title: "Notifications", section: "Mon espace" },
+  { path: "/moi/parametres", title: "Paramètres du compte", section: "Mon espace" },
+] as const satisfies readonly (Omit<PageDefinition, "description"> & { description?: string })[];
 
-type Page = (typeof pages)[number];
+/**
+ * Sections du menu. Collection, Mini-jeux et Communauté n'ont que des pages prévues : elles
+ * rejoindront ce tableau avec leur première page en ligne.
+ */
+export const sections = [
+  { title: "Explorer", path: "/explorer", icon: CompassIcon },
+  { title: "Stratégie", path: "/strategie", icon: SwordsIcon },
+  { title: "Outils", path: "/outils", icon: WrenchIcon },
+] as const;
 
 /** Chemin sans paramètre dynamique : une page qu'on peut lister et ouvrir telle quelle. */
-export type StaticPage = Extract<Page, { path: Exclude<Page["path"], `${string}$${string}`> }>;
+type Openable<T extends { path: string }> = Exclude<T, { path: `${string}$${string}` }>;
+const isOpenable = <T extends { path: string }>(page: T): page is Openable<T> =>
+  !page.path.includes("$");
 
-/** Pages proposées dans la deuxième colonne : tout ce qui s'ouvre sans identifiant. */
-export const staticPages = pages.filter((page): page is StaticPage => !page.path.includes("$"));
+export type StaticPage = Openable<(typeof pages)[number]>;
+
+/** Pages proposées dans la deuxième colonne et dans la recherche. */
+export const staticPages: StaticPage[] = pages.filter((page) => isOpenable(page));
+
+/** Pages prévues qui ont une adresse fixe, pour le plan du site. */
+export const staticPlannedPages = plannedPages.filter((page) => isOpenable(page));

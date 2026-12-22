@@ -1,17 +1,22 @@
 import { z } from "zod";
 
+import { defaultGeneration } from "@/features/played-game/played-game";
+import { LATEST_GENERATION } from "@/features/pokedex/generation";
 import { searchQuerySchema } from "@/lib/text-search";
 
-export const LATEST_GENERATION = 9;
+export { LATEST_GENERATION };
 
-/** Génération portée par l'URL (`?gen=`) ; absente ou inconnue, c'est la plus récente. */
+/**
+ * Génération portée par l'URL (`?gen=`) ; absente ou inconnue, c'est celle de « ma partie »,
+ * à défaut la plus récente.
+ */
 export const generationSearchSchema = z.coerce
   .number()
   .int()
   .min(1)
   .max(LATEST_GENERATION)
-  .default(LATEST_GENERATION)
-  .catch(LATEST_GENERATION);
+  .default(defaultGeneration)
+  .catch(defaultGeneration);
 
 /**
  * Filtres de la liste, partagés par la liste et la fiche : ils vivent dans
@@ -62,8 +67,9 @@ export const pokemonSearchSchema = pokedexSearchSchema.extend({
     .enum(POKEMON_TABS.map(([id]) => id) as [PokemonTab, ...PokemonTab[]])
     .optional()
     .catch(undefined),
-  // Groupe de versions (jeu) consulté dans la génération ; absent : tous les jeux.
-  jeu: z.coerce.number().int().positive().optional().catch(undefined),
+  // Groupe de versions (jeu) consulté dans la génération ; 0 : tous les jeux ; absent :
+  // celui de « ma partie » s'il est de cette génération, sinon tous.
+  jeu: z.coerce.number().int().nonnegative().optional().catch(undefined),
 });
 export type PokemonSearch = z.infer<typeof pokemonSearchSchema>;
 

@@ -1,6 +1,6 @@
 import { cn } from "@pokedata/ui/lib/utils";
 
-import { artworkUrl, spriteUrl } from "@/features/pokedex/sprites";
+import { illustrationUrl, spriteUrl } from "@/features/pokedex/sprites";
 
 /**
  * Sprite d'un Pokémon du dex custom, par identifiant PokéAPI. Une forme de
@@ -24,7 +24,7 @@ export function CustomDexSprite({
 
   return (
     <img
-      src={large ? artworkUrl(spriteId) : spriteUrl(spriteId)}
+      src={large ? illustrationUrl(spriteId, "hero") : spriteUrl(spriteId)}
       alt=""
       width={large ? 160 : 40}
       height={large ? 160 : 40}

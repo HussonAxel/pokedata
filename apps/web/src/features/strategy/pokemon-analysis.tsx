@@ -22,7 +22,6 @@ import {
   SectionTitle,
 } from "@/components/section";
 import { ItemSprite } from "@/features/encyclopedia/item-sprite";
-import { formatVarietyName } from "@/features/pokedex/detail-format";
 import { PokemonSprite } from "@/features/pokedex/pokemon-sprite";
 import { TypeBadge, TypeBadgeLink } from "@/features/pokedex/type-badge";
 import {
@@ -485,9 +484,7 @@ function PokemonList({
             className="group -mx-2 flex items-center gap-3 rounded-md px-2 py-1 transition-colors outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring"
           >
             <PokemonSprite pokemonId={entry.id} />
-            <span className="min-w-0 flex-1 truncate group-hover:underline">
-              {formatVarietyName(entry.name, entry.formSuffix)}
-            </span>
+            <span className="min-w-0 flex-1 truncate group-hover:underline">{entry.name}</span>
             <span className="font-mono text-xs text-muted-foreground tabular-nums">
               {entry.detail}
             </span>

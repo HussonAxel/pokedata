@@ -1,6 +1,4 @@
-import { Badge } from "@pokedata/ui/components/badge";
 import { Button } from "@pokedata/ui/components/button";
-import { Item, ItemContent, ItemDescription, ItemTitle } from "@pokedata/ui/components/item";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { ArrowRightIcon, SearchIcon } from "lucide-react";
@@ -10,13 +8,24 @@ import { PageContainer } from "@/components/page-container";
 import { PageHeader, PageTitle } from "@/components/page-header";
 import { StatTile } from "@/components/stat-tile";
 import { catalogStatsOptions } from "@/features/encyclopedia/queries";
-import { sections } from "@/features/navigation/pages";
+import { PageCards } from "@/features/navigation/page-cards";
+import { staticPages, type StaticPage } from "@/features/navigation/pages";
 import { openSearchPalette } from "@/features/search/use-search-shortcut";
 
 const SCOPE = { locale: "fr", generationId: 9 } as const;
 
-/** Sections du site qui n'ont encore que des pages prévues. */
-const PLANNED_SECTIONS = sections.filter((section) => section.path !== "/explorer");
+/** Pages mises en avant, au-delà des listes du catalogue. */
+const HIGHLIGHT_PATHS: StaticPage["path"][] = [
+  "/pokedex/recherche",
+  "/encyclopedie/lieux",
+  "/strategie/formats",
+  "/outils/comparateur",
+  "/outils/vitesse",
+  "/outils/couverture",
+];
+const HIGHLIGHTS = HIGHLIGHT_PATHS.flatMap(
+  (path) => staticPages.find((page) => page.path === path) ?? [],
+);
 
 export const Route = createFileRoute("/")({
   loader: async ({ context }) => {
@@ -106,37 +115,11 @@ function Page() {
         </CardGrid>
       </section>
 
-      <section aria-labelledby="bientot-title" className="flex flex-col gap-4">
-        <h2 id="bientot-title" className="label-mono text-muted-foreground">
-          En préparation
+      <section aria-labelledby="chercher-title" className="flex flex-col gap-4">
+        <h2 id="chercher-title" className="label-mono text-muted-foreground">
+          Chercher et comparer
         </h2>
-        <CardGrid>
-          {PLANNED_SECTIONS.map((section) => (
-            <CardGridItem key={section.path}>
-              <Item
-                variant="outline"
-                className="h-full"
-                render={<Link to={section.path} preload={false} />}
-              >
-                <ItemContent>
-                  <ItemTitle>{section.title}</ItemTitle>
-                  <ItemDescription>{section.description}</ItemDescription>
-                </ItemContent>
-                <Badge variant="outline">Prévu</Badge>
-              </Item>
-            </CardGridItem>
-          ))}
-        </CardGrid>
-        <Button
-          variant="ghost"
-          size="sm"
-          nativeButton={false}
-          className="self-start"
-          render={<Link to="/plan-du-site" />}
-        >
-          Voir le plan du site
-          <ArrowRightIcon data-icon="inline-end" />
-        </Button>
+        <PageCards pages={HIGHLIGHTS} />
       </section>
     </PageContainer>
   );

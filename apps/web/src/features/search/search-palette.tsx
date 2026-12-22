@@ -42,8 +42,6 @@ const ROOT_RESULTS = 5;
 /** Résultats d'une sous-page ; au-delà, la liste dédiée prend le relais. */
 const PAGE_RESULTS = 50;
 
-const GEN = 9;
-
 type Navigate = ReturnType<typeof useNavigate>;
 
 type CategoryDefinition = {
@@ -58,8 +56,8 @@ const categories: Record<SearchCategory, CategoryDefinition> = {
     title: "Pokémon",
     icon: CircleDotIcon,
     openEntry: (navigate, pokemonId) =>
-      navigate({ to: "/pokedex/$pokemonId", params: { pokemonId }, search: { gen: GEN } }),
-    openList: (navigate, q) => navigate({ to: "/pokedex", search: { q, gen: GEN } }),
+      navigate({ to: "/pokedex/$pokemonId", params: { pokemonId } }),
+    openList: (navigate, q) => navigate({ to: "/pokedex", search: { q } }),
   },
   talents: {
     title: "Talents",
@@ -68,9 +66,8 @@ const categories: Record<SearchCategory, CategoryDefinition> = {
       navigate({
         to: "/encyclopedie/talents/$talentId",
         params: { talentId },
-        search: { gen: GEN },
       }),
-    openList: (navigate, q) => navigate({ to: "/encyclopedie/talents", search: { q, gen: GEN } }),
+    openList: (navigate, q) => navigate({ to: "/encyclopedie/talents", search: { q } }),
   },
   moves: {
     title: "Attaques",
@@ -79,16 +76,15 @@ const categories: Record<SearchCategory, CategoryDefinition> = {
       navigate({
         to: "/encyclopedie/attaques/$attaqueId",
         params: { attaqueId },
-        search: { gen: GEN },
       }),
-    openList: (navigate, q) => navigate({ to: "/encyclopedie/attaques", search: { q, gen: GEN } }),
+    openList: (navigate, q) => navigate({ to: "/encyclopedie/attaques", search: { q } }),
   },
   items: {
     title: "Objets",
     icon: BackpackIcon,
     openEntry: (navigate, objetId) =>
-      navigate({ to: "/encyclopedie/objets/$objetId", params: { objetId }, search: { gen: GEN } }),
-    openList: (navigate, q) => navigate({ to: "/encyclopedie/objets", search: { q, gen: GEN } }),
+      navigate({ to: "/encyclopedie/objets/$objetId", params: { objetId } }),
+    openList: (navigate, q) => navigate({ to: "/encyclopedie/objets", search: { q } }),
   },
 };
 

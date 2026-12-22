@@ -10,6 +10,7 @@ import { Link } from "@tanstack/react-router";
 
 import { ThemeToggle } from "@/features/navigation/theme-toggle";
 import { UserMenu } from "@/features/navigation/user-menu";
+import { PlayedGameMenu } from "@/features/played-game/played-game-menu";
 import { SearchPalette } from "@/features/search/search-palette";
 import { SoundToggle } from "@/features/sound/sound-toggle";
 import type { ShellState } from "@/features/navigation/use-shell-state";
@@ -19,11 +20,12 @@ export function SiteHeader({ state }: { state: ShellState }) {
   return (
     <header className="flex h-14 shrink-0 items-center justify-between gap-4 rounded-xl bg-card px-4 ring-1 ring-border backdrop-blur-xl">
       <div className="flex min-w-0 items-center gap-4">
-        <Logo />
+        <Logo short={state.section !== undefined} />
         <Crumbs state={state} />
       </div>
       <div className="flex shrink-0 items-center gap-2">
         <SearchPalette />
+        <PlayedGameMenu />
         <UserMenu />
         <SoundToggle />
         <ThemeToggle />
@@ -32,13 +34,17 @@ export function SiteHeader({ state }: { state: ShellState }) {
   );
 }
 
-function Logo() {
+/** `short` : sur petit écran, l'initiale suffit et laisse la place au fil d'Ariane. */
+function Logo({ short }: { short: boolean }) {
   return (
     <Link
       to="/"
+      aria-label="Pokedata, accueil"
       className="flex shrink-0 items-center gap-1.5 font-dot text-xl leading-none font-black tracking-wider uppercase sm:text-2xl"
     >
-      Pokedata
+      <span>
+        P<span className={cn(short && "max-sm:hidden")}>okedata</span>
+      </span>
       <span aria-hidden="true" className="size-1.5 rounded-full bg-signal" />
     </Link>
   );

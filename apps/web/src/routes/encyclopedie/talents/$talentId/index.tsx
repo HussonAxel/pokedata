@@ -15,9 +15,10 @@ import {
   SectionHeader,
   SectionTitle,
 } from "@/components/section";
+import { EffectSection } from "@/features/encyclopedia/effect-section";
 import { talentDetailOptions, talentListOptions } from "@/features/encyclopedia/queries";
 import { encyclopediaSearchSchema } from "@/features/encyclopedia/search";
-import { formatAbilitySlot, formatVarietyName } from "@/features/pokedex/detail-format";
+import { formatAbilitySlot } from "@/features/pokedex/detail-format";
 import { PokemonLinkCard } from "@/features/pokedex/pokemon-link-card";
 
 export const Route = createFileRoute("/encyclopedie/talents/$talentId/")({
@@ -73,6 +74,7 @@ function Page() {
           )}
         </SectionContent>
       </Section>
+      {data.effect ? <EffectSection effect={data.effect} /> : null}
       <Section id="pokemon">
         <SectionHeader>
           <SectionTitle>Pokémon ayant ce talent</SectionTitle>
@@ -90,7 +92,7 @@ function Page() {
                     pokemonId={entry.id}
                     identifier={entry.identifier}
                     dexNumber={entry.dexNumber}
-                    name={formatVarietyName(entry.name, entry.formSuffix)}
+                    name={entry.name}
                     gen={gen}
                   >
                     {entry.isHidden ? (

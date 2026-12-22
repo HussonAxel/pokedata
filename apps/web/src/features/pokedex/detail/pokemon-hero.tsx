@@ -7,7 +7,7 @@ import { Fact, FactList } from "@/components/fact-list";
 import { GenerationSelect } from "@/components/generation-select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/motion/popover";
 import { PageHeader, PageTitle } from "@/components/page-header";
-import { formatMeasurement, formatVarietyName } from "@/features/pokedex/detail-format";
+import { formatMeasurement } from "@/features/pokedex/detail-format";
 import { PokemonMemberActions } from "@/features/member/pokemon-actions";
 import { usePokemonDetail } from "@/features/pokedex/detail/context";
 import { DexNumber } from "@/features/pokedex/dex-number";
@@ -148,10 +148,7 @@ export function PokemonHero() {
           <PokemonGenerationSelect />
           <PokemonGameSelect />
         </div>
-        <PokemonMemberActions
-          pokemonId={pokemon.id}
-          name={formatVarietyName(pokemon.name, pokemon.formSuffix)}
-        />
+        <PokemonMemberActions pokemonId={pokemon.id} name={pokemon.name} />
       </div>
     </div>
   );
@@ -179,7 +176,7 @@ function PokemonNames() {
           data-cuelume-open=""
           className="cursor-pointer rounded-sm text-left underline decoration-muted-foreground/30 decoration-dotted decoration-2 underline-offset-8 transition-colors outline-none hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {formatVarietyName(pokemon.name, pokemon.formSuffix)}
+          {pokemon.name}
         </button>
       </PopoverTrigger>
       <PopoverContent aria-label="Noms du Pokémon" className="p-4">
@@ -246,7 +243,8 @@ function PokemonGameSelect() {
         value={game ?? 0}
         onValueChange={(next) =>
           void navigate({
-            search: (previous) => ({ ...previous, jeu: next ? next : undefined }),
+            // 0 (« Tous les jeux ») s'écrit aussi : absent, le jeu de « ma partie » reviendrait.
+            search: (previous) => ({ ...previous, jeu: next ?? 0 }),
             replace: true,
             resetScroll: false,
           })

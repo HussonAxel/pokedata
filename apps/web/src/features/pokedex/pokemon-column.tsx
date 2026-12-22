@@ -19,7 +19,7 @@ import {
 import { PokemonFilters } from "@/features/pokedex/pokemon-filters";
 import { pokedexIndexOptions, pokedexReferenceOptions } from "@/features/pokedex/queries";
 import { LATEST_GENERATION, parseTypes, type PokedexSearch } from "@/features/pokedex/search";
-import { artworkUrl, preloadImage, spriteUrl } from "@/features/pokedex/sprites";
+import { illustrationUrl, preloadImage, spriteUrl } from "@/features/pokedex/sprites";
 import { TypeBadge, typeTint } from "@/features/pokedex/type-badge";
 import { DexNumber, formatDexNumber } from "@/features/pokedex/dex-number";
 import { matchesSearch, normalizeSearch, searchText } from "@/lib/text-search";
@@ -177,8 +177,8 @@ export function PokemonColumn({
                   search={{ q, type, gen, onglet }}
                   resetScroll={false}
                   // La route précharge ses données au survol ; l'illustration de la fiche suit.
-                  onMouseEnter={() => preloadImage(artworkUrl(entry.id))}
-                  onFocus={() => preloadImage(artworkUrl(entry.id))}
+                  onMouseEnter={() => preloadImage(illustrationUrl(entry.id, "hero"))}
+                  onFocus={() => preloadImage(illustrationUrl(entry.id, "hero"))}
                 />
               );
 
@@ -257,7 +257,7 @@ function PokemonArtwork({ entry }: { entry: { id: number; types: string[] } }) {
 function ArtworkImage({ pokemonId, className }: { pokemonId: number; className?: string }) {
   return (
     <img
-      src={artworkUrl(pokemonId)}
+      src={illustrationUrl(pokemonId)}
       alt=""
       width={64}
       height={64}

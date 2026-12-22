@@ -38,14 +38,32 @@ function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
   );
 }
 
-function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
+const tableRowVariants = cva(
+  "transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted",
+  {
+    variants: {
+      variant: {
+        default: "border-b border-dashed",
+        // Suivie d'une ligne de note (`TableCell variant="note"`) : pas de filet entre les deux.
+        annotated: "border-0",
+      },
+    },
+    defaultVariants: {
+      variant: "default",
+    },
+  },
+);
+
+function TableRow({
+  className,
+  variant,
+  ...props
+}: React.ComponentProps<"tr"> & VariantProps<typeof tableRowVariants>) {
   return (
     <tr
       data-slot="table-row"
-      className={cn(
-        "border-b border-dashed transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted",
-        className,
-      )}
+      data-variant={variant}
+      className={cn(tableRowVariants({ variant }), className)}
       {...props}
     />
   );
@@ -73,6 +91,8 @@ const tableCellVariants = cva("p-2 align-middle whitespace-nowrap [&:has([role=c
       muted: "text-muted-foreground",
       // Valeur chiffrée : mono, alignée à droite (docs/design.md).
       numeric: "text-right font-mono tabular-nums",
+      // Texte qui complète la ligne du dessus, sur toute la largeur.
+      note: "pt-0 text-xs/relaxed whitespace-normal text-muted-foreground",
     },
   },
   defaultVariants: {

@@ -3,7 +3,6 @@ import { Link, createFileRoute, notFound } from "@tanstack/react-router";
 
 import { PageContainer } from "@/components/page-container";
 import { SectionEmpty } from "@/components/section";
-import { formatVarietyName } from "@/features/pokedex/detail-format";
 import { PokemonSprite } from "@/features/pokedex/pokemon-sprite";
 import { formatShare } from "@/features/strategy/format";
 import { FormatHeader } from "@/features/strategy/format-header";
@@ -48,9 +47,7 @@ function Page() {
                       className="flex items-center gap-2 hover:underline [&_img]:size-10"
                     >
                       <PokemonSprite pokemonId={id} />
-                      <span className="truncate">
-                        {formatVarietyName(entry.name, entry.formSuffix)}
-                      </span>
+                      <span className="truncate">{entry.name}</span>
                     </Link>
                   ) : null;
                 })}

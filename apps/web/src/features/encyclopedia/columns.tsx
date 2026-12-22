@@ -7,10 +7,12 @@ import { ItemSprite } from "@/features/encyclopedia/item-sprite";
 import { MECHANICS } from "@/features/encyclopedia/mechanics";
 import {
   itemListOptions,
+  locationListOptions,
   moveListOptions,
   talentListOptions,
 } from "@/features/encyclopedia/queries";
 import { MoveCategoryIcon } from "@/features/pokedex/detail/moves";
+import { LAST_ENCOUNTER_GENERATION } from "@/features/pokedex/generation";
 import { LATEST_GENERATION } from "@/features/pokedex/search";
 import { TypeBadge } from "@/features/pokedex/type-badge";
 
@@ -118,6 +120,47 @@ export function ItemColumn(props: ColumnProps) {
         <Link
           to="/encyclopedie/objets/$objetId"
           params={{ objetId: entry.identifier }}
+          search={{ gen, q }}
+          resetScroll={false}
+          onClick={onSelect}
+        />
+      )}
+    />
+  );
+}
+
+const ENCOUNTER_GENERATIONS = Array.from(
+  { length: LAST_ENCOUNTER_GENERATION },
+  (_, index) => index + 1,
+);
+
+/** Lieux qui ont des Pokémon sauvages, région par région ; la recherche trouve aussi la région. */
+export function LocationColumn(props: ColumnProps) {
+  const { gen = LAST_ENCOUNTER_GENERATION, q } = useSearch({ strict: false });
+  const { data } = useSuspenseQuery(locationListOptions({ locale: "fr", generationId: gen }));
+  const entries = useMemo(
+    () =>
+      data.entries.map((entry) => ({
+        identifier: entry.identifier,
+        name: entry.name,
+        englishName: entry.englishName,
+        keywords: entry.region,
+        meta: [entry.region, `${entry.pokemon} Pokémon`].filter(Boolean).join(" · "),
+      })),
+    [data.entries],
+  );
+
+  return (
+    <CatalogColumn
+      {...props}
+      basePath="/encyclopedie/lieux"
+      label="lieux"
+      entries={entries}
+      generations={ENCOUNTER_GENERATIONS}
+      renderLink={(entry, onSelect) => (
+        <Link
+          to="/encyclopedie/lieux/$lieuId"
+          params={{ lieuId: entry.identifier }}
           search={{ gen, q }}
           resetScroll={false}
           onClick={onSelect}

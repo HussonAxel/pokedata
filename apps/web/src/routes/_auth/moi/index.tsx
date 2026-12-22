@@ -1,5 +1,4 @@
 import { Badge } from "@pokedata/ui/components/badge";
-import { Item, ItemContent, ItemDescription, ItemTitle } from "@pokedata/ui/components/item";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 
@@ -8,13 +7,10 @@ import { PageContainer } from "@/components/page-container";
 import { PageHeader, PageTitle } from "@/components/page-header";
 import { StatTile } from "@/components/stat-tile";
 import { memberSummaryOptions } from "@/features/member/queries";
-import { pages } from "@/features/navigation/pages";
+import { staticPlannedPages } from "@/features/navigation/pages";
 
 /** Pages de l'espace qui ne sont pas encore construites. */
-const READY = new Set(["/moi", "/moi/equipes", "/moi/favoris", "/moi/progression"]);
-const PLANNED = pages.filter(
-  (page) => page.section === "Mon espace" && !READY.has(page.path) && !page.path.includes("$"),
-);
+const PLANNED = staticPlannedPages.filter((page) => page.section === "Mon espace");
 
 const memberSince = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric" });
 
@@ -63,19 +59,13 @@ function Page() {
         <h2 id="bientot-title" className="label-mono text-muted-foreground">
           Bientôt dans votre espace
         </h2>
-        <CardGrid>
+        <ul className="flex flex-wrap gap-1.5">
           {PLANNED.map((page) => (
-            <CardGridItem key={page.path}>
-              <Item variant="outline" className="h-full" render={<Link to={page.path} />}>
-                <ItemContent>
-                  <ItemTitle>{page.title}</ItemTitle>
-                  <ItemDescription>{page.description}</ItemDescription>
-                </ItemContent>
-                <Badge variant="outline">Prévu</Badge>
-              </Item>
-            </CardGridItem>
+            <li key={page.path}>
+              <Badge variant="outline">{page.title}</Badge>
+            </li>
           ))}
-        </CardGrid>
+        </ul>
       </section>
     </PageContainer>
   );

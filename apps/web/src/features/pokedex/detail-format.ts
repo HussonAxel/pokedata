@@ -74,35 +74,6 @@ export function formatGender(rate: number) {
   return `${formatNumber((8 - rate) * 12.5)} % mâles · ${formatNumber(rate * 12.5)} % femelles`;
 }
 
-/** Les noms de formes ne sont pas encore traduits dans le catalogue. */
-export function formatForm(identifier: string) {
-  return identifier.replaceAll("-", " ");
-}
-
-/** Première lettre en capitale : « Forme alola » plutôt que « forme alola ». */
-export function capitalize(text: string) {
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
-const REGION_LABELS: Record<string, string> = {
-  alola: "d’Alola",
-  galar: "de Galar",
-  hisui: "de Hisui",
-  paldea: "de Paldea",
-};
-
-/** Mention de forme à placer après un nom : « de Galar », « (mega) ». Vide pour la variété par défaut. */
-export function formatFormLabel(suffix: string) {
-  if (!suffix) return "";
-
-  return REGION_LABELS[suffix] ?? `(${formatForm(suffix)})`;
-}
-
-/** Nom d'une variété : « Flagadoss de Galar ». */
-export function formatVarietyName(name: string, suffix: string) {
-  return [name, formatFormLabel(suffix)].filter(Boolean).join(" ");
-}
-
 const TIME_OF_DAY_LABELS: Record<string, string> = {
   day: "de jour",
   night: "de nuit",

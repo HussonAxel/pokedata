@@ -23,7 +23,6 @@ import {
 } from "@/components/section";
 import { formatDamageClass, formatValue } from "@/features/encyclopedia/format";
 import { typeDetailOptions } from "@/features/encyclopedia/queries";
-import { formatVarietyName } from "@/features/pokedex/detail-format";
 import { PokemonLinkCard } from "@/features/pokedex/pokemon-link-card";
 import { generationSearchSchema } from "@/features/pokedex/search";
 import { TypeBadge, typeTint } from "@/features/pokedex/type-badge";
@@ -104,7 +103,7 @@ function Page() {
                     pokemonId={entry.id}
                     identifier={entry.identifier}
                     dexNumber={entry.dexNumber}
-                    name={formatVarietyName(entry.name, entry.formSuffix)}
+                    name={entry.name}
                     gen={gen}
                   >
                     <ItemDescription>

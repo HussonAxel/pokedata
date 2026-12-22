@@ -1,5 +1,7 @@
 import { Badge } from "@pokedata/ui/components/badge";
 import { groupBy } from "@pokedata/api/encounters";
+import { Button } from "@pokedata/ui/components/button";
+import { Link } from "@tanstack/react-router";
 import { ChevronDownIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -12,7 +14,8 @@ import {
   SectionTitle,
 } from "@/components/section";
 import { usePokemonDetail } from "@/features/pokedex/detail/context";
-import { GAME_VERSIONS } from "@/features/pokedex/game-version";
+import { GAME_VERSIONS, VERSION_GROUPS } from "@/features/pokedex/game-version";
+import { LAST_ENCOUNTER_GENERATION, UNDOCUMENTED_GAMES } from "@/features/pokedex/generation";
 import { Chip } from "@/features/pokedex/pokemon-filters";
 
 type Encounter = ReturnType<typeof usePokemonDetail>["pokemon"]["encounters"][number];
@@ -29,7 +32,7 @@ const rate = (rates: (number | null)[]) => {
 
 export function EncountersSection() {
   // Le jeu se choisit dans l'en-tête de la fiche ; la version affine dans ce jeu.
-  const { pokemon, game } = usePokemonDetail();
+  const { pokemon, game, gen } = usePokemonDetail();
   const inGame = pokemon.encounters.filter(
     (entry) => game === null || entry.versionGroupId === game,
   );
@@ -67,20 +70,58 @@ export function EncountersSection() {
             ) : null}
             <ul className="flex flex-col overflow-hidden rounded-lg border">
               {places.map((areas) => (
-                <Place key={areas[0]!.locationId} areas={areas} />
+                <Place key={areas[0]!.locationId} areas={areas} gen={gen} />
               ))}
             </ul>
           </div>
         ) : (
-          <SectionEmpty>Aucun lieu de rencontre renseigné pour cette génération.</SectionEmpty>
+          <NoEncounters />
         )}
       </SectionContent>
     </Section>
   );
 }
 
+/** Trois raisons bien différentes de n'avoir aucun lieu : on dit laquelle. */
+function NoEncounters() {
+  const { pokemon, gen, game } = usePokemonDetail();
+  const latest = pokemon.encounterGenerations.filter((entry) => entry !== gen).at(-1);
+  const gameName = game === null ? null : VERSION_GROUPS[game]?.name;
+
+  let reason = `Aucune rencontre dans la nature n’est connue pour ce Pokémon en génération ${gen} : il s’y obtient par évolution, échange, don ou transfert.`;
+  if (gen > LAST_ENCOUNTER_GENERATION) {
+    reason = `Notre source ne recense pas encore les lieux de rencontre de la génération ${gen}.`;
+  } else if (game !== null && UNDOCUMENTED_GAMES.includes(game)) {
+    reason = `Notre source ne recense pas les lieux de rencontre de ${gameName}.`;
+  } else if (pokemon.encounters.length) {
+    reason = `Aucune rencontre dans la nature n’est connue dans ${gameName} ; d’autres jeux de la génération en ont.`;
+  }
+
+  return (
+    <div className="flex flex-col items-start gap-3">
+      <SectionEmpty>{reason}</SectionEmpty>
+      {latest ? (
+        <Button
+          variant="outline"
+          nativeButton={false}
+          render={
+            <Link
+              to="/pokedex/$pokemonId"
+              params={{ pokemonId: pokemon.identifier }}
+              search={(previous) => ({ ...previous, gen: latest, jeu: undefined })}
+              resetScroll={false}
+            />
+          }
+        >
+          Voir les lieux de la génération {latest}
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
 /** Un lieu replié sur une ligne ; déplié, ses zones avec méthode, conditions et taux. */
-function Place({ areas }: { areas: Encounter[] }) {
+function Place({ areas, gen }: { areas: Encounter[]; gen: number }) {
   const [first] = areas as [Encounter, ...Encounter[]];
   const zoneCount = new Set(areas.map((entry) => entry.areaId)).size;
   const methods = [...new Set(areas.flatMap((entry) => entry.method ?? []))];
@@ -142,6 +183,20 @@ function Place({ areas }: { areas: Encounter[] }) {
               ) : null}
             </li>
           ))}
+          <li>
+            <Badge
+              variant="outline"
+              render={
+                <Link
+                  to="/encyclopedie/lieux/$lieuId"
+                  params={{ lieuId: first.locationIdentifier }}
+                  search={{ gen, version: first.versionId }}
+                />
+              }
+            >
+              Tous les Pokémon de ce lieu
+            </Badge>
+          </li>
         </ul>
       </details>
     </li>

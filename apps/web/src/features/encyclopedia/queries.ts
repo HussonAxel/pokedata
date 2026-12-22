@@ -37,3 +37,9 @@ export const catalogStatsOptions = (scope: CatalogScope) =>
 
 export const eggGroupDetailOptions = (scope: DetailScope) =>
   orpc.eggGroups.detail.queryOptions({ input: scope, staleTime: CATALOG_STALE_TIME });
+
+export const locationListOptions = (scope: CatalogScope) =>
+  orpc.locations.list.queryOptions({ input: scope, staleTime: CATALOG_STALE_TIME });
+
+export const locationDetailOptions = (scope: DetailScope & { versionId?: number }) =>
+  orpc.locations.detail.queryOptions({ input: scope, staleTime: CATALOG_STALE_TIME });

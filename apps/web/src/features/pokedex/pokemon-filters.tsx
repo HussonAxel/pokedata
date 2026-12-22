@@ -2,13 +2,8 @@ import { FunnelIcon } from "lucide-react";
 import { useId, useState } from "react";
 
 import { Button } from "@pokedata/ui/components/button";
-import {
-  LATEST_GENERATION,
-  MAX_TYPES,
-  parseTypes,
-  toggleType,
-  type PokedexSearch,
-} from "@/features/pokedex/search";
+import { defaultGeneration } from "@/features/played-game/played-game";
+import { MAX_TYPES, parseTypes, toggleType, type PokedexSearch } from "@/features/pokedex/search";
 
 type Reference = {
   types: { identifier: string; name: string }[];
@@ -38,7 +33,7 @@ export function PokemonFilters({
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const selectedTypes = parseTypes(type);
-  const activeCount = selectedTypes.length + (gen !== LATEST_GENERATION ? 1 : 0);
+  const activeCount = selectedTypes.length + (gen !== defaultGeneration() ? 1 : 0);
 
   return (
     <>
@@ -111,7 +106,7 @@ export function PokemonFilters({
               type="button"
               variant="ghost"
               size="xs"
-              onClick={() => onChange({ type: undefined, gen: LATEST_GENERATION }, false)}
+              onClick={() => onChange({ type: undefined, gen: defaultGeneration() }, false)}
             >
               Réinitialiser les filtres
             </Button>
@@ -127,7 +122,7 @@ export function PokemonFilters({
   );
 }
 
-function FilterSection({ label, children }: { label: string; children: React.ReactNode }) {
+export function FilterSection({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-1.5">
       <h3 className="label-mono px-1 text-muted-foreground">{label}</h3>

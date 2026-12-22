@@ -20,6 +20,7 @@ import {
   SectionTitle,
 } from "@/components/section";
 import { memberKey, teamsOptions } from "@/features/member/queries";
+import { defaultGeneration } from "@/features/played-game/played-game";
 import { LATEST_GENERATION } from "@/features/pokedex/search";
 import { spriteUrl } from "@/features/pokedex/sprites";
 import { orpc } from "@/utils/orpc";
@@ -93,7 +94,7 @@ function NewTeamForm() {
   const navigate = Route.useNavigate();
   const queryClient = useQueryClient();
   const [name, setName] = useState("");
-  const [generationId, setGenerationId] = useState(LATEST_GENERATION);
+  const [generationId, setGenerationId] = useState(defaultGeneration);
   const create = useMutation(
     orpc.member.teams.create.mutationOptions({
       onSuccess: async ({ id }) => {

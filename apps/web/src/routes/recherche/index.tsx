@@ -32,7 +32,6 @@ function Page() {
   // La frappe reste fluide : la recherche porte sur une valeur différée.
   const query = useDeferredValue(q);
   const results = useGlobalSearch(query);
-  const gen = 9;
   const empty = results !== null && Object.values(results).every((group) => group.total === 0);
 
   return (
@@ -84,20 +83,14 @@ function Page() {
             title="Pokémon"
             total={results.pokemon.total}
             shown={results.pokemon.results.length}
-            allResults={<Link to="/pokedex" search={{ q: query, gen }} />}
+            allResults={<Link to="/pokedex" search={{ q: query }} />}
           >
             {results.pokemon.results.map((entry) => (
               <SearchResultItem
                 key={entry.identifier}
                 name={entry.name}
                 detail={entry.detail}
-                link={
-                  <Link
-                    to="/pokedex/$pokemonId"
-                    params={{ pokemonId: entry.identifier }}
-                    search={{ gen }}
-                  />
-                }
+                link={<Link to="/pokedex/$pokemonId" params={{ pokemonId: entry.identifier }} />}
               />
             ))}
           </SearchGroup>
@@ -106,7 +99,7 @@ function Page() {
             title="Talents"
             total={results.talents.total}
             shown={results.talents.results.length}
-            allResults={<Link to="/encyclopedie/talents" search={{ q: query, gen }} />}
+            allResults={<Link to="/encyclopedie/talents" search={{ q: query }} />}
           >
             {results.talents.results.map((entry) => (
               <SearchResultItem
@@ -117,7 +110,6 @@ function Page() {
                   <Link
                     to="/encyclopedie/talents/$talentId"
                     params={{ talentId: entry.identifier }}
-                    search={{ gen }}
                   />
                 }
               />
@@ -128,7 +120,7 @@ function Page() {
             title="Attaques"
             total={results.moves.total}
             shown={results.moves.results.length}
-            allResults={<Link to="/encyclopedie/attaques" search={{ q: query, gen }} />}
+            allResults={<Link to="/encyclopedie/attaques" search={{ q: query }} />}
           >
             {results.moves.results.map((entry) => (
               <SearchResultItem
@@ -139,7 +131,6 @@ function Page() {
                   <Link
                     to="/encyclopedie/attaques/$attaqueId"
                     params={{ attaqueId: entry.identifier }}
-                    search={{ gen }}
                   />
                 }
               />
@@ -150,7 +141,7 @@ function Page() {
             title="Objets"
             total={results.items.total}
             shown={results.items.results.length}
-            allResults={<Link to="/encyclopedie/objets" search={{ q: query, gen }} />}
+            allResults={<Link to="/encyclopedie/objets" search={{ q: query }} />}
           >
             {results.items.results.map((entry) => (
               <SearchResultItem
@@ -158,11 +149,7 @@ function Page() {
                 name={entry.name}
                 detail={entry.detail}
                 link={
-                  <Link
-                    to="/encyclopedie/objets/$objetId"
-                    params={{ objetId: entry.identifier }}
-                    search={{ gen }}
-                  />
+                  <Link to="/encyclopedie/objets/$objetId" params={{ objetId: entry.identifier }} />
                 }
               />
             ))}
