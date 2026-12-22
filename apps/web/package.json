@@ -38,6 +38,7 @@
     "phaser": "3.90.0",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "sharp": "^0.35.6",
     "sonner": "catalog:",
     "tailwind-merge": "^3.7.0",
     "tailwindcss": "catalog:",
