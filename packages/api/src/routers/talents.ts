@@ -1,10 +1,11 @@
 import {
   ability,
+  abilityEffect,
   abilityName,
   pokemon,
   pokemonAbility,
+  pokemonName,
   species,
-  speciesName,
 } from "@pokedata/db/schema/catalog";
 import { and, asc, eq, lte } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
@@ -12,9 +13,10 @@ import { alias } from "drizzle-orm/pg-core";
 import { abilityDescription } from "../ability-description";
 import {
   detailInput,
+  formColumns,
   pokemonEntryColumns,
+  pokemonNameIn,
   scopeInput,
-  withFormSuffix,
   withoutRedundantForms,
 } from "../catalog-input";
 import { publicProcedure } from "../index";
@@ -55,11 +57,16 @@ const detail = publicProcedure.input(detailInput).handler(async ({ context, inpu
       name: abilityName.name,
       introducedIn: ability.generationId,
       description: abilityDescription(input.locale, input.generationId),
+      effect: abilityEffect.effect,
     })
     .from(ability)
     .innerJoin(
       abilityName,
       and(eq(abilityName.abilityId, ability.id), eq(abilityName.language, input.locale)),
+    )
+    .leftJoin(
+      abilityEffect,
+      and(eq(abilityEffect.abilityId, ability.id), eq(abilityEffect.language, input.locale)),
     )
     .where(
       and(eq(ability.identifier, input.identifier), lte(ability.generationId, input.generationId)),
@@ -71,16 +78,14 @@ const detail = publicProcedure.input(detailInput).handler(async ({ context, inpu
   const holders = await context.db
     .select({
       ...pokemonEntryColumns,
+      ...formColumns,
       slot: pokemonAbility.slot,
       isHidden: pokemonAbility.isHidden,
     })
     .from(pokemonAbility)
     .innerJoin(pokemon, eq(pokemon.id, pokemonAbility.pokemonId))
     .innerJoin(species, eq(species.id, pokemon.speciesId))
-    .innerJoin(
-      speciesName,
-      and(eq(speciesName.speciesId, species.id), eq(speciesName.language, input.locale)),
-    )
+    .innerJoin(pokemonName, pokemonNameIn(input.locale))
     .where(
       and(
         eq(pokemonAbility.abilityId, entry.id),
@@ -89,7 +94,7 @@ const detail = publicProcedure.input(detailInput).handler(async ({ context, inpu
     )
     .orderBy(asc(species.id), asc(pokemon.id));
 
-  return { ...entry, pokemon: withFormSuffix(withoutRedundantForms(holders)) };
+  return { ...entry, pokemon: withoutRedundantForms(holders) };
 });
 
 export const talentsRouter = { list, detail };

@@ -5,16 +5,9 @@ import {
   eggGroup,
   eggGroupName,
   encounter,
-  encounterCondition,
-  encounterConditionValue,
-  encounterConditionValueName,
-  encounterMethodName,
   evolutionTriggerName,
   item,
   itemName,
-  location,
-  locationArea,
-  locationAreaName,
   locationName,
   move,
   moveName,
@@ -25,6 +18,8 @@ import {
   pokemonMove,
   pokemon,
   pokemonForm,
+  pokemonFormName,
+  pokemonName,
   pokemonStat,
   pokemonType,
   species,
@@ -44,7 +39,7 @@ import { z } from "zod";
 import type { Context } from "../context";
 import { abilityDescription } from "../ability-description";
 import { moveDescription } from "../flavor-text";
-import { detailInput, generationId, locale } from "../catalog-input";
+import { detailInput, generationId, locale, pokemonNameIn } from "../catalog-input";
 import {
   conditionsForForm,
   conditionsForGeneration,
@@ -52,13 +47,15 @@ import {
   isRegionalForm,
   resolveEvolutionFamily,
 } from "../evolution-family";
-import { conditionLabel, groupEncounters } from "../encounters";
+import { selectEncounters } from "../encounter-queries";
 import { publicProcedure } from "../index";
+import { selectHistory } from "../pokemon-history";
+import { matching, varieties } from "./varieties";
 
 export { LATEST_GENERATION } from "../catalog-input";
 
 /** Nom anglais, pour que la recherche le trouve aussi. */
-const englishSpeciesName = alias(speciesName, "english_species_name");
+const englishPokemonName = alias(pokemonName, "english_pokemon_name");
 
 /**
  * Index compact du Pokédex : une ligne par variété par défaut, plus les formes
@@ -78,19 +75,16 @@ const index = publicProcedure
         isDefault: pokemon.isDefault,
         speciesIdentifier: species.identifier,
         dexNumber: species.id,
-        name: speciesName.name,
-        englishName: englishSpeciesName.name,
+        name: pokemonName.name,
+        englishName: englishPokemonName.name,
         types: sql<string[]>`array_agg(${type.identifier} order by ${pokemonType.slot})`,
       })
       .from(pokemon)
       .innerJoin(species, eq(species.id, pokemon.speciesId))
-      .innerJoin(
-        speciesName,
-        and(eq(speciesName.speciesId, species.id), eq(speciesName.language, input.locale)),
-      )
+      .innerJoin(pokemonName, pokemonNameIn(input.locale))
       .leftJoin(
-        englishSpeciesName,
-        and(eq(englishSpeciesName.speciesId, species.id), eq(englishSpeciesName.language, "en")),
+        englishPokemonName,
+        and(eq(englishPokemonName.pokemonId, pokemon.id), eq(englishPokemonName.language, "en")),
       )
       .innerJoin(
         pokemonType,
@@ -102,13 +96,15 @@ const index = publicProcedure
         ),
       )
       .innerJoin(type, eq(type.id, pokemonType.typeId))
-      .groupBy(pokemon.id, species.id, speciesName.name, englishSpeciesName.name)
+      .groupBy(pokemon.id, species.id, pokemonName.name, englishPokemonName.name)
       .orderBy(asc(species.id), asc(pokemon.id));
 
-    const entries = rows.flatMap(({ isDefault, speciesIdentifier, ...row }) => {
-      const suffix = formSuffix({ identifier: row.identifier, isDefault, speciesIdentifier });
-      return isDefault || isRegionalForm(suffix) ? [{ ...row, formSuffix: suffix }] : [];
-    });
+    const entries = rows.flatMap(({ isDefault, speciesIdentifier, ...row }) =>
+      isDefault ||
+      isRegionalForm(formSuffix({ identifier: row.identifier, isDefault, speciesIdentifier }))
+        ? [row]
+        : [],
+    );
 
     return { generationId: input.generationId, entries };
   });
@@ -189,7 +185,8 @@ const detail = publicProcedure.input(detailInput).handler(async ({ context, inpu
       dexNumber: species.id,
       speciesIdentifier: species.identifier,
       isDefault: pokemon.isDefault,
-      name: speciesName.name,
+      name: pokemonName.name,
+      speciesName: speciesName.name,
       genus: speciesName.genus,
       height: pokemon.height,
       weight: pokemon.weight,
@@ -228,6 +225,7 @@ const detail = publicProcedure.input(detailInput).handler(async ({ context, inpu
       speciesName,
       and(eq(speciesName.speciesId, species.id), eq(speciesName.language, input.locale)),
     )
+    .innerJoin(pokemonName, pokemonNameIn(input.locale))
     .where(eq(pokemon.identifier, input.identifier))
     .limit(1);
 
@@ -250,7 +248,9 @@ const detail = publicProcedure.input(detailInput).handler(async ({ context, inpu
     moves,
     eggGroups,
     evolutionConditions,
-    encounterSlots,
+    encounters,
+    encounterGenerations,
+    history,
   ] = await Promise.all([
     selectTypes(context.db, entry.id, input),
     selectStats(context.db, entry.id, input.generationId),
@@ -259,12 +259,17 @@ const detail = publicProcedure.input(detailInput).handler(async ({ context, inpu
         id: pokemonForm.id,
         identifier: pokemonForm.identifier,
         formIdentifier: pokemonForm.formIdentifier,
+        name: pokemonFormName.name,
         isDefault: pokemonForm.isDefault,
         isMega: pokemonForm.isMega,
         isBattleOnly: pokemonForm.isBattleOnly,
         introducedIn: versionGroup.generationId,
       })
       .from(pokemonForm)
+      .leftJoin(
+        pokemonFormName,
+        and(eq(pokemonFormName.formId, pokemonForm.id), eq(pokemonFormName.language, input.locale)),
+      )
       .leftJoin(versionGroup, eq(versionGroup.id, pokemonForm.introducedInVersionGroupId))
       .where(
         and(
@@ -274,8 +279,14 @@ const detail = publicProcedure.input(detailInput).handler(async ({ context, inpu
       )
       .orderBy(asc(pokemonForm.formOrder)),
     context.db
-      .select({ id: pokemon.id, identifier: pokemon.identifier, isDefault: pokemon.isDefault })
+      .select({
+        id: pokemon.id,
+        identifier: pokemon.identifier,
+        name: pokemonName.name,
+        isDefault: pokemon.isDefault,
+      })
       .from(pokemon)
+      .innerJoin(pokemonName, pokemonNameIn(input.locale))
       .innerJoin(
         pokemonType,
         and(
@@ -294,18 +305,15 @@ const detail = publicProcedure.input(detailInput).handler(async ({ context, inpu
         speciesIdentifier: species.identifier,
         speciesGeneration: species.generationId,
         speciesOrder: species.order,
-        name: speciesName.name,
+        name: pokemonName.name,
         evolvesFromSpeciesId: species.evolvesFromSpeciesId,
         pokemonId: pokemon.id,
         identifier: pokemon.identifier,
         isDefault: pokemon.isDefault,
       })
       .from(species)
-      .innerJoin(
-        speciesName,
-        and(eq(speciesName.speciesId, species.id), eq(speciesName.language, input.locale)),
-      )
       .innerJoin(pokemon, eq(pokemon.speciesId, species.id))
+      .innerJoin(pokemonName, pokemonNameIn(input.locale))
       .innerJoin(
         pokemonType,
         and(
@@ -572,60 +580,27 @@ const detail = publicProcedure.input(detailInput).handler(async ({ context, inpu
             ),
       )
       .orderBy(asc(pokemonEvolution.id)),
+    selectEncounters(context.db, {
+      language: input.locale,
+      generationId: input.generationId,
+      where: eq(encounter.pokemonId, entry.id),
+    }),
+    // Générations où la source documente des rencontres : la fiche y renvoie quand la
+    // génération consultée n'en a pas.
     context.db
-      .select({
-        id: encounter.id,
-        locationId: location.id,
-        location: locationName.name,
-        areaId: locationArea.id,
-        // Zone sans nom propre (« main ») : celui du lieu, à défaut l'identifiant.
-        area: sql<string>`coalesce(${locationAreaName.name}, ${locationName.name}, ${locationArea.identifier})`,
-        method: encounterMethodName.name,
-        versionId: encounter.versionId,
-        versionGroupId: version.versionGroupId,
-        minLevel: encounter.minLevel,
-        maxLevel: encounter.maxLevel,
-        rarity: encounter.rarity,
-      })
+      .selectDistinct({ id: versionGroup.generationId })
       .from(encounter)
-      .innerJoin(locationArea, eq(locationArea.id, encounter.locationAreaId))
-      .innerJoin(location, eq(location.id, locationArea.locationId))
-      .leftJoin(
-        locationName,
-        and(eq(locationName.locationId, location.id), eq(locationName.language, input.locale)),
-      )
-      .leftJoin(
-        locationAreaName,
-        and(
-          eq(locationAreaName.locationAreaId, locationArea.id),
-          eq(locationAreaName.language, input.locale),
-        ),
-      )
-      .leftJoin(
-        encounterMethodName,
-        and(
-          eq(encounterMethodName.methodId, encounter.methodId),
-          eq(encounterMethodName.language, input.locale),
-        ),
-      )
       .innerJoin(version, eq(version.id, encounter.versionId))
-      .innerJoin(
-        versionGroup,
-        and(
-          eq(versionGroup.id, version.versionGroupId),
-          eq(versionGroup.generationId, input.generationId),
-        ),
-      )
+      .innerJoin(versionGroup, eq(versionGroup.id, version.versionGroupId))
       .where(eq(encounter.pokemonId, entry.id))
-      .orderBy(asc(location.id), asc(encounter.minLevel)),
+      .orderBy(asc(versionGroup.generationId)),
+    selectHistory(context.db, entry.id, input.locale),
   ]);
 
   // Une variété sans typage à cette génération n'y existait pas encore.
   if (types.length === 0) {
     return null;
   }
-
-  const encounters = await selectEncounters(context.db, encounterSlots, input.locale);
 
   const matchups = new Map<string, { identifier: string; name: string; multiplier: number }>();
   for (const row of efficacy) {
@@ -661,7 +636,6 @@ const detail = publicProcedure.input(detailInput).handler(async ({ context, inpu
       pokemonId: stage.pokemonId,
       identifier: stage.identifier,
       name: stage.name,
-      formSuffix: suffix,
       evolvesFromSpeciesId: stage.evolvesFromSpeciesId,
       introducedIn: stage.speciesGeneration,
       conditions: conditionsForForm(
@@ -680,7 +654,6 @@ const detail = publicProcedure.input(detailInput).handler(async ({ context, inpu
 
   return {
     ...entry,
-    formSuffix: formSuffix(entry),
     varieties,
     evolutionFamily,
     matchups: [...matchups.values()],
@@ -692,6 +665,8 @@ const detail = publicProcedure.input(detailInput).handler(async ({ context, inpu
     moves,
     eggGroups,
     encounters,
+    encounterGenerations: encounterGenerations.map((row) => row.id),
+    history,
     generationId: input.generationId,
     types,
     stats,
@@ -699,65 +674,6 @@ const detail = publicProcedure.input(detailInput).handler(async ({ context, inpu
     forms,
   };
 });
-
-/** Rencontres regroupées, avec les conditions de chaque emplacement et celles possibles par zone. */
-async function selectEncounters(
-  db: Context["db"],
-  slots: Parameters<typeof groupEncounters>[0],
-  language: "fr" | "en",
-) {
-  if (!slots.length) return [];
-  const conditionColumns = {
-    valueId: encounterConditionValue.id,
-    kind: encounterConditionValue.kind,
-    identifier: encounterConditionValue.identifier,
-    name: sql<string>`coalesce(${encounterConditionValueName.name}, ${encounterConditionValue.identifier})`,
-  };
-  const conditionName = and(
-    eq(encounterConditionValueName.valueId, encounterConditionValue.id),
-    eq(encounterConditionValueName.language, language),
-  );
-  const [links, universe] = await Promise.all([
-    db
-      .select({ encounterId: encounterCondition.encounterId, ...conditionColumns })
-      .from(encounterCondition)
-      .innerJoin(
-        encounterConditionValue,
-        eq(encounterConditionValue.id, encounterCondition.valueId),
-      )
-      .leftJoin(encounterConditionValueName, conditionName)
-      .where(
-        inArray(
-          encounterCondition.encounterId,
-          slots.map((slot) => slot.id),
-        ),
-      ),
-    db
-      .selectDistinct({
-        areaId: encounter.locationAreaId,
-        versionId: encounter.versionId,
-        ...conditionColumns,
-      })
-      .from(encounter)
-      .innerJoin(encounterCondition, eq(encounterCondition.encounterId, encounter.id))
-      .innerJoin(
-        encounterConditionValue,
-        eq(encounterConditionValue.id, encounterCondition.valueId),
-      )
-      .leftJoin(encounterConditionValueName, conditionName)
-      .where(
-        and(
-          inArray(encounter.locationAreaId, [...new Set(slots.map((slot) => slot.areaId))]),
-          inArray(encounter.versionId, [...new Set(slots.map((slot) => slot.versionId))]),
-        ),
-      ),
-  ]);
-  const label = <T extends { identifier: string; name: string }>(row: T) => ({
-    ...row,
-    name: conditionLabel(row.identifier, row.name, language),
-  });
-  return groupEncounters(slots, links.map(label), universe.map(label));
-}
 
 /**
  * Aperçu d'une variété pour les cartes au survol : identité, typage,
@@ -769,7 +685,7 @@ const preview = publicProcedure.input(detailInput).handler(async ({ context, inp
       id: pokemon.id,
       identifier: pokemon.identifier,
       dexNumber: species.id,
-      name: speciesName.name,
+      name: pokemonName.name,
       genus: speciesName.genus,
     })
     .from(pokemon)
@@ -778,6 +694,7 @@ const preview = publicProcedure.input(detailInput).handler(async ({ context, inp
       speciesName,
       and(eq(speciesName.speciesId, species.id), eq(speciesName.language, input.locale)),
     )
+    .innerJoin(pokemonName, pokemonNameIn(input.locale))
     .where(eq(pokemon.identifier, input.identifier))
     .limit(1);
 
@@ -900,4 +817,12 @@ const typeChart = publicProcedure
     return { generationId: input.generationId, types, factors };
   });
 
-export const pokedexRouter = { index, reference, detail, preview, typeChart };
+export const pokedexRouter = {
+  index,
+  reference,
+  detail,
+  preview,
+  typeChart,
+  varieties,
+  matching,
+};

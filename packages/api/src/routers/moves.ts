@@ -1,12 +1,13 @@
 import {
   move,
+  moveEffect,
   moveName,
   moveStat,
   pokemon,
   pokemonMove,
+  pokemonName,
   pokemonType,
   species,
-  speciesName,
   type,
   typeName,
   versionGroup,
@@ -16,9 +17,10 @@ import { alias } from "drizzle-orm/pg-core";
 
 import {
   detailInput,
+  formColumns,
   pokemonEntryColumns,
+  pokemonNameIn,
   scopeInput,
-  withFormSuffix,
   withoutRedundantForms,
 } from "../catalog-input";
 import { moveDescription } from "../flavor-text";
@@ -72,12 +74,17 @@ const detail = publicProcedure.input(detailInput).handler(async ({ context, inpu
       priority: moveStat.priority,
       effectChance: moveStat.effectChance,
       description: moveDescription(move.id, input.locale, input.generationId),
+      effect: moveEffect.effect,
     })
     .from(move)
     .innerJoin(moveName, and(eq(moveName.moveId, move.id), eq(moveName.language, input.locale)))
     .innerJoin(moveStat, moveStatAt(input.generationId))
     .innerJoin(type, eq(type.id, moveStat.typeId))
     .innerJoin(typeName, and(eq(typeName.typeId, type.id), eq(typeName.language, input.locale)))
+    .leftJoin(
+      moveEffect,
+      and(eq(moveEffect.moveId, move.id), eq(moveEffect.language, input.locale)),
+    )
     .where(and(eq(move.identifier, input.identifier), lte(move.generationId, input.generationId)))
     .limit(1);
 
@@ -88,6 +95,7 @@ const detail = publicProcedure.input(detailInput).handler(async ({ context, inpu
   const learners = await context.db
     .select({
       ...pokemonEntryColumns,
+      ...formColumns,
       methods: sql<
         number[]
       >`array_agg(distinct ${pokemonMove.methodId} order by ${pokemonMove.methodId})`,
@@ -105,10 +113,7 @@ const detail = publicProcedure.input(detailInput).handler(async ({ context, inpu
     )
     .innerJoin(pokemon, eq(pokemon.id, pokemonMove.pokemonId))
     .innerJoin(species, eq(species.id, pokemon.speciesId))
-    .innerJoin(
-      speciesName,
-      and(eq(speciesName.speciesId, species.id), eq(speciesName.language, input.locale)),
-    )
+    .innerJoin(pokemonName, pokemonNameIn(input.locale))
     .innerJoin(
       pokemonType,
       and(
@@ -118,10 +123,10 @@ const detail = publicProcedure.input(detailInput).handler(async ({ context, inpu
       ),
     )
     .where(eq(pokemonMove.moveId, entry.id))
-    .groupBy(pokemon.id, species.id, speciesName.name)
+    .groupBy(pokemon.id, species.id, pokemonName.name)
     .orderBy(asc(species.id), asc(pokemon.id));
 
-  return { ...entry, learners: withFormSuffix(withoutRedundantForms(learners)) };
+  return { ...entry, learners: withoutRedundantForms(learners) };
 });
 
 export const movesRouter = { list, detail };

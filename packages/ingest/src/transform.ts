@@ -27,6 +27,8 @@ const DOMAIN_TABLES = [
   "location_area",
   "location_name",
   "location",
+  "region_name",
+  "region",
   "pokemon_evolution",
   "evolution_trigger_name",
   "berry_flavor",
@@ -42,16 +44,20 @@ const DOMAIN_TABLES = [
   "egg_group",
   "pokemon_move",
   "move_stat",
+  "move_effect",
   "move_flavor_text",
   "move_name",
   "move",
   "pokemon_ability",
+  "ability_effect",
   "ability_flavor_text",
   "ability_name",
   "ability",
   "pokemon_stat",
   "pokemon_type",
+  "pokemon_form_name",
   "pokemon_form",
+  "pokemon_name",
   "pokemon",
   "species_name",
   "species",
@@ -102,6 +108,18 @@ const proseWithFallback = (
     left join staging.${prose} p
       on p.${proseOwner} = en.${proseOwner} and p.local_language_id::int = l.id
     where en.local_language_id = '9' and en.name <> ''`;
+
+/** Coquilles de la source dans les noms français de formes. */
+const FORM_NAME_TYPOS = [
+  ["Noyeau", "Noyau"],
+  ["Diagla", "Dialga"],
+  ["Calyrex", "Sylveroy"],
+] as const;
+const withoutTypos = (column: string) =>
+  FORM_NAME_TYPOS.reduce(
+    (sql, [typo, fixed]) => `replace(${sql}, '${typo}', '${fixed}')`,
+    `n.${column}`,
+  );
 
 const STEPS: { label: string; sql: string }[] = [
   {
@@ -239,6 +257,34 @@ const STEPS: { label: string; sql: string }[] = [
     `,
   },
   {
+    // Une variété porte le nom de sa forme par défaut, sauf la variété principale de
+    // l'espèce : « Deoxys » et non « Deoxys Forme Normale ». Sans nom dans la source, les
+    // montures de Koraidon et Miraidon gardent leur identifiant entre parenthèses.
+    label: "pokemon_name",
+    sql: `
+      insert into pokemon_name (pokemon_id, language, name)
+      select p.id, sn.language,
+             case when p.is_default then sn.name
+                  else coalesce(
+                    form.name,
+                    sn.name || ' (' || replace(replace(p.identifier, s.identifier || '-', ''), '-', ' ') || ')'
+                  )
+             end
+        from pokemon p
+        join species s on s.id = p.species_id
+        join species_name sn on sn.species_id = p.species_id
+        join (values ${LANGUAGES}) l(id, code) on l.code = sn.language
+        left join lateral (
+          select case when l.code = 'fr' then ${withoutTypos("pokemon_name")} else n.pokemon_name end as name
+            from staging.pokemon_forms f
+            join staging.pokemon_form_names n
+              on n.pokemon_form_id = f.id and n.local_language_id::int = l.id
+           where f.pokemon_id::int = p.id and f.is_default = '1' and n.pokemon_name <> ''
+           limit 1
+        ) form on true
+    `,
+  },
+  {
     label: "ability",
     sql: `insert into ability (id, identifier, generation_id)
       select id::int, identifier, nullif(generation_id, '')::int from staging.abilities where id::int < 10000`,
@@ -301,6 +347,14 @@ const STEPS: { label: string; sql: string }[] = [
       from staging.ability_flavor_text f
       join (values ${LANGUAGES}) l(id, code) on l.id = f.language_id::int
       where f.ability_id::int < 10000 and nullif(trim(f.flavor_text), '') is not null`,
+  },
+  {
+    label: "ability_effect",
+    sql: `insert into ability_effect (ability_id, language, short_effect, effect)
+      select e.ability_id::int, l.code, trim(e.short_effect), trim(e.effect)
+      from staging.ability_prose e
+      join (values ${LANGUAGES}) l(id, code) on l.id = e.local_language_id::int
+      where e.ability_id::int < 10000 and e.short_effect <> '' and e.effect <> ''`,
   },
   {
     label: "move",
@@ -377,6 +431,17 @@ const STEPS: { label: string; sql: string }[] = [
       join (values ${LANGUAGES}) l(id, code) on l.id = f.language_id::int
       join move m on m.id = f.move_id::int
       where nullif(trim(f.flavor_text), '') is not null`,
+  },
+  {
+    // `distinct` : la source répète la ligne de Rafale Écailles.
+    label: "move_effect",
+    sql: `insert into move_effect (move_id, language, short_effect, effect)
+      select distinct m.id::int, l.code, trim(e.short_effect), trim(e.effect)
+      from staging.moves m
+      join staging.move_effect_prose e on e.move_effect_id = m.effect_id
+      join (values ${LANGUAGES}) l(id, code) on l.id = e.local_language_id::int
+      join move on move.id = m.id::int
+      where e.short_effect <> '' and e.effect <> ''`,
   },
   {
     label: "pokemon_move",
@@ -522,14 +587,23 @@ const STEPS: { label: string; sql: string }[] = [
       select pokedex_id::int, species_id::int, pokedex_number::int from staging.pokemon_dex_numbers`,
   },
   {
-    label: "location",
-    sql: `insert into location (id, identifier) select id::int, identifier from staging.locations`,
+    label: "region",
+    sql: `insert into region (id, identifier) select id::int, identifier from staging.regions`,
   },
   {
+    // Orre n'a pas de nom français : il s'écrit comme en anglais.
+    label: "region_name",
+    sql: proseWithFallback("region_name", "region_id", "region_names", "region_id"),
+  },
+  {
+    label: "location",
+    sql: `insert into location (id, identifier, region_id)
+      select id::int, identifier, nullif(region_id, '')::int from staging.locations`,
+  },
+  {
+    // Les lieux d'Orre (Colosseum, XD) n'ont qu'un nom anglais.
     label: "location_name",
-    sql: `insert into location_name (location_id, language, name)
-      select n.location_id::int, l.code, n.name from staging.location_names n
-      join (values ${LANGUAGES}) l(id, code) on l.id = n.local_language_id::int`,
+    sql: proseWithFallback("location_name", "location_id", "location_names", "location_id"),
   },
   {
     label: "location_area",
@@ -538,10 +612,18 @@ const STEPS: { label: string; sql: string }[] = [
   },
   {
     label: "encounter",
+    // La source ne mesure pas les taux de Let's Go : tout Pokémon qui se promène y est noté
+    // à 100 %, sept espèces d'une même zone comprises. Sans taux connu, on n'en donne pas ;
+    // les rencontres fixes, cadeaux et échanges restent certains.
     sql: `insert into encounter (id, pokemon_id, location_area_id, version_id, min_level, max_level, method_id, rarity)
       select e.id::int, e.pokemon_id::int, e.location_area_id::int, e.version_id::int,
-        e.min_level::int, e.max_level::int, nullif(s.encounter_method_id, '')::int, nullif(s.rarity, '')::int
-      from staging.encounters e left join staging.encounter_slots s on s.id = e.encounter_slot_id`,
+        e.min_level::int, e.max_level::int, nullif(s.encounter_method_id, '')::int,
+        case when v.identifier like 'lets-go-%' and m.identifier like 'overworld%' then null
+          else nullif(s.rarity, '')::int end
+      from staging.encounters e
+      join staging.versions v on v.id = e.version_id
+      left join staging.encounter_slots s on s.id = e.encounter_slot_id
+      left join staging.encounter_methods m on m.id = s.encounter_method_id`,
   },
   {
     label: "location_area_name",
@@ -553,6 +635,20 @@ const STEPS: { label: string; sql: string }[] = [
     ),
   },
   {
+    // Les antres Dynamax d'Isolarmure et de Couronneige n'ont qu'un nom anglais, alors que
+    // leur lieu est traduit : « Potbottom Desert (Max Den B) » → « Sables de Kudsac (Antre B) ».
+    label: "location_area_name (antres)",
+    sql: `update location_area_name fr
+      set name = replace(replace(fr.name, place_en.name, place_fr.name), 'Max Den', 'Antre')
+      from location_area_name en, location_area area, location_name place_en, location_name place_fr
+      where fr.language = 'fr' and en.language = 'en'
+        and en.location_area_id = fr.location_area_id and en.name = fr.name
+        and area.id = fr.location_area_id
+        and place_en.location_id = area.location_id and place_en.language = 'en'
+        and place_fr.location_id = area.location_id and place_fr.language = 'fr'
+        and starts_with(fr.name, place_en.name)`,
+  },
+  {
     label: "encounter_method_name",
     sql: proseWithFallback(
       "encounter_method_name",
@@ -560,6 +656,11 @@ const STEPS: { label: string; sql: string }[] = [
       "encounter_method_prose",
       "encounter_method_id",
     ),
+  },
+  {
+    label: "encounter_method_name (accents)",
+    sql: `update encounter_method_name set name = replace(name, 'Pokemon', 'Pokémon')
+      where language = 'fr'`,
   },
   {
     label: "encounter_condition_value",
@@ -579,6 +680,23 @@ const STEPS: { label: string; sql: string }[] = [
       "encounter_condition_value_prose",
       "encounter_condition_value_id",
     ),
+  },
+  {
+    // « Give Haunter in a Trade », « Have Skull Fossil in bag » : non traduits, mais leur
+    // identifiant désigne un Pokémon ou un objet dont on connaît le nom français.
+    label: "encounter_condition_value_name (échanges, objets)",
+    sql: `update encounter_condition_value_name fr
+      set name = named.name
+      from encounter_condition_value_name en, encounter_condition_value v
+      join (
+        select 'trade-' || p.identifier as identifier, 'En échange de ' || n.name as name
+          from pokemon p join pokemon_name n on n.pokemon_id = p.id and n.language = 'fr'
+        union all
+        select 'item-' || i.identifier, 'Dans le Sac : ' || n.name
+          from item i join item_name n on n.item_id = i.id and n.language = 'fr'
+      ) named on named.identifier = v.identifier
+      where fr.language = 'fr' and en.language = 'en'
+        and en.value_id = fr.value_id and en.name = fr.name and v.id = fr.value_id`,
   },
   {
     label: "encounter_condition",
@@ -606,6 +724,16 @@ const STEPS: { label: string; sql: string }[] = [
              nullif("order", '')::int
         from staging.pokemon_forms
     `,
+  },
+  {
+    label: "pokemon_form_name",
+    sql: `insert into pokemon_form_name (form_id, language, name)
+      select n.pokemon_form_id::int, l.code,
+        case when l.code = 'fr' then ${withoutTypos("form_name")} else n.form_name end
+      from staging.pokemon_form_names n
+      join (values ${LANGUAGES}) l(id, code) on l.id = n.local_language_id::int
+      join pokemon_form f on f.id = n.pokemon_form_id::int
+      where n.form_name <> ''`,
   },
   {
     // `pokemon_types_past` donne le typage complet d'une génération, pas un

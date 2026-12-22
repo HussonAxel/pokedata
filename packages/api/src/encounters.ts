@@ -2,14 +2,16 @@
  * Regroupement des emplacements de rencontre PokeAPI. La source détaille une
  * ligne par emplacement et par combinaison de conditions (météo, moment,
  * avancée du jeu…) : Taupiqueur compte 48 lignes dans Épée/Bouclier pour
- * 5 lieux. On les réunit par lieu, zone, méthode et version.
+ * 5 lieux. On les réunit par Pokémon, zone, méthode et version.
  */
 
 export type EncounterSlot = {
   id: number;
+  pokemonId: number;
   versionId: number;
   versionGroupId: number;
   locationId: number;
+  locationIdentifier: string;
   location: string | null;
   areaId: number;
   area: string;
@@ -35,38 +37,12 @@ export type AreaConditionValue = {
   name: string;
 };
 
-/**
- * Libellés courts des conditions de 8G, que PokeAPI ne traduit pas en français
- * (« Start a max raid with a difficulty of 5 stars. »).
- */
-const CONDITION_LABELS_FR: Record<string, string> = {
-  "weather-normal": "Temps normal",
-  "weather-overcast": "Nuageux",
-  "weather-raining": "Pluie",
-  "weather-thunderstorm": "Orage",
-  "weather-snowing": "Neige",
-  "weather-snowstorm": "Blizzard",
-  "weather-sandstorm": "Tempête de sable",
-  "weather-intense-sun": "Soleil intense",
-  "weather-fog": "Brouillard",
-  "max-den-rarity-common": "Antre commun",
-  "max-den-rarity-rare": "Antre rare",
-  "max-den-rarity-special": "Antre spécial",
-  "max-den-rating-1-star": "Raid 1★",
-  "max-den-rating-2-star": "Raid 2★",
-  "max-den-rating-3-star": "Raid 3★",
-  "max-den-rating-4-star": "Raid 4★",
-  "max-den-rating-5-star": "Raid 5★",
-};
-
-/** Libellé d'une condition, raccourci en français quand PokeAPI n'a que l'anglais. */
-export const conditionLabel = (identifier: string, name: string, language: "fr" | "en") =>
-  (language === "fr" && CONDITION_LABELS_FR[identifier]) || name;
-
 export type EncounterGroup = {
+  pokemonId: number;
   versionId: number;
   versionGroupId: number;
   locationId: number;
+  locationIdentifier: string;
   location: string | null;
   areaId: number;
   area: string;
@@ -99,7 +75,10 @@ export function groupEncounters(
 ): EncounterGroup[] {
   const linksByEncounter = groupBy(links, (link) => link.encounterId);
   const universeByArea = groupBy(universe, (value) => `${value.areaId}:${value.versionId}`);
-  const groups = groupBy(slots, (slot) => `${slot.versionId}:${slot.areaId}:${slot.method ?? ""}`);
+  const groups = groupBy(
+    slots,
+    (slot) => `${slot.pokemonId}:${slot.versionId}:${slot.areaId}:${slot.method ?? ""}`,
+  );
 
   return [...groups.values()].map((group) => {
     const [first] = group as [EncounterSlot, ...EncounterSlot[]];
@@ -138,9 +117,11 @@ export function groupEncounters(
     );
 
     return {
+      pokemonId: first.pokemonId,
       versionId: first.versionId,
       versionGroupId: first.versionGroupId,
       locationId: first.locationId,
+      locationIdentifier: first.locationIdentifier,
       location: first.location,
       areaId: first.areaId,
       area: first.area,

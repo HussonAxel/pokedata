@@ -3,13 +3,13 @@ import {
   eggGroupName,
   pokemon,
   pokemonEggGroup,
+  pokemonName,
   pokemonType,
   species,
-  speciesName,
 } from "@pokedata/db/schema/catalog";
 import { and, asc, eq } from "drizzle-orm";
 
-import { detailInput, pokemonEntryColumns, withFormSuffix } from "../catalog-input";
+import { detailInput, pokemonEntryColumns, pokemonNameIn } from "../catalog-input";
 import { publicProcedure } from "../index";
 
 /** Un groupe d'œufs et ses espèces (variété par défaut), présentes à la génération consultée. */
@@ -31,10 +31,7 @@ const detail = publicProcedure.input(detailInput).handler(async ({ context, inpu
     .from(pokemonEggGroup)
     .innerJoin(species, eq(species.id, pokemonEggGroup.speciesId))
     .innerJoin(pokemon, and(eq(pokemon.speciesId, species.id), eq(pokemon.isDefault, true)))
-    .innerJoin(
-      speciesName,
-      and(eq(speciesName.speciesId, species.id), eq(speciesName.language, input.locale)),
-    )
+    .innerJoin(pokemonName, pokemonNameIn(input.locale))
     .innerJoin(
       pokemonType,
       // Comme pour les talents : une espèce absente à cette génération n'a pas de typage.
@@ -47,7 +44,7 @@ const detail = publicProcedure.input(detailInput).handler(async ({ context, inpu
     .where(eq(pokemonEggGroup.eggGroupId, entry.id))
     .orderBy(asc(species.id));
 
-  return { ...entry, pokemon: withFormSuffix(members) };
+  return { ...entry, pokemon: members };
 });
 
 export const eggGroupsRouter = { detail };

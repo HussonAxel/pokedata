@@ -1,10 +1,10 @@
-import { pokemon, pokemonType, species, speciesName, type } from "@pokedata/db/schema/catalog";
+import { pokemon, pokemonName, pokemonType, species, type } from "@pokedata/db/schema/catalog";
 import { caughtPokemon, favoritePokemon, team, teamMember } from "@pokedata/db/schema/member";
 import { ORPCError } from "@orpc/server";
 import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import { generationId, locale, pokemonEntryColumns, withFormSuffix } from "../catalog-input";
+import { generationId, locale, pokemonEntryColumns, pokemonNameIn } from "../catalog-input";
 import type { Context } from "../context";
 import { protectedProcedure } from "../index";
 
@@ -105,14 +105,11 @@ const favorites = protectedProcedure
       .from(favoritePokemon)
       .innerJoin(pokemon, eq(pokemon.id, favoritePokemon.pokemonId))
       .innerJoin(species, eq(species.id, pokemon.speciesId))
-      .innerJoin(
-        speciesName,
-        and(eq(speciesName.speciesId, species.id), eq(speciesName.language, input.locale)),
-      )
+      .innerJoin(pokemonName, pokemonNameIn(input.locale))
       .where(eq(favoritePokemon.userId, context.session.user.id))
       .orderBy(asc(species.id), asc(pokemon.id));
 
-    return withFormSuffix(rows);
+    return rows;
   });
 
 /**
@@ -209,10 +206,7 @@ const getTeam = protectedProcedure
       .from(teamMember)
       .innerJoin(pokemon, eq(pokemon.id, teamMember.pokemonId))
       .innerJoin(species, eq(species.id, pokemon.speciesId))
-      .innerJoin(
-        speciesName,
-        and(eq(speciesName.speciesId, species.id), eq(speciesName.language, input.locale)),
-      )
+      .innerJoin(pokemonName, pokemonNameIn(input.locale))
       .leftJoin(
         pokemonType,
         and(
@@ -222,10 +216,10 @@ const getTeam = protectedProcedure
       )
       .leftJoin(type, eq(type.id, pokemonType.typeId))
       .where(eq(teamMember.teamId, entry.id))
-      .groupBy(teamMember.slot, pokemon.id, species.id, speciesName.name)
+      .groupBy(teamMember.slot, pokemon.id, species.id, pokemonName.name)
       .orderBy(asc(teamMember.slot));
 
-    return { ...entry, members: withFormSuffix(members) };
+    return { ...entry, members: members };
   });
 
 const teamFields = z.object({
