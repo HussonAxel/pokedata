@@ -11,13 +11,14 @@ export const GRID_GAP = 8;
 /**
  * Nombre de cartes par ligne que tient la liste. Une colonne large (aucune fiche
  * ouverte) devient une grille ; resserrée à côté d'une fiche, elle reste une liste.
+ * `null` tant que la colonne n'est pas mesurée : sur le serveur et au premier rendu.
  */
 export function useGridLanes(
   viewport: HTMLElement | null,
   minItemWidth: number,
   maxLanes = Infinity,
 ) {
-  const [lanes, setLanes] = useState(1);
+  const [lanes, setLanes] = useState<number | null>(null);
 
   useEffect(() => {
     if (!viewport) return;
@@ -65,6 +66,9 @@ export function useCenteredSelection({
  * Liste virtualisée d'une colonne, en grille quand `lanes > 1`. En liste, la
  * sélection est l'indicateur glissant de `ColumnList` ; en grille, chaque carte
  * porte la sienne (l'indicateur ne couvre qu'une ligne pleine largeur).
+ *
+ * `lanes` vaut `null` avant la mesure : les cartes se rangent alors d'elles-mêmes, en CSS,
+ * dans la grille que la mesure confirmera. La page servie est déjà la bonne.
  */
 export function ColumnGrid({
   virtualizer,
@@ -73,20 +77,44 @@ export function ColumnGrid({
   size,
   gap,
   selectedIndex,
-  grid = lanes > 1,
+  minItemWidth = 0,
+  grid = lanes === null || lanes > 1,
   renderItem,
 }: {
   virtualizer: Virtualizer<HTMLDivElement, Element>;
-  lanes: number;
+  lanes: number | null;
   count: number;
   size: "row-lg" | "row-xl";
   /** Espace entre les lignes en mode liste. */
   gap: number;
   selectedIndex: number;
+  /** Largeur minimale d'une carte, celle donnée à `useGridLanes` ; ne sert qu'avant la mesure. */
+  minItemWidth?: number;
   /** Cartes même sur une seule colonne (cartes compactes, hors des hauteurs de `ColumnList`). */
   grid?: boolean;
   renderItem: (index: number) => ReactNode;
 }) {
+  if (lanes === null) {
+    return (
+      <ul
+        className="grid grid-cols-[repeat(auto-fill,minmax(var(--item-width),1fr))] gap-2 p-2"
+        style={{ "--item-width": `${minItemWidth}px` } as CSSProperties}
+      >
+        {virtualizer.getVirtualItems().map((row) => (
+          <li
+            key={row.key}
+            aria-setsize={count}
+            aria-posinset={row.index + 1}
+            className="h-(--row-height) min-w-0"
+            style={{ "--row-height": `${row.size}px` } as CSSProperties}
+          >
+            {renderItem(row.index)}
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
   const laneWidth = `((100% - ${2 * LIST_INSET + (lanes - 1) * GRID_GAP}px) / ${lanes})`;
 
   const list = (

@@ -102,7 +102,7 @@ export function CatalogColumn({
   }, [entries, deferredQuery]);
 
   const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
-  const lanes = useGridLanes(viewport, CARD_MIN_WIDTH, MAX_LANES);
+  const lanes = useGridLanes(viewport, CARD_MIN_WIDTH, MAX_LANES) ?? 1;
   const virtualizer = useVirtualizer({
     count: filtered.length,
     getScrollElement: () => viewport,

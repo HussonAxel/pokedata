@@ -42,7 +42,7 @@ export function PokemonArtwork({
         fetchPriority="high"
         decoding="async"
         data-loaded={loaded || undefined}
-        className="size-full object-contain p-3 opacity-0 drop-shadow-md transition-opacity duration-300 data-loaded:opacity-100 motion-reduce:transition-none"
+        className="size-full object-contain p-2 opacity-0 drop-shadow-md transition-opacity duration-300 @lg:p-3 data-loaded:opacity-100 motion-reduce:transition-none"
         onLoad={() => setLoaded(true)}
         onError={(event) => {
           const fallback = spriteUrl(pokemonId);

@@ -8,7 +8,6 @@ import {
 } from "@pokedata/ui/components/item";
 import { Link } from "@tanstack/react-router";
 import { EyeOffIcon } from "lucide-react";
-import type { CSSProperties } from "react";
 
 import {
   Section,
@@ -17,10 +16,10 @@ import {
   SectionHeader,
   SectionTitle,
 } from "@/components/section";
-import { STAT_LABELS, formatAbilitySlot } from "@/features/pokedex/detail-format";
+import { formatAbilitySlot } from "@/features/pokedex/detail-format";
 import { usePokemonDetail } from "@/features/pokedex/detail/context";
 import { FIRST_ABILITY_GENERATION } from "@/features/pokedex/generation";
-import { statRange } from "@/features/pokedex/stat-range";
+import { StatLines } from "@/features/pokedex/stat-lines";
 import { GameVersionBadge } from "@/features/pokedex/game-version";
 import { TypeRelations } from "@/features/pokedex/type-relations";
 
@@ -97,63 +96,14 @@ export function StatsSection() {
         <SectionTitle>Statistiques de base</SectionTitle>
       </SectionHeader>
       <SectionContent>
-        <dl className="flex flex-col gap-3">
-          {pokemon.stats.map((line) => (
-            <div
-              key={line.identifier}
-              className="grid grid-cols-[minmax(0,7rem)_3ch_minmax(0,1fr)_3ch_3ch] items-center gap-3"
-            >
-              <dt className="label-mono text-muted-foreground">
-                {STAT_LABELS[line.identifier] ?? line.identifier}
-              </dt>
-              <dd className="text-right font-dot text-base font-black tabular-nums">
-                {line.baseStat}
-              </dd>
-              <dd aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-muted">
-                <div
-                  data-stat={line.identifier}
-                  className="h-full w-(--stat-width) rounded-full bg-(--stat)"
-                  style={
-                    {
-                      "--stat-width": `${Math.min((line.baseStat / 255) * 100, 100)}%`,
-                    } as CSSProperties
-                  }
-                />
-              </dd>
-              {(() => {
-                const range = statRange(line.identifier, line.baseStat, gen);
-                return (
-                  <>
-                    <dd className="text-right text-xs text-muted-foreground tabular-nums">
-                      <span className="sr-only">minimum </span>
-                      {range.min}
-                    </dd>
-                    <dd className="text-right text-xs text-muted-foreground tabular-nums">
-                      <span className="sr-only">maximum </span>
-                      {range.max}
-                    </dd>
-                  </>
-                );
-              })()}
-            </div>
-          ))}
-          <div className="grid grid-cols-[minmax(0,7rem)_3ch_minmax(0,1fr)_3ch_3ch] items-center gap-3 border-t border-dashed pt-3">
-            <dt className="label-mono">Total</dt>
-            <dd className="text-right font-dot text-base font-black tabular-nums">
-              {pokemon.statTotal}
-            </dd>
-            {/* En-têtes des deux dernières colonnes, au pied comme sur Pokémon Database. */}
-            <span
-              aria-hidden="true"
-              className="col-start-4 text-right label-mono text-muted-foreground"
-            >
-              Min
-            </span>
-            <span aria-hidden="true" className="text-right label-mono text-muted-foreground">
-              Max
-            </span>
-          </div>
-        </dl>
+        <StatLines
+          stats={pokemon.stats.map((line) => ({
+            identifier: line.identifier,
+            value: line.baseStat,
+          }))}
+          total={pokemon.statTotal}
+          generation={gen}
+        />
       </SectionContent>
     </Section>
   );
