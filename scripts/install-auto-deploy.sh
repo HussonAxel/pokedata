@@ -17,6 +17,7 @@ mkdir -p "$state" "$units"
 chmod 700 "$state"
 install -m 600 "$env_file" "$state/production.env"
 install -m 700 "$script_dir/deploy-production.sh" "$state/deploy-production.sh"
+install -m 700 "$script_dir/refresh-data.sh" "$state/refresh-data.sh"
 cat > "$units/pokedata-deploy.service" <<'EOF'
 [Unit]
 Description=Deploy Pokedata master after successful GitHub CI
@@ -38,9 +39,32 @@ OnUnitInactiveSec=60s
 [Install]
 WantedBy=timers.target
 EOF
+cat > "$units/pokedata-refresh.service" <<'EOF'
+[Unit]
+Description=Refresh Pokedata catalogue and competitive statistics
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash %h/.local/share/pokedata-deploy/refresh-data.sh
+TimeoutStartSec=3h
+UMask=0077
+EOF
+# Smogon publishes on the 1st and the converted files follow on the 2nd.
+cat > "$units/pokedata-refresh.timer" <<'EOF'
+[Unit]
+Description=Refresh Pokedata data on the 3rd of each month
+
+[Timer]
+OnCalendar=*-*-03 04:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
 systemctl --user daemon-reload
-systemctl --user enable --now pokedata-deploy.timer
+systemctl --user enable --now pokedata-deploy.timer pokedata-refresh.timer
 if [[ "$(loginctl show-user "$USER" -p Linger --value)" != yes ]]; then
   echo "Enable startup without login: sudo loginctl enable-linger $USER" >&2
 fi
-echo 'Automatic deployment enabled. Logs: journalctl --user -u pokedata-deploy.service'
+echo 'Automatic deployment and monthly refresh enabled.'
+echo 'Logs: journalctl --user -u pokedata-deploy.service -u pokedata-refresh.service'
