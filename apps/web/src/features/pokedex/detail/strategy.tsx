@@ -12,6 +12,7 @@ import {
 } from "@/components/section";
 import { usePokemonDetail } from "@/features/pokedex/detail/context";
 import { Chip } from "@/features/pokedex/pokemon-filters";
+import { formatFormatName, formatSource } from "@/features/strategy/format";
 import { PokemonAnalysis } from "@/features/strategy/pokemon-analysis";
 import { pokemonAnalysisOptions, pokemonFormatsOptions } from "@/features/strategy/queries";
 
@@ -56,7 +57,8 @@ export function StrategyTab() {
               pressed={entry.id === format.id}
               onClick={() => setSelected(entry.id)}
             >
-              {entry.name} <span className="font-mono text-xs opacity-70">#{entry.rank}</span>
+              {formatFormatName(entry)}{" "}
+              <span className="font-mono text-xs opacity-70">#{entry.rank}</span>
             </Chip>
           ))}
         </div>
@@ -68,6 +70,7 @@ export function StrategyTab() {
           Classement du format
         </Link>
       </div>
+      <p className="label-mono text-muted-foreground">{formatSource(format)}</p>
       <Suspense fallback={<Loader />}>
         <FormatAnalysis formatId={format.id} identifier={pokemon.identifier} />
       </Suspense>

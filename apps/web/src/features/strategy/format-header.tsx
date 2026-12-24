@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 
 import { PageHeader, PageMeta, PageTitle, PageTitleNote } from "@/components/page-header";
+import { formatEdition, formatSource } from "@/features/strategy/format";
 import { cn } from "@/lib/utils";
 
 /** En-tête commun aux pages d'un format, avec ses vues. */
@@ -8,7 +9,13 @@ export function FormatHeader({
   format,
   title,
 }: {
-  format: { id: string; name: string; generationId: number; battles: number };
+  format: {
+    id: string;
+    name: string;
+    generationId: number;
+    battles: number;
+    period: string | null;
+  };
   title: string;
 }) {
   const tab = "rounded-md px-2 py-1 text-sm hover:bg-muted";
@@ -16,10 +23,10 @@ export function FormatHeader({
   return (
     <PageHeader>
       <PageTitle>
-        {title} <PageTitleNote>Gen {format.generationId}</PageTitleNote>
+        {title} <PageTitleNote>{formatEdition(format)}</PageTitleNote>
       </PageTitle>
       <PageMeta>
-        {format.name} · {format.battles.toLocaleString("fr-FR")} combats
+        {format.name} · {formatSource(format)}
       </PageMeta>
       <nav aria-label="Vues du format" className="flex gap-1">
         <Link

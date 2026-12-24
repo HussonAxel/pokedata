@@ -2,6 +2,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link, createFileRoute, notFound } from "@tanstack/react-router";
 
 import { PageContainer } from "@/components/page-container";
+import { formatFormatName } from "@/features/strategy/format";
 import { FormatHeader } from "@/features/strategy/format-header";
 import { PokemonAnalysis } from "@/features/strategy/pokemon-analysis";
 import { pokemonAnalysisOptions } from "@/features/strategy/queries";
@@ -13,7 +14,7 @@ export const Route = createFileRoute("/strategie/formats/$formatId/pokemon/$poke
     );
     if (!data?.pokemon) throw notFound();
     return {
-      name: `${data.pokemon.name} · G${data.format.generationId} ${data.format.name}`,
+      name: `${data.pokemon.name} · ${formatFormatName(data.format, true)}`,
     };
   },
   head: ({ loaderData }) => ({

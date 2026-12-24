@@ -46,8 +46,19 @@ pnpm ingest:strategy    # statistiques Smogon -> competitive_format, format_poke
 aux variétés du catalogue) et se rejoue chaque mois, quand Smogon publie ses
 statistiques. Sources : usages de [data.pkmn.cc](https://data.pkmn.cc/stats/) et
 sets d'analyse de [pkmn.github.io/smogon](https://pkmn.github.io/smogon/data/sets/).
-Les formats sans statistiques publiées (régulations VGC de génération 9, ZU
-anciens) sont ignorés.
+Les formats proposés se lisent dans l'index de data.pkmn.cc : tiers d'Ubers à LC,
+VGC de chaque année et Pokémon Champions. Une nouvelle année de VGC arrive donc
+d'elle-même (`packages/ingest/src/strategy-formats.ts`).
+
+Chaque format garde le dernier mois assez joué pour être représentatif, pas
+forcément le dernier mois publié. Les fichiers ne le précisent pas : le mois
+(`competitive_format.period`) et la régulation VGC se retrouvent en cherchant le
+même nombre de combats dans
+[latest.json](https://github.com/pkmn/smogon/blob/main/smogon/latest.json). Sans
+correspondance, `period` reste vide et le site n'affiche pas de date.
+
+Tout est téléchargé avant d'écrire en base : le site ne lit jamais des tables
+vides pendant l'import.
 
 `ingest:fetch` résout la référence Git en SHA de commit et l'enregistre dans
 `.cache/source.json`. Pour rejouer un import à l'identique :
