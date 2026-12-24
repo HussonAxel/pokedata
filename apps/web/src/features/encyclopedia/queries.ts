@@ -35,6 +35,17 @@ export const typeDetailOptions = (scope: DetailScope) =>
 export const catalogStatsOptions = (scope: CatalogScope) =>
   orpc.catalog.stats.queryOptions({ input: scope, staleTime: CATALOG_STALE_TIME });
 
+/** Pokémon à la une de l'accueil, adapté à la génération consultée. */
+export const catalogFeaturedOptions = ({
+  locale,
+  generationId,
+  offset = 0,
+}: CatalogScope & { offset?: number }) =>
+  orpc.catalog.featured.queryOptions({
+    input: { locale, generationId, offset },
+    staleTime: CATALOG_STALE_TIME,
+  });
+
 export const eggGroupDetailOptions = (scope: DetailScope) =>
   orpc.eggGroups.detail.queryOptions({ input: scope, staleTime: CATALOG_STALE_TIME });
 

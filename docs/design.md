@@ -74,7 +74,11 @@ variante du composant, pas une classe ajoutée à l'usage.
   `ColumnGrid` range les cartes en CSS avant d'être mesuré : la page servie par le serveur a
   déjà le bon nombre de colonnes.
 - **En-tête de fiche** (`EntryHero` + `EntryHeroFacts`) : illustration à côté du nom à toute
-  largeur ; sur mobile, mesures puis réglages dessous, une ligne chacun.
+  largeur ; sur mobile, mesures puis réglages dessous, une ligne chacun. Sur ordinateur, bandeau
+  teinté du type principal (`type-surface`) avec illustration agrandie et numéro de Pokédex en
+  filigrane (`type-watermark`).
+- **Accueil** : recherche globale directe au premier plan, carte « Pokémon du jour » teintée du
+  type principal avec filigrane, et grille « Accès par jeu » synchronisée avec « Ma partie ».
 - **Barre d'onglets** (`StickyTabsBar`) : reste en haut pendant le défilement et rappelle la
   fiche ouverte. Changer d'onglet ramène au début du panneau.
 - **Tableaux** (`Table`) : en-têtes en mono capitales, filets pointillés,

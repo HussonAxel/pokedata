@@ -1,18 +1,19 @@
-import { Button } from "@pokedata/ui/components/button";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { ArrowRightIcon, SearchIcon } from "lucide-react";
 
 import { CardGrid, CardGridItem } from "@/components/card-grid";
 import { PageContainer } from "@/components/page-container";
-import { PageHeader, PageTitle } from "@/components/page-header";
+import { PageHeader, PageMeta, PageTitle } from "@/components/page-header";
 import { StatTile } from "@/components/stat-tile";
-import { catalogStatsOptions } from "@/features/encyclopedia/queries";
+import { catalogFeaturedOptions, catalogStatsOptions } from "@/features/encyclopedia/queries";
+import { FeaturedPokemonCard } from "@/features/home/featured-pokemon";
+import { GameAccessSection } from "@/features/home/game-access";
+import { HomeSearch } from "@/features/home/home-search";
 import { PageCards } from "@/features/navigation/page-cards";
 import { staticPages, type StaticPage } from "@/features/navigation/pages";
-import { openSearchPalette } from "@/features/search/use-search-shortcut";
-
-const SCOPE = { locale: "fr", generationId: 9 } as const;
+import { defaultGeneration, usePlayedGame } from "@/features/played-game/played-game";
+import { VERSION_GROUPS } from "@/features/pokedex/game-version";
+import { LATEST_GENERATION } from "@/features/pokedex/generation";
 
 /** Pages mises en avant, au-delà des listes du catalogue. */
 const HIGHLIGHT_PATHS: StaticPage["path"][] = [
@@ -29,7 +30,11 @@ const HIGHLIGHTS = HIGHLIGHT_PATHS.flatMap(
 
 export const Route = createFileRoute("/")({
   loader: async ({ context }) => {
-    await context.queryClient.ensureQueryData(catalogStatsOptions(SCOPE));
+    const scope = { locale: "fr" as const, generationId: defaultGeneration() };
+    await Promise.all([
+      context.queryClient.ensureQueryData(catalogStatsOptions(scope)),
+      context.queryClient.ensureQueryData(catalogFeaturedOptions(scope)),
+    ]);
   },
   head: () => ({
     meta: [
@@ -45,33 +50,38 @@ export const Route = createFileRoute("/")({
 });
 
 function Page() {
-  const { data: stats } = useSuspenseQuery(catalogStatsOptions(SCOPE));
+  const played = usePlayedGame();
+  const generationId = played?.generation ?? LATEST_GENERATION;
+  const activeGame = played ? VERSION_GROUPS[played.id] : undefined;
+  const { data: stats } = useSuspenseQuery(catalogStatsOptions({ locale: "fr", generationId }));
 
   return (
     <PageContainer className="gap-10">
-      <div className="flex max-w-3xl flex-col items-start gap-6">
-        <PageHeader>
-          <PageTitle>Le catalogue Pokémon, mesuré et numéroté.</PageTitle>
-          <p className="max-w-xl text-muted-foreground">
-            Fiches, statistiques, talents, attaques et relations de types, consultables pour chaque
-            génération. Du premier Pokémon à votre prochaine équipe.
-          </p>
-        </PageHeader>
-        <div className="flex flex-wrap gap-3">
-          <Button size="lg" nativeButton={false} render={<Link to="/pokedex" />}>
-            Ouvrir le Pokédex
-            <ArrowRightIcon data-icon="inline-end" />
-          </Button>
-          <Button size="lg" variant="outline" onClick={openSearchPalette}>
-            <SearchIcon data-icon="inline-start" />
-            Rechercher
-          </Button>
+      <div className="grid items-center gap-6 @3xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] @3xl:gap-8">
+        <div className="flex min-w-0 flex-col items-start gap-6">
+          <PageHeader>
+            <PageMeta>
+              {activeGame
+                ? `Ma partie · ${activeGame.name}`
+                : `Catalogue Pokémon ( G${generationId} )`}
+            </PageMeta>
+            <PageTitle>Le catalogue Pokémon, mesuré et numéroté.</PageTitle>
+            <p className="max-w-xl text-muted-foreground">
+              Fiches, statistiques, talents, attaques et lieux de capture, consultables pour chaque
+              génération. Du premier Pokémon à votre prochaine équipe.
+            </p>
+          </PageHeader>
+          <HomeSearch />
         </div>
+
+        <FeaturedPokemonCard generationId={generationId} />
       </div>
+
+      <GameAccessSection />
 
       <section aria-labelledby="catalogue-title" className="flex flex-col gap-4">
         <h2 id="catalogue-title" className="label-mono text-muted-foreground">
-          Le catalogue
+          {played ? `Le catalogue · Génération ${generationId}` : "Le catalogue"}
         </h2>
         <CardGrid>
           <CardGridItem>

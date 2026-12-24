@@ -1,5 +1,6 @@
 import { createIsomorphicFn } from "@tanstack/react-start";
 import { getCookie } from "@tanstack/react-start/server";
+import { useSyncExternalStore } from "react";
 
 import { LATEST_GENERATION } from "@/features/pokedex/generation";
 
@@ -43,8 +44,34 @@ export const readPlayedGame = createIsomorphicFn()
   .server(() => parsePlayedGame(getCookie(COOKIE)))
   .client(() => parsePlayedGame(cookieValue(document.cookie, COOKIE)));
 
+const listeners = new Set<() => void>();
+let lastRawCookie: string | undefined;
+let lastSnapshot: PlayedGame | null = null;
+
+function clientPlayedGameSnapshot(): PlayedGame | null {
+  const raw = cookieValue(document.cookie, COOKIE);
+  if (raw !== lastRawCookie) {
+    lastRawCookie = raw;
+    lastSnapshot = parsePlayedGame(raw);
+  }
+  return lastSnapshot;
+}
+
+function subscribePlayedGame(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+/** Jeu actif, synchronisé entre le menu de l'en-tête et la section « Accès par jeu ». */
+export function usePlayedGame(): PlayedGame | null {
+  return useSyncExternalStore(subscribePlayedGame, clientPlayedGameSnapshot, readPlayedGame);
+}
+
 export function writePlayedGame(id: number | null) {
   document.cookie = `${COOKIE}=${id ?? ""}; path=/; max-age=${id === null ? 0 : ONE_YEAR}; samesite=lax`;
+  lastRawCookie = id === null ? undefined : String(id);
+  lastSnapshot = id === null ? null : parsePlayedGame(lastRawCookie);
+  for (const listener of listeners) listener();
 }
 
 /** Génération affichée quand l'adresse n'en précise aucune. */
