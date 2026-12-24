@@ -130,6 +130,20 @@
   --stat: #fa92b2;
 }
 
+/* Couleur d'une série superposée à d'autres dans un graphique, posée par data-series. */
+[data-series="1"] {
+  --series: var(--series-1);
+}
+[data-series="2"] {
+  --series: var(--series-2);
+}
+[data-series="3"] {
+  --series: var(--series-3);
+}
+[data-series="4"] {
+  --series: var(--series-4);
+}
+
 @utility content-visibility-auto {
   content-visibility: auto;
 }
@@ -269,6 +283,11 @@
   --chart-3: oklch(0.59 0.12 165);
   --chart-4: oklch(0.56 0.15 238);
   --chart-5: oklch(0.59 0.16 307);
+  /* Séries superposées : distinctes deux à deux, daltonisme compris (voir docs/design.md). */
+  --series-1: oklch(0.55 0.16 250);
+  --series-2: oklch(0.6 0.2 27);
+  --series-3: oklch(0.68 0.135 80);
+  --series-4: oklch(0.47 0.16 330);
   --radius: 0.5rem;
   --sidebar: oklch(0.985 0.014 95);
   --sidebar-foreground: oklch(0.18 0.005 95);
@@ -310,6 +329,10 @@
   --chart-3: oklch(0.74 0.12 160);
   --chart-4: oklch(0.75 0.13 240);
   --chart-5: oklch(0.74 0.13 310);
+  --series-1: oklch(0.65 0.14 248);
+  --series-2: oklch(0.63 0.2 27);
+  --series-3: oklch(0.7 0.13 85);
+  --series-4: oklch(0.53 0.17 330);
   --sidebar: oklch(0.215 0.005 95);
   --sidebar-foreground: oklch(0.95 0.012 95);
   --sidebar-primary: oklch(0.95 0.012 95);

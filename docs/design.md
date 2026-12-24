@@ -32,6 +32,11 @@ conforme, et les valeurs vivent dans `packages/ui/src/styles/globals.css`.
 Le **signal** est rare : sélection active, talent caché, état « en direct ». Jamais
 en aplat sur une grande surface.
 
+Les **séries superposées** d'un graphique prennent `--series-1` à `--series-4` dans l'ordre, par
+`data-series` : bleu, rouge, or, violet, distincts deux à deux même pour un œil daltonien (les
+`--chart-*` ne le sont pas). Chaque série a aussi sa forme de point, et ses valeurs restent
+lisibles hors du graphique.
+
 ## Typographie
 
 | Usage                                     | Police                | Style                                       |
@@ -81,6 +86,13 @@ variante du composant, pas une classe ajoutée à l'usage.
   type principal avec filigrane, et grille « Accès par jeu » synchronisée avec « Ma partie ».
 - **Barre d'onglets** (`StickyTabsBar`) : reste en haut pendant le défilement et rappelle la
   fiche ouverte. Changer d'onglet ramène au début du panneau.
+- **Recherche avancée** : critères en colonne fixe à côté des résultats dès que la page le
+  permet, au-dessus et repliables sinon ; une recherche déjà remplie s'ouvre repliée, sur ses
+  résultats.
+- **Radar de statistiques** (`StatRadar`) : un polygone par Pokémon, légende chiffrée à côté.
+  Parcourir une statistique affiche ses valeurs, choisir un Pokémon estompe les autres.
+- **Statistiques de Stratégie** : toujours datées (`formatSource`), car chaque format garde son
+  propre mois.
 - **Tableaux** (`Table`) : en-têtes en mono capitales, filets pointillés,
   valeurs chiffrées en `TableCell variant="numeric"`.
 - **Boutons** : rayon 6 px ; primaire en encre pleine, secondaire en voile.
