@@ -37,8 +37,9 @@ jobs:
       - run: pnpm test
       - name: Validate deployment scripts
         run: |
-          bash -n scripts/deploy-production.sh scripts/install-auto-deploy.sh
-          shellcheck scripts/deploy-production.sh scripts/install-auto-deploy.sh
+          bash -n scripts/deploy-production.sh scripts/install-auto-deploy.sh scripts/refresh-data.sh
+          shellcheck scripts/deploy-production.sh scripts/install-auto-deploy.sh scripts/refresh-data.sh
           python3 scripts/test-deploy-production.py
+          python3 scripts/test-refresh-data.py
       - name: Build production image
         run: docker build --tag pokedata-ci --file apps/web/Dockerfile .

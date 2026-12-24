@@ -87,7 +87,8 @@ docker compose -f docker-compose.prod.yml run --rm --workdir /app web \
   sh -c 'pnpm ingest:fetch && pnpm ingest:stage && pnpm ingest:transform && pnpm ingest:strategy'
 ```
 
-À rejouer quand les données PokéAPI évoluent. Une tâche `cron` mensuelle suffit.
+Ces données se rafraîchissent ensuite toutes seules, une fois par mois (voir
+« Rafraîchissement mensuel des données »).
 
 Quand une migration ajoute une table au modèle métier, seule la transformation
 est à rejouer : elle reprend le schéma `staging` déjà chargé et retrouve sa
@@ -140,8 +141,8 @@ sudo loginctl enable-linger "$USER"
 ```
 
 L'installation copie le `.env` dans `production.env` avec des permissions 600.
-Relancer l'installation après une modification du script de déploiement ou du
-`.env` : ces fichiers locaux ne sont pas remplacés automatiquement par un push.
+Relancer l'installation après une modification du script de déploiement, du script
+de rafraîchissement ou du `.env` : ces fichiers locaux ne sont pas remplacés automatiquement par un push.
 
 ```bash
 systemctl --user list-timers pokedata-deploy.timer
@@ -166,6 +167,32 @@ dans `releases/` sont conservées ; prévoir leur nettoyage et une copie distant
 des sauvegardes. Pour revenir à une version précédente, pousser un revert sur
 `master` : il repasse par la CI et le déploiement. Les migrations de base ne sont
 pas annulées par un revert Git.
+
+### Rafraîchissement mensuel des données
+
+L'installation pose aussi `pokedata-refresh.timer`, qui lance
+`scripts/refresh-data.sh` le 3 de chaque mois à 4 h 30 : Smogon publie le 1er et
+les fichiers convertis suivent le 2. Un serveur éteint ce jour-là rattrape au
+démarrage. Le script sauvegarde la base, recharge le catalogue PokéAPI puis les
+statistiques Smogon avec le code de la version déployée, redémarre le web (il
+garde une partie du catalogue en mémoire) et vérifie une page de chaque source.
+
+Il partage le verrou du déploiement : l'un attend l'autre. Chaque import remplace
+ses tables dans une transaction, donc un échec garde les données en ligne, et une
+source en panne n'empêche pas l'autre. L'échec se voit dans le journal, et sur le
+site par le mois affiché dans les pages Stratégie.
+
+```bash
+systemctl --user list-timers pokedata-refresh.timer
+journalctl --user -u pokedata-refresh.service -n 100
+# Rafraîchir tout de suite :
+systemctl --user start pokedata-refresh.service
+# Suspendre :
+systemctl --user disable --now pokedata-refresh.timer
+```
+
+La sauvegarde prise avant chaque passage est
+`~/.local/share/pokedata-deploy/backups/<date>-refresh.sql.gz`, gardée un an.
 
 ### Mise à jour manuelle de secours
 
