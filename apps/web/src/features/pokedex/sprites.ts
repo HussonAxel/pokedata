@@ -15,7 +15,7 @@ export const illustrationUrl = (pokemonId: number, size: "list" | "hero" = "list
   `/api/illustrations/${ILLUSTRATION_SIZES[size]}/${pokemonId}.webp`;
 
 /** Tailles servies, en pixels : le double de l'affichage, pour les écrans denses. */
-export const ILLUSTRATION_SIZES = { list: 160, hero: 384 } as const;
+export const ILLUSTRATION_SIZES = { list: 160, hero: 448 } as const;
 
 /**
  * Démarre le téléchargement d'une image avant son affichage : au survol d'un
