@@ -3,6 +3,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link, useMatch, useNavigate } from "@tanstack/react-router";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 
+import { EntryHero, EntryHeroFacts } from "@/components/entry-hero";
 import { Fact, FactList } from "@/components/fact-list";
 import { GenerationSelect } from "@/components/generation-select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/motion/popover";
@@ -53,13 +54,13 @@ function PokemonPagerLinks({ identifier, search }: { identifier: string; search:
   return (
     <nav
       aria-label="Pokémon précédent et suivant"
-      className="flex flex-1 items-center justify-between"
+      className="flex min-w-0 flex-1 items-center justify-between gap-2"
     >
       {previous ? (
         <Button
           variant="ghost"
           size="sm"
-          className="h-auto [&_img]:size-12"
+          className="h-auto min-w-0 shrink @max-lg:[&_img]:size-9 @lg:[&_img]:size-12"
           nativeButton={false}
           render={
             <Link
@@ -73,7 +74,7 @@ function PokemonPagerLinks({ identifier, search }: { identifier: string; search:
         >
           <ChevronLeftIcon data-icon="inline-start" />
           <PokemonSprite pokemonId={previous.id} />
-          {previous.name}
+          <span className="truncate">{previous.name}</span>
         </Button>
       ) : (
         <span />
@@ -82,7 +83,7 @@ function PokemonPagerLinks({ identifier, search }: { identifier: string; search:
         <Button
           variant="ghost"
           size="sm"
-          className="h-auto [&_img]:size-12"
+          className="h-auto min-w-0 shrink @max-lg:[&_img]:size-9 @lg:[&_img]:size-12"
           nativeButton={false}
           render={
             <Link
@@ -94,7 +95,7 @@ function PokemonPagerLinks({ identifier, search }: { identifier: string; search:
             />
           }
         >
-          {next.name}
+          <span className="truncate">{next.name}</span>
           <PokemonSprite pokemonId={next.id} />
           <ChevronRightIcon data-icon="inline-end" />
         </Button>
@@ -105,32 +106,23 @@ function PokemonPagerLinks({ identifier, search }: { identifier: string; search:
   );
 }
 
-/** En-tête de la fiche : illustration, identité, types et mensurations. */
+/** En-tête de la fiche : illustration, identité, types et mensurations, puis les réglages. */
 export function PokemonHero() {
   const { pokemon } = usePokemonDetail();
 
   return (
-    <div className="flex flex-wrap items-end justify-between gap-6">
-      <div className="flex min-w-0 basis-full flex-col gap-5 @lg:flex-1 @lg:basis-[28rem] @lg:flex-row">
-        <PokemonArtwork
-          pokemonId={pokemon.id}
-          type={pokemon.types[0]?.identifier}
-          className="size-32 shrink-0 @lg:size-44"
-        />
-        {/* Étiré à la hauteur de l'illustration : le nom s'aligne sur son haut, les mesures sur son bas. */}
-        <PageHeader className="justify-between gap-3">
-          <div className="flex flex-col gap-2">
-            <PageTitle className="leading-none">
-              <PokemonNames />
-            </PageTitle>
-            {pokemon.genus ? <p className="text-muted-foreground">{pokemon.genus}</p> : null}
-            <div className="flex flex-wrap gap-2">
-              {pokemon.types.map((entry) => (
-                <TypeBadgeLink key={entry.slot} identifier={entry.identifier} label={entry.name} />
-              ))}
-            </div>
-          </div>
-          <FactList className="grid-flow-col justify-start">
+    <div className="flex flex-col gap-4 @lg:flex-row @lg:flex-wrap @lg:items-end @lg:justify-between @lg:gap-6">
+      <EntryHero
+        className="@lg:flex-1 @lg:basis-[28rem]"
+        artwork={
+          <PokemonArtwork
+            pokemonId={pokemon.id}
+            type={pokemon.types[0]?.identifier}
+            className="size-24 @lg:size-44"
+          />
+        }
+        facts={
+          <EntryHeroFacts>
             <Fact label="Pokédex">
               <DexNumber
                 value={pokemon.dexNumber}
@@ -140,11 +132,24 @@ export function PokemonHero() {
             <Fact label="Taille">{formatMeasurement(pokemon.height, "m")}</Fact>
             <Fact label="Poids">{formatMeasurement(pokemon.weight, "kg")}</Fact>
             <Fact label="Gen">{pokemon.introducedIn}</Fact>
-          </FactList>
+          </EntryHeroFacts>
+        }
+      >
+        <PageHeader>
+          <PageTitle className="text-3xl leading-none @lg:text-4xl">
+            <PokemonNames />
+          </PageTitle>
+          {pokemon.genus ? <p className="text-muted-foreground">{pokemon.genus}</p> : null}
+          <div className="flex flex-wrap gap-2">
+            {pokemon.types.map((entry) => (
+              <TypeBadgeLink key={entry.slot} identifier={entry.identifier} label={entry.name} />
+            ))}
+          </div>
         </PageHeader>
-      </div>
-      <div className="flex flex-col items-start gap-3 @lg:items-end">
-        <div className="flex flex-wrap items-end gap-3 @lg:justify-end">
+      </EntryHero>
+      {/* Sur mobile, les réglages et le suivi tiennent sur une seule ligne. */}
+      <div className="flex items-end gap-2 @lg:flex-col @lg:gap-3">
+        <div className="flex min-w-0 flex-1 gap-2 @lg:justify-end @lg:gap-3">
           <PokemonGenerationSelect />
           <PokemonGameSelect />
         </div>
@@ -206,6 +211,7 @@ function PokemonGenerationSelect() {
 
   return (
     <GenerationSelect
+      hideLabel="narrow"
       value={gen}
       generations={pokemon.availableGenerations
         .map((entry) => entry.id)
@@ -234,8 +240,8 @@ function PokemonGameSelect() {
     VERSION_GROUPS[value]?.short ?? items.find((item) => item.value === value)?.label;
 
   return (
-    <div className="flex flex-col gap-2">
-      <span id={labelId} className="label-mono text-muted-foreground">
+    <div className="flex min-w-0 flex-col gap-2 @max-lg:flex-1">
+      <span id={labelId} className="label-mono text-muted-foreground @max-lg:sr-only">
         Jeu
       </span>
       <Select
@@ -250,7 +256,7 @@ function PokemonGameSelect() {
           })
         }
       >
-        <SelectTrigger aria-labelledby={labelId} className="min-w-40">
+        <SelectTrigger aria-labelledby={labelId} className="w-full @lg:min-w-40">
           <SelectValue>{(value: number) => shortLabel(value)}</SelectValue>
         </SelectTrigger>
         <SelectContent

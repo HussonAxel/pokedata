@@ -3,6 +3,7 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/motion/tabs";
 import { PageContainer } from "@/components/page-container";
+import { StickyTabsBar } from "@/components/sticky-tabs-bar";
 import {
   CustomDexAbilities,
   CustomDexEncounters,
@@ -14,6 +15,7 @@ import {
   PowerFormNotice,
 } from "@/features/custom-dex/detail";
 import { customDexIndexOptions, customDexPokemonOptions } from "@/features/custom-dex/queries";
+import { CustomDexSprite } from "@/features/custom-dex/sprite";
 import { CUSTOM_DEX_TABS, customDexSearchSchema } from "@/features/custom-dex/search";
 
 export const Route = createFileRoute("/dex-custom/$dexId/$pokemonId/")({
@@ -60,14 +62,26 @@ function Page() {
   return (
     <PageContainer>
       <CustomDexHero pokemon={data} />
-      <Tabs value={onglet} onValueChange={selectTab} className="flex flex-col gap-6">
-        <TabsList aria-label="Sections de la fiche">
-          {CUSTOM_DEX_TABS.map(([id, label]) => (
-            <TabsTrigger key={id} value={id}>
-              {label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+      <Tabs value={onglet} onValueChange={selectTab} className="relative flex flex-col gap-2">
+        <StickyTabsBar
+          tab={onglet}
+          reminder={
+            <>
+              <span className="max-w-48 truncate @max-lg:hidden">{data.fullName}</span>
+              <span className="[&_img]:size-8">
+                <CustomDexSprite spriteId={data.spriteId} />
+              </span>
+            </>
+          }
+        >
+          <TabsList aria-label="Sections de la fiche">
+            {CUSTOM_DEX_TABS.map(([id, label]) => (
+              <TabsTrigger key={id} value={id}>
+                {label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </StickyTabsBar>
         <TabsContent value="apercu" className="flex flex-col gap-6">
           <PowerFormNotice pokemon={data} />
           <CustomDexAbilities pokemon={data} />

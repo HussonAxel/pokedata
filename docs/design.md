@@ -69,6 +69,14 @@ variante du composant, pas une classe ajoutée à l'usage.
 - **Numéro** (`DexNumber`) : toujours en Doto, sur 4 chiffres.
 - **Faits** (`FactList` / `Fact`) : libellé en mono capitales, valeur en Geist.
 - **Cartes de liste** (`Item variant="outline"`) : Pokémon, talents, lieux.
+- **Liste du Pokédex** : lignes de 48 px (vignette, nom, numéro, types), une par rangée sur
+  mobile, plusieurs dès qu'elles tiennent ; vignettes carrées à côté d'une fiche ouverte.
+  `ColumnGrid` range les cartes en CSS avant d'être mesuré : la page servie par le serveur a
+  déjà le bon nombre de colonnes.
+- **En-tête de fiche** (`EntryHero` + `EntryHeroFacts`) : illustration à côté du nom à toute
+  largeur ; sur mobile, mesures puis réglages dessous, une ligne chacun.
+- **Barre d'onglets** (`StickyTabsBar`) : reste en haut pendant le défilement et rappelle la
+  fiche ouverte. Changer d'onglet ramène au début du panneau.
 - **Tableaux** (`Table`) : en-têtes en mono capitales, filets pointillés,
   valeurs chiffrées en `TableCell variant="numeric"`.
 - **Boutons** : rayon 6 px ; primaire en encre pleine, secondaire en voile.

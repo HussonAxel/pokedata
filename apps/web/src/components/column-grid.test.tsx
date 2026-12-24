@@ -3,7 +3,7 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 
-import { GRID_GAP, useCenteredSelection, useGridLanes } from "./column-grid";
+import { ColumnGrid, GRID_GAP, useCenteredSelection, useGridLanes } from "./column-grid";
 
 const VIEWPORT_HEIGHT = 600;
 const ROW_HEIGHT = 100;
@@ -56,7 +56,7 @@ afterEach(() => {
 
 function List({ selectedIndex }: { selectedIndex: number }) {
   const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
-  const lanes = useGridLanes(viewport, 88);
+  const lanes = useGridLanes(viewport, 88) ?? 1;
   const virtualizer = useVirtualizer({
     count: COUNT,
     getScrollElement: () => viewport,
@@ -98,4 +98,42 @@ it("ne déplace pas la liste quand on y ouvre une autre ligne", async () => {
   rerender(<List selectedIndex={460} />);
   await settle();
   expect(viewport.scrollTop).toBe(centered(445, 3));
+});
+
+it("range les cartes en CSS avant la mesure, puis selon la largeur mesurée", async () => {
+  function Grid() {
+    const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
+    const lanes = useGridLanes(viewport, 88);
+    const virtualizer = useVirtualizer({
+      count: COUNT,
+      getScrollElement: () => viewport,
+      estimateSize: () => ROW_HEIGHT,
+      lanes: lanes ?? 1,
+    });
+    return (
+      <div ref={setViewport} data-lanes={lanes ?? "aucune"} data-testid="viewport">
+        <ColumnGrid
+          virtualizer={virtualizer}
+          lanes={lanes}
+          count={COUNT}
+          size="row-lg"
+          gap={GRID_GAP}
+          selectedIndex={-1}
+          minItemWidth={88}
+          grid
+          renderItem={(index) => <span>carte {index}</span>}
+        />
+      </div>
+    );
+  }
+
+  render(<Grid />);
+  await settle();
+  // Position laissée à la grille CSS : aucune carte n'est placée à la main.
+  expect(screen.getByText("carte 0").parentElement?.className).not.toContain("absolute");
+
+  act(() => resizeTo(widthOf(3)));
+  await settle();
+  expect(screen.getByTestId("viewport").dataset.lanes).toBe("3");
+  expect(screen.getByText("carte 2").parentElement?.className).toContain("absolute");
 });

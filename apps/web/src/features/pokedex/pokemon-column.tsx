@@ -6,7 +6,7 @@ import { useDeferredValue, useEffect, useMemo, useState } from "react";
 
 import { cn } from "@pokedata/ui/lib/utils";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@pokedata/ui/components/input-group";
-import { ItemContent, ItemDescription, ItemTitle } from "@pokedata/ui/components/item";
+import { ItemContent, ItemTitle } from "@pokedata/ui/components/item";
 import { ColumnGrid, GRID_GAP, useCenteredSelection, useGridLanes } from "@/components/column-grid";
 import {
   Column,
@@ -24,10 +24,9 @@ import { TypeBadge, typeTint } from "@/features/pokedex/type-badge";
 import { DexNumber, formatDexNumber } from "@/features/pokedex/dex-number";
 import { matchesSearch, normalizeSearch, searchText } from "@/lib/text-search";
 
-const ROW_HEIGHT = 80;
-const ROW_GAP = GRID_GAP;
 const LIST_PADDING = 8;
-/** Largeur minimale d'une carte quand la liste s'affiche en grille. */
+/** Sans fiche ouverte, des lignes compactes : une par ligne sur mobile, plusieurs dès qu'elles tiennent. */
+const CARD_HEIGHT = 48;
 const CARD_MIN_WIDTH = 260;
 /** Fiche ouverte : la colonne resserrée garde une grille de vignettes (sprite et types). */
 const TILE_MIN_WIDTH = 88;
@@ -79,19 +78,21 @@ export function PokemonColumn({
   // de marge) existent dans le DOM, le reste n'est qu'une hauteur réservée.
   const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
   const compact = pokemonId !== undefined;
-  const lanes = useGridLanes(viewport, compact ? TILE_MIN_WIDTH : CARD_MIN_WIDTH);
+  const itemWidth = compact ? TILE_MIN_WIDTH : CARD_MIN_WIDTH;
+  const lanes = useGridLanes(viewport, itemWidth);
   const virtualizer = useVirtualizer({
     count: entries.length,
     getScrollElement: () => viewport,
-    estimateSize: () => (compact ? TILE_HEIGHT : ROW_HEIGHT),
-    gap: ROW_GAP,
-    lanes,
+    estimateSize: () => (compact ? TILE_HEIGHT : CARD_HEIGHT),
+    gap: GRID_GAP,
+    lanes: lanes ?? 1,
     getItemKey: (index) => entries[index]?.id ?? index,
     paddingStart: LIST_PADDING,
     paddingEnd: LIST_PADDING,
     overscan: 8,
-    // Côté serveur, aucune mesure n'existe : on rend de quoi remplir un écran.
-    initialRect: { width: 0, height: 640 },
+    // Côté serveur, aucune mesure n'existe : on rend de quoi remplir un écran, plusieurs
+    // cartes par ligne comprises.
+    initialRect: { width: 0, height: compact ? 2800 : 2600 },
   });
 
   // Les hauteurs estimées ne sont pas recalculées d'elles-mêmes.
@@ -160,10 +161,11 @@ export function PokemonColumn({
             virtualizer={virtualizer}
             lanes={lanes}
             count={entries.length}
-            size="row-xl"
-            gap={ROW_GAP}
+            size="row-lg"
+            gap={GRID_GAP}
             selectedIndex={selectedIndex}
-            grid={compact || lanes > 1}
+            minItemWidth={itemWidth}
+            grid
             renderItem={(index) => {
               const entry = entries[index];
               if (!entry) return null;
@@ -194,10 +196,14 @@ export function PokemonColumn({
                   >
                     <div
                       className={cn(
-                        "flex size-full flex-col items-center justify-center gap-1 px-1.5 group-data-selected/item:bg-foreground group-data-selected/item:text-background",
+                        "relative flex size-full flex-col items-center justify-center gap-1 px-1.5 pt-1.5 group-data-selected/item:bg-foreground group-data-selected/item:text-background",
                         typeTint(entry.types[0] ?? ""),
                       )}
                     >
+                      <DexNumber
+                        value={entry.dexNumber}
+                        className="absolute top-1.5 left-2 text-xs leading-none"
+                      />
                       <ArtworkImage pokemonId={entry.id} className="size-14" />
                       <span className="w-full truncate text-center text-xs font-medium text-foreground group-data-selected/item:text-background">
                         {entry.name}
@@ -209,25 +215,28 @@ export function PokemonColumn({
 
               return (
                 <ColumnItem
-                  size="row-xl"
+                  size="row-lg"
                   selected={pokemonId === entry.identifier}
-                  card={lanes > 1}
+                  card
                   render={link}
                 >
-                  <PokemonArtwork entry={entry} />
+                  <PokemonThumbnail entry={entry} />
                   <ItemContent className="min-w-0">
-                    <ItemTitle className="w-full">{entry.name}</ItemTitle>
-                    <ItemDescription>
-                      <span className="flex items-center gap-3">
-                        <DexNumber value={entry.dexNumber} className="shrink-0 text-sm" />
-                        <span className="flex gap-1 [&_img]:size-4">
-                          {entry.types.map((identifier) => (
-                            <TypeBadge key={identifier} identifier={identifier} />
-                          ))}
-                        </span>
+                    <ItemTitle className="w-full">
+                      <span className="truncate" title={entry.name}>
+                        {entry.name}
                       </span>
-                    </ItemDescription>
+                    </ItemTitle>
+                    <DexNumber
+                      value={entry.dexNumber}
+                      className="text-xs leading-none text-muted-foreground group-data-selected/item:text-background/70"
+                    />
                   </ItemContent>
+                  <span className="flex shrink-0 gap-1 [&_img]:size-5">
+                    {entry.types.map((identifier) => (
+                      <TypeBadge key={identifier} identifier={identifier} />
+                    ))}
+                  </span>
                 </ColumnItem>
               );
             }}
@@ -238,17 +247,17 @@ export function PokemonColumn({
   );
 }
 
-/** Illustration d'une entrée, teintée par son premier type ; repli sur le sprite de jeu. */
-function PokemonArtwork({ entry }: { entry: { id: number; types: string[] } }) {
+/** Illustration d'une entrée sur un fond teinté par son premier type. */
+function PokemonThumbnail({ entry }: { entry: { id: number; types: string[] } }) {
   return (
     <div
       aria-hidden="true"
       className={cn(
-        "grid size-16 shrink-0 place-items-center rounded-xl group-data-selected/item:bg-background/15",
+        "grid size-10 shrink-0 place-items-center rounded-lg group-data-selected/item:bg-background/15",
         typeTint(entry.types[0] ?? ""),
       )}
     >
-      <ArtworkImage pokemonId={entry.id} className="size-full p-1" />
+      <ArtworkImage pokemonId={entry.id} className="size-full p-0.5" />
     </div>
   );
 }
@@ -261,6 +270,7 @@ function ArtworkImage({ pokemonId, className }: { pokemonId: number; className?:
       alt=""
       width={64}
       height={64}
+      loading="lazy"
       decoding="async"
       className={cn("object-contain drop-shadow-sm", className)}
       onError={(event) => {

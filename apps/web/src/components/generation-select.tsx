@@ -6,6 +6,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@pokedata/ui/components/select";
+import { cn } from "@pokedata/ui/lib/utils";
 import { useId } from "react";
 
 /** Choix de la génération consultée ; le libellé reste visible au-dessus, sauf `hideLabel`. */
@@ -20,15 +21,24 @@ export function GenerationSelect({
   generations: number[];
   onValueChange: (generation: number) => void;
   label?: string;
-  /** Le menu affiche déjà « Génération N » : le libellé peut ne servir qu'aux lecteurs d'écran. */
-  hideLabel?: boolean;
+  /**
+   * Le menu affiche déjà « Génération N » : le libellé peut ne servir qu'aux lecteurs d'écran,
+   * partout ou seulement quand la place manque (`narrow` : le menu s'abrège alors en « Gén. N »).
+   */
+  hideLabel?: boolean | "narrow";
 }) {
   const labelId = useId();
   const items = generations.map((id) => ({ value: id, label: `Génération ${id}` }));
 
   return (
-    <div className="flex flex-col gap-2">
-      <span id={labelId} className={hideLabel ? "sr-only" : "label-mono text-muted-foreground"}>
+    <div className="flex min-w-0 flex-col gap-2">
+      <span
+        id={labelId}
+        className={cn(
+          hideLabel === true ? "sr-only" : "label-mono text-muted-foreground",
+          hideLabel === "narrow" && "@max-lg:sr-only",
+        )}
+      >
         {label}
       </span>
       <Select
@@ -38,8 +48,22 @@ export function GenerationSelect({
           if (next !== null) onValueChange(next);
         }}
       >
-        <SelectTrigger aria-labelledby={labelId} className="min-w-40">
-          <SelectValue />
+        <SelectTrigger
+          aria-labelledby={labelId}
+          className={hideLabel === "narrow" ? "w-full @lg:min-w-40" : "min-w-40"}
+        >
+          {hideLabel === "narrow" ? (
+            <SelectValue>
+              {(generation: number) => (
+                <>
+                  <span className="@lg:hidden">Gén. {generation}</span>
+                  <span className="@max-lg:hidden">Génération {generation}</span>
+                </>
+              )}
+            </SelectValue>
+          ) : (
+            <SelectValue />
+          )}
         </SelectTrigger>
         <SelectContent>
           <SelectGroup>

@@ -1,6 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 
+import { StickyTabsBar } from "@/components/sticky-tabs-bar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/motion/tabs";
 import {
   EggGroupsSection,
@@ -22,6 +23,7 @@ import {
 } from "@/features/pokedex/detail/overview";
 import { StrategyTab } from "@/features/pokedex/detail/strategy";
 import { PokemonHero } from "@/features/pokedex/detail/pokemon-hero";
+import { PokemonSprite } from "@/features/pokedex/pokemon-sprite";
 import {
   pokedexDetailOptions,
   pokedexIndexOptions,
@@ -80,18 +82,30 @@ function Page() {
     <PokemonDetailProvider pokemon={data} gen={gen} game={jeu ?? playedGameIn(gen)}>
       <main
         id="contenu"
-        className="@container mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-8 px-5 py-6 @2xl:px-8"
+        className="@container mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-4 px-5 py-5 @lg:gap-6 @lg:py-6 @2xl:px-8"
       >
         <PokemonHero />
 
-        <Tabs value={onglet} onValueChange={selectTab} className="flex flex-col gap-6">
-          <TabsList aria-label="Sections de la fiche">
-            {POKEMON_TABS.map(([id, label]) => (
-              <TabsTrigger key={id} value={id}>
-                {label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
+        <Tabs value={onglet} onValueChange={selectTab} className="relative flex flex-col gap-2">
+          <StickyTabsBar
+            tab={onglet}
+            reminder={
+              <>
+                <span className="max-w-48 truncate @max-lg:hidden">{data.name}</span>
+                <span className="[&_img]:size-8">
+                  <PokemonSprite pokemonId={data.id} />
+                </span>
+              </>
+            }
+          >
+            <TabsList aria-label="Sections de la fiche">
+              {POKEMON_TABS.map(([id, label]) => (
+                <TabsTrigger key={id} value={id}>
+                  {label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </StickyTabsBar>
           <TabsContent value="apercu" className="flex flex-col gap-6">
             <AbilitiesSection />
             <div className="grid items-start gap-6 @min-[48rem]:grid-cols-2">
