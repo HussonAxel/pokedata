@@ -4,7 +4,7 @@ import { Link, createFileRoute, notFound } from "@tanstack/react-router";
 import { PageContainer } from "@/components/page-container";
 import { SectionEmpty } from "@/components/section";
 import { PokemonSprite } from "@/features/pokedex/pokemon-sprite";
-import { formatShare } from "@/features/strategy/format";
+import { formatFormatName, formatShare } from "@/features/strategy/format";
 import { FormatHeader } from "@/features/strategy/format-header";
 import { formatUsageOptions } from "@/features/strategy/queries";
 
@@ -12,7 +12,7 @@ export const Route = createFileRoute("/strategie/formats/$formatId/cores/")({
   loader: async ({ context, params }) => {
     const data = await context.queryClient.ensureQueryData(formatUsageOptions(params.formatId));
     if (!data) throw notFound();
-    return { name: `G${data.format.generationId} ${data.format.name}` };
+    return { name: formatFormatName(data.format, true) };
   },
   head: ({ loaderData }) => ({
     meta: [{ title: `Duos ${loaderData?.name ?? ""} · Pokedata` }],

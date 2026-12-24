@@ -28,6 +28,7 @@ import {
   evParts,
   formatNature,
   formatShare,
+  isChampions,
   natureEffect,
   parseSpread,
 } from "@/features/strategy/format";
@@ -91,6 +92,8 @@ export function PokemonAnalysis({ data }: { data: PokemonAnalysisData }) {
   const sets = Object.entries(data.sets);
   const spreads = Object.entries(data.spreads).slice(0, 6);
   const linkTo = (kind: Kind) => catalogLink(kind, format.generationId);
+  // Champions remplace les 510 EV par 66 points, 32 au plus par statistique.
+  const evLabel = isChampions(format) ? "points de stats" : "EV";
 
   return (
     <div className="flex flex-col gap-6">
@@ -154,7 +157,7 @@ export function PokemonAnalysis({ data }: { data: PokemonAnalysisData }) {
                       </Fact>
                     ) : null}
                     {set.evs ? (
-                      <Fact label="EV">
+                      <Fact label={evLabel}>
                         {[set.evs].flat().map((evs, index) => (
                           <span key={index} className="flex flex-wrap items-center gap-x-2">
                             {index > 0 ? <span className="text-muted-foreground">ou</span> : null}
@@ -208,9 +211,8 @@ export function PokemonAnalysis({ data }: { data: PokemonAnalysisData }) {
             </ul>
           ) : (
             <SectionEmpty>
-              {format.mode === "vgc"
-                ? "Smogon ne publie pas d’analyse pour les formats VGC : voir les options les plus jouées."
-                : "Aucune analyse Smogon pour ce Pokémon dans ce format."}
+              Aucune analyse Smogon pour ce Pokémon dans ce format : voir les options les plus
+              jouées.
             </SectionEmpty>
           )}
         </SectionContent>
@@ -259,7 +261,7 @@ export function PokemonAnalysis({ data }: { data: PokemonAnalysisData }) {
               />
               {spreads.length ? (
                 <ShareList
-                  title="Natures et EV"
+                  title={`Natures et ${evLabel}`}
                   shares={Object.fromEntries(spreads)}
                   names={{}}
                   label={(spread) => {

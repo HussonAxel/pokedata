@@ -1,0 +1,1 @@
+ALTER TABLE "competitive_format" ADD COLUMN "period" text;

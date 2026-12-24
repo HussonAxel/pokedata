@@ -15,6 +15,8 @@ export const competitiveFormat = pgTable("competitive_format", {
   /** Ordre d'affichage dans la génération (Ubers, OU, UU…). */
   order: integer("order").notNull(),
   battles: integer("battles").notNull(),
+  /** Mois des statistiques (`2026-11`) ; `null` quand la source ne permet pas de le savoir. */
+  period: text("period"),
 });
 
 /** Parts d'usage (0..1) par identifiant PokéAPI : objets, attaques, talents, types. */
@@ -52,7 +54,7 @@ export const formatPokemon = pgTable(
     teammates: jsonb("teammates").$type<Record<string, number>>().notNull(),
     /** Menaces : [id PokéAPI, score, part de KO, part de retraits forcés]. */
     counters: jsonb("counters").$type<[number, number, number, number][]>().notNull(),
-    /** Sets d'analyse Smogon par nom de set (vide en VGC). */
+    /** Sets d'analyse Smogon par nom de set (vide sans analyse publiée). */
     sets: jsonb("sets").$type<Record<string, AnalysisSet>>().notNull(),
   },
   (table) => [

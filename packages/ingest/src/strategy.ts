@@ -2,43 +2,20 @@ import type { Client } from "pg";
 
 import { createClient } from "./db.ts";
 import { SHOWDOWN_FORM_IDS } from "./showdown-forms.ts";
-
-/**
- * Formats compétitifs proposés, par génération et dans l'ordre d'affichage
- * (repris de pkmnteambuilder). Un format sans statistiques publiées est ignoré.
- * shortcut: les régulations VGC de génération 9 ne sont pas sur data.pkmn.cc ;
- * les ajouter demande de lire les fichiers texte de smogon.com/stats.
- */
-const FORMATS: { id: string; mode: "smogon" | "vgc"; name: string }[] = [9, 8, 7, 6, 5, 4].flatMap(
-  (gen) => [
-    ...["Ubers", "OU", "UU", "RU", "NU", "PU", "ZU", "LC"]
-      .filter((tier) => gen !== 4 || tier !== "RU")
-      .map((tier) => ({
-        id: `gen${gen}${tier.toLowerCase()}`,
-        mode: "smogon" as const,
-        name: tier,
-      })),
-    ...(
-      {
-        9: ["2026regf", "2025regg", "2025regh", "2026regi"],
-        8: ["2022", "2021"],
-        7: ["2019", "2018"],
-        6: ["2016", "2015"],
-        5: ["2013"],
-        4: [],
-      } as Record<number, string[]>
-    )[gen]!.map((suffix) => ({
-      id: `gen${gen}vgc${suffix}`,
-      mode: "vgc" as const,
-      name: suffix.includes("reg")
-        ? `Régulation ${suffix.slice(-1).toUpperCase()}`
-        : `VGC ${suffix}`,
-    })),
-  ],
-);
+import {
+  formatSource,
+  publishedFormats,
+  type Format,
+  type MonthIndex,
+} from "./strategy-formats.ts";
 
 const STATS_URL = "https://data.pkmn.cc/stats";
 const SETS_URL = "https://pkmn.github.io/smogon/data/sets";
+/** Mois retenu pour chaque format de `STATS_URL`, qui ne le publie pas lui-même. */
+const MONTHS_URL = "https://raw.githubusercontent.com/pkmn/smogon/main/smogon/latest.json";
+
+/** Formats téléchargés à la fois : quelques Mo chacun, sans noyer les serveurs qui les offrent. */
+const PARALLEL_DOWNLOADS = 6;
 
 // Mêmes coupes que pkmnteambuilder : assez pour l'affichage, sans traîner la longue traîne.
 const MIN_USAGE = 0.001;
@@ -71,6 +48,7 @@ const ID_ALIASES: Record<string, string> = {
   "vise-grip": "vice-grip",
   "pretty-feather": "pretty-wing",
   leek: "stick",
+  "meowstic-f-mega": "meowstic-female-mega",
 };
 
 /** « King's Rock » -> `kings-rock` : identifiant PokéAPI d'un nom anglais (Showdown). */
@@ -113,6 +91,24 @@ function convertSet(set: AnalysisSet) {
 }
 
 /**
+ * Sets d'analyse d'un Pokémon. Pokémon Champions range ceux d'une Méga-Évolution avec son espèce :
+ * on garde alors ceux qui portent la Méga-Gemme de cette Méga.
+ */
+export function setsOf(
+  name: string,
+  items: Shares | undefined,
+  sets: Record<string, Record<string, AnalysisSet>>,
+) {
+  const [species = name, mega] = name.split("-Mega");
+  if (sets[name] || mega === undefined) return sets[name] ?? {};
+  return Object.fromEntries(
+    Object.entries(sets[species] ?? {}).filter(([, set]) =>
+      [set.item].flat().some((item) => typeof item === "string" && items?.[item] !== undefined),
+    ),
+  );
+}
+
+/**
  * Nom d'espèce Showdown -> id PokéAPI : forme connue, variété, forme par défaut de l'espèce,
  * puis espèce de base pour les formes que PokéAPI ne sépare pas (Arceus-Fire, Silvally-Water).
  * shortcut: ces formes partagent alors une ligne (la mieux classée gagne) ; à séparer si un
@@ -151,6 +147,88 @@ async function fetchJson<T>(url: string): Promise<T | undefined> {
   return (await response.json()) as T;
 }
 
+type FormatRow = Format & { period: string | null; battles: number; pokemon: object[] };
+
+/** Télécharge un format et le met en forme pour `competitive_format` et `format_pokemon`. */
+async function loadFormat(
+  format: Format,
+  months: MonthIndex,
+  pokemonId: (name: string) => number | undefined,
+): Promise<FormatRow> {
+  const [stats, sets = {}] = await Promise.all([
+    fetchJson<{ battles: number; pokemon: Record<string, PokemonStats> }>(
+      `${STATS_URL}/${format.id}.json`,
+    ),
+    // Les analyses de Pokémon Champions ne portent pas de génération : `championsou`.
+    fetchJson<Record<string, Record<string, AnalysisSet>>>(
+      `${SETS_URL}/${format.id.replace("gen9champions", "champions")}.json`,
+    ),
+  ]);
+  if (!stats) throw new Error(`${format.id} : annoncé par l'index mais absent`);
+
+  const battles = Number(stats.battles);
+  const { period, regulation } = formatSource(format, battles, months);
+  const ranked = Object.entries(stats.pokemon)
+    .filter(([, entry]) => entry.usage.weighted >= MIN_USAGE)
+    .sort((a, b) => b[1].usage.weighted - a[1].usage.weighted);
+  const rows = new Map<number, object>();
+
+  ranked.forEach(([name, entry], index) => {
+    const id = pokemonId(name);
+    // Deux noms Showdown pour une même variété (formes cosmétiques) : on garde le mieux classé.
+    if (id === undefined || rows.has(id)) return;
+    const detailed = entry.usage.weighted >= MIN_BUILD_USAGE;
+    const teammateId = (other: string) => String(pokemonId(other) ?? 0);
+
+    rows.set(id, {
+      format_id: format.id,
+      pokemon_id: id,
+      rank: index + 1,
+      usage: round(entry.usage.weighted),
+      lead: entry.lead ? round(entry.lead.weighted) : null,
+      abilities: detailed ? top(entry.abilities, TOP_OPTIONS) : {},
+      items: detailed ? top(entry.items, TOP_OPTIONS) : {},
+      moves: detailed ? top(entry.moves, TOP_MOVES) : {},
+      tera_types: detailed ? top(entry.teraTypes, TOP_OPTIONS) : {},
+      spreads: detailed ? top(entry.spreads, TOP_SPREADS, (spread) => spread) : {},
+      teammates: Object.fromEntries(
+        Object.entries(top(entry.teammates, TOP_TEAMMATES, teammateId)).filter(
+          ([key]) => key !== "0",
+        ),
+      ),
+      // Score Smogon des « checks & counters » : part de KO ou de retraits forcés, moins
+      // 4 écarts-types pour ne pas classer les rencontres rares.
+      counters: detailed
+        ? Object.entries(entry.counters ?? {})
+            .filter(([, [n]]) => n >= 10)
+            .map(([other, [n, ko, sw]]) => {
+              const p = ko + sw;
+              return [pokemonId(other), p - 4 * Math.sqrt((p * (1 - p)) / n), ko, sw] as const;
+            })
+            .filter(([other]) => other !== undefined)
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, TOP_COUNTERS)
+            .map(([other, score, ko, sw]) => [other, round(score), round(ko), round(sw)])
+        : [],
+      sets: Object.fromEntries(
+        Object.entries(setsOf(name, entry.items, sets)).map(([setName, set]) => [
+          setName,
+          convertSet(set),
+        ]),
+      ),
+    });
+  });
+
+  return {
+    ...format,
+    // Une même année de VGC enchaîne plusieurs régulations : dire laquelle est décrite.
+    name: regulation ? `${format.name} (rég. ${regulation})` : format.name,
+    period,
+    battles,
+    pokemon: [...rows.values()],
+  };
+}
+
 /** Charge les statistiques d'usage et les sets d'analyse de chaque format. */
 export async function runStrategy() {
   const client = createClient();
@@ -165,91 +243,51 @@ export async function runStrategy() {
       return id;
     };
 
+    const [index, months] = await Promise.all([
+      fetchJson<Record<string, unknown>>(`${STATS_URL}/index.json`),
+      fetchJson<MonthIndex>(MONTHS_URL),
+    ]);
+    const formats = publishedFormats(
+      Object.keys(index ?? {}).map((file) => file.replace(/\.json$/, "")),
+    );
+    // L'import remplace tout : un index vide ou renommé ne doit pas vider les tables.
+    if (!formats.length) throw new Error("Aucun format publié : l'index a probablement changé.");
+
+    // Tout est téléchargé avant d'écrire : `truncate` bloque les lectures jusqu'au `commit`.
+    const rows: FormatRow[] = [];
+    for (let start = 0; start < formats.length; start += PARALLEL_DOWNLOADS) {
+      const batch = await Promise.all(
+        formats
+          .slice(start, start + PARALLEL_DOWNLOADS)
+          .map((format) => loadFormat(format, months ?? {}, pokemonId)),
+      );
+      rows.push(...batch);
+      for (const { id, period, pokemon } of batch) {
+        console.log(
+          `  ${id.padEnd(34)} ${period ?? "mois ?"}  ${String(pokemon.length).padStart(4)} Pokémon`,
+        );
+      }
+    }
+
     await client.query("begin");
     await client.query("truncate table format_pokemon, competitive_format");
-
     const order = new Map<number, number>();
-    for (const format of FORMATS) {
-      const gen = Number(format.id[3]);
-      const stats = await fetchJson<{ battles: number; pokemon: Record<string, PokemonStats> }>(
-        `${STATS_URL}/${format.id}.json`,
-      );
-      if (!stats) {
-        console.warn(`  ${format.id.padEnd(18)} pas de statistiques, ignoré`);
-        continue;
-      }
-      const sets =
-        format.mode === "smogon"
-          ? ((await fetchJson<Record<string, Record<string, AnalysisSet>>>(
-              `${SETS_URL}/${format.id}.json`,
-            )) ?? {})
-          : {};
-
-      const position = (order.get(gen) ?? 0) + 1;
-      order.set(gen, position);
+    for (const row of rows) {
+      const position = (order.get(row.generation) ?? 0) + 1;
+      order.set(row.generation, position);
       await client.query(
-        `insert into competitive_format (id, generation_id, mode, name, "order", battles)
-         values ($1, $2, $3, $4, $5, $6)`,
-        [format.id, gen, format.mode, format.name, position, Number(stats.battles)],
+        `insert into competitive_format (id, generation_id, mode, name, "order", battles, period)
+         values ($1, $2, $3, $4, $5, $6, $7)`,
+        [row.id, row.generation, row.mode, row.name, position, row.battles, row.period],
       );
-
-      const ranked = Object.entries(stats.pokemon)
-        .filter(([, entry]) => entry.usage.weighted >= MIN_USAGE)
-        .sort((a, b) => b[1].usage.weighted - a[1].usage.weighted);
-      const rows = new Map<number, Record<string, unknown>>();
-
-      ranked.forEach(([name, entry], index) => {
-        const id = pokemonId(name);
-        // Deux noms Showdown pour une même variété (formes cosmétiques) : on garde le mieux classé.
-        if (id === undefined || rows.has(id)) return;
-        const detailed = entry.usage.weighted >= MIN_BUILD_USAGE;
-        const teammateId = (other: string) => String(pokemonId(other) ?? 0);
-
-        rows.set(id, {
-          format_id: format.id,
-          pokemon_id: id,
-          rank: index + 1,
-          usage: round(entry.usage.weighted),
-          lead: entry.lead ? round(entry.lead.weighted) : null,
-          abilities: detailed ? top(entry.abilities, TOP_OPTIONS) : {},
-          items: detailed ? top(entry.items, TOP_OPTIONS) : {},
-          moves: detailed ? top(entry.moves, TOP_MOVES) : {},
-          tera_types: detailed ? top(entry.teraTypes, TOP_OPTIONS) : {},
-          spreads: detailed ? top(entry.spreads, TOP_SPREADS, (spread) => spread) : {},
-          teammates: Object.fromEntries(
-            Object.entries(top(entry.teammates, TOP_TEAMMATES, teammateId)).filter(
-              ([key]) => key !== "0",
-            ),
-          ),
-          // Score Smogon des « checks & counters » : part de KO ou de retraits forcés, moins
-          // 4 écarts-types pour ne pas classer les rencontres rares.
-          counters: detailed
-            ? Object.entries(entry.counters ?? {})
-                .filter(([, [n]]) => n >= 10)
-                .map(([other, [n, ko, sw]]) => {
-                  const p = ko + sw;
-                  return [pokemonId(other), p - 4 * Math.sqrt((p * (1 - p)) / n), ko, sw] as const;
-                })
-                .filter(([other]) => other !== undefined)
-                .sort((a, b) => b[1] - a[1])
-                .slice(0, TOP_COUNTERS)
-                .map(([other, score, ko, sw]) => [other, round(score), round(ko), round(sw)])
-            : [],
-          sets: Object.fromEntries(
-            Object.entries(sets[name] ?? {}).map(([setName, set]) => [setName, convertSet(set)]),
-          ),
-        });
-      });
-
       await client.query(
         `insert into format_pokemon
          select * from jsonb_populate_recordset(null::format_pokemon, $1::jsonb)`,
-        [JSON.stringify([...rows.values()])],
+        [JSON.stringify(row.pokemon)],
       );
-      console.log(`  ${format.id.padEnd(18)} ${String(rows.size).padStart(5)} Pokémon`);
     }
-
     await client.query("commit");
+
     if (unresolved.size) {
       console.warn(`Noms Showdown sans variété PokéAPI : ${[...unresolved].sort().join(", ")}`);
     }

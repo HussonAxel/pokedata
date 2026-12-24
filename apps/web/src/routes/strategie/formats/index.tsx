@@ -4,6 +4,7 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { PageContainer } from "@/components/page-container";
 import { PageHeader, PageTitle, PageTitleNote } from "@/components/page-header";
 import { Section, SectionContent, SectionHeader, SectionTitle } from "@/components/section";
+import { formatPeriod, isChampions } from "@/features/strategy/format";
 import { formatsOptions } from "@/features/strategy/queries";
 
 export const Route = createFileRoute("/strategie/formats/")({
@@ -15,6 +16,14 @@ export const Route = createFileRoute("/strategie/formats/")({
 function Page() {
   const { data } = useSuspenseQuery(formatsOptions());
   const generations = [...new Set(data.map((format) => format.generationId))];
+  const groups = [
+    { id: "champions", title: "Pokémon Champions", formats: data.filter(isChampions) },
+    ...generations.map((gen) => ({
+      id: `generation-${gen}`,
+      title: `Génération ${gen}`,
+      formats: data.filter((format) => format.generationId === gen && !isChampions(format)),
+    })),
+  ].filter(({ formats }) => formats.length);
 
   return (
     <PageContainer className="max-w-5xl">
@@ -22,31 +31,38 @@ function Page() {
         <PageTitle>
           Formats <PageTitleNote>{data.length}</PageTitleNote>
         </PageTitle>
+        <p className="text-muted-foreground">
+          Statistiques mensuelles de Smogon. Un format peu joué garde son dernier mois représentatif
+          : la date est indiquée pour chacun.
+        </p>
       </PageHeader>
-      {generations.map((gen) => (
-        <Section key={gen} id={`generation-${gen}`}>
+      {groups.map(({ id, title, formats }) => (
+        <Section key={id} id={id}>
           <SectionHeader>
-            <SectionTitle>Génération {gen}</SectionTitle>
+            <SectionTitle>{title}</SectionTitle>
           </SectionHeader>
           <SectionContent>
             <ul className="flex flex-wrap gap-2">
-              {data
-                .filter((format) => format.generationId === gen)
-                .map((format) => (
-                  <li key={format.id}>
-                    <Link
-                      to="/strategie/formats/$formatId/usages"
-                      params={{ formatId: format.id }}
-                      className="flex flex-col rounded-lg border px-3 py-2 hover:bg-muted"
-                    >
-                      <span className="font-medium">{format.name}</span>
+              {formats.map((format) => (
+                <li key={format.id}>
+                  <Link
+                    to="/strategie/formats/$formatId/usages"
+                    params={{ formatId: format.id }}
+                    className="flex flex-col rounded-lg border px-3 py-2 hover:bg-muted"
+                  >
+                    <span className="font-medium">{format.name}</span>
+                    <span className="label-mono text-muted-foreground">
+                      {format.mode === "vgc" ? "Double" : "Simple"} ·{" "}
+                      {format.battles.toLocaleString("fr-FR")} combats
+                    </span>
+                    {format.period ? (
                       <span className="label-mono text-muted-foreground">
-                        {format.mode === "vgc" ? "Double" : "Simple"} ·{" "}
-                        {format.battles.toLocaleString("fr-FR")} combats
+                        {formatPeriod(format.period)}
                       </span>
-                    </Link>
-                  </li>
-                ))}
+                    ) : null}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </SectionContent>
         </Section>

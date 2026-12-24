@@ -6,11 +6,32 @@ export const formatShare = (share: number) =>
     maximumFractionDigits: 1,
   });
 
-/** Nom d'un format : « OU », « VGC 2022 », précédé de sa génération si demandé. */
+/** Pokémon Champions suit les règles de la génération 9, mais ses formats se jouent à part. */
+export const isChampions = (format: { id: string }) => format.id.startsWith("gen9champions");
+
+/** Jeu ou génération d'un format, pour le situer : « Champions », « Gen 9 ». */
+export const formatEdition = (format: { id: string; generationId: number }) =>
+  isChampions(format) ? "Champions" : `Gen ${format.generationId}`;
+
+/** Nom d'un format : « OU », « Champions OU », précédé de sa génération si demandé : « G8 OU ». */
 export const formatFormatName = (
-  format: { name: string; generationId: number },
+  format: { id: string; name: string; generationId: number },
   withGen = false,
-) => (withGen ? `G${format.generationId} ${format.name}` : format.name);
+) => {
+  if (isChampions(format)) return `Champions ${format.name}`;
+  return withGen ? `G${format.generationId} ${format.name}` : format.name;
+};
+
+const MONTH = new Intl.DateTimeFormat("fr", { month: "long", year: "numeric", timeZone: "UTC" });
+
+/** Mois des statistiques : `2026-11` -> « novembre 2026 ». */
+export const formatPeriod = (period: string) => MONTH.format(new Date(`${period}-01T00:00:00Z`));
+
+/** Origine des statistiques d'un format : « 568 176 combats · Smogon, novembre 2026 ». */
+export const formatSource = (format: { battles: number; period: string | null }) =>
+  `${format.battles.toLocaleString("fr-FR")} combats · Smogon${
+    format.period ? `, ${formatPeriod(format.period)}` : ""
+  }`;
 
 const NATURES: Record<string, string> = {
   Hardy: "Hardi",

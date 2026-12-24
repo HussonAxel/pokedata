@@ -37,6 +37,7 @@ const formatColumns = {
   mode: competitiveFormat.mode,
   name: competitiveFormat.name,
   battles: competitiveFormat.battles,
+  period: competitiveFormat.period,
 };
 
 /** Variétés désignées par id, avec leur nom localisé (coéquipiers, menaces, classement). */
