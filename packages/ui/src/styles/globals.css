@@ -28,6 +28,26 @@
   color: color-mix(in oklab, var(--type, var(--muted-foreground)) 70%, var(--foreground));
 }
 
+/* Surface teintée du type principal (haut de fiche, Pokémon à la une) : aplat doux, sans dégradé. */
+@utility type-surface {
+  background-color: color-mix(in oklab, var(--type, var(--muted-foreground)) 9%, transparent);
+  border-color: color-mix(in oklab, var(--type, var(--muted-foreground)) 26%, var(--border));
+}
+
+/* Filigrane du numéro de Pokédex sur une surface teintée : lisible en clair comme en sombre. */
+@utility type-watermark {
+  color: color-mix(
+    in oklab,
+    color-mix(in oklab, var(--type, var(--foreground)) 55%, var(--foreground)) 14%,
+    transparent
+  );
+}
+
+/* Pastille de couleur d'un jeu, posée par --game. */
+@utility game-dot {
+  background-color: var(--game, var(--muted-foreground));
+}
+
 [data-type="normal"] {
   --type: #828282;
 }

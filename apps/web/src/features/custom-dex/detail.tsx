@@ -35,7 +35,7 @@ import { keepCustomDexTab } from "@/features/custom-dex/search";
 import { CustomDexSprite } from "@/features/custom-dex/sprite";
 import { STAT_LABELS, formatMeasurement, formatNumber } from "@/features/pokedex/detail-format";
 import { MoveCategoryIcon } from "@/features/pokedex/detail/moves";
-import { DexNumber } from "@/features/pokedex/dex-number";
+import { DexNumber, formatDexNumber } from "@/features/pokedex/dex-number";
 import { PokemonArtwork } from "@/features/pokedex/pokemon-artwork";
 import { StatLines } from "@/features/pokedex/stat-lines";
 import { TypeBadge, TypeBadgeLink } from "@/features/pokedex/type-badge";
@@ -87,14 +87,19 @@ function PokemonRefLink({
 }
 
 export function CustomDexHero({ pokemon }: { pokemon: CustomDexPokemon }) {
+  const primaryType = pokemon.types[0];
+
   return (
     <EntryHero
+      type={primaryType}
+      watermark={pokemon.nationalId !== null ? formatDexNumber(pokemon.nationalId) : undefined}
       artwork={
         pokemon.spriteId !== null ? (
           <PokemonArtwork
             pokemonId={pokemon.spriteId}
-            type={pokemon.types[0]}
-            className="size-24 @lg:size-44"
+            type={primaryType}
+            surface="mobile"
+            className="size-24 @lg:size-44 @4xl:size-56"
           />
         ) : null
       }
@@ -125,7 +130,9 @@ export function CustomDexHero({ pokemon }: { pokemon: CustomDexPokemon }) {
       }
     >
       <PageHeader>
-        <PageTitle className="text-3xl leading-none @lg:text-4xl">{pokemon.fullName}</PageTitle>
+        <PageTitle className="text-3xl leading-none @lg:text-4xl @4xl:text-5xl">
+          {pokemon.fullName}
+        </PageTitle>
         <div className="flex flex-wrap items-center gap-2">
           {pokemon.types.map((identifier) => (
             <TypeBadgeLink key={identifier} identifier={identifier} />

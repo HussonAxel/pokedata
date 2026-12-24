@@ -11,7 +11,7 @@ import { PageHeader, PageTitle } from "@/components/page-header";
 import { formatMeasurement } from "@/features/pokedex/detail-format";
 import { PokemonMemberActions } from "@/features/member/pokemon-actions";
 import { usePokemonDetail } from "@/features/pokedex/detail/context";
-import { DexNumber } from "@/features/pokedex/dex-number";
+import { DexNumber, formatDexNumber } from "@/features/pokedex/dex-number";
 import { PokemonArtwork } from "@/features/pokedex/pokemon-artwork";
 import { PokemonSprite } from "@/features/pokedex/pokemon-sprite";
 import { pokedexIndexOptions } from "@/features/pokedex/queries";
@@ -109,53 +109,56 @@ function PokemonPagerLinks({ identifier, search }: { identifier: string; search:
 /** En-tête de la fiche : illustration, identité, types et mensurations, puis les réglages. */
 export function PokemonHero() {
   const { pokemon } = usePokemonDetail();
+  const primaryType = pokemon.types[0]?.identifier;
 
   return (
-    <div className="flex flex-col gap-4 @lg:flex-row @lg:flex-wrap @lg:items-end @lg:justify-between @lg:gap-6">
-      <EntryHero
-        className="@lg:flex-1 @lg:basis-[28rem]"
-        artwork={
-          <PokemonArtwork
-            pokemonId={pokemon.id}
-            type={pokemon.types[0]?.identifier}
-            className="size-24 @lg:size-44"
-          />
-        }
-        facts={
-          <EntryHeroFacts>
-            <Fact label="Pokédex">
-              <DexNumber
-                value={pokemon.dexNumber}
-                className="font-sans font-medium tracking-normal"
-              />
-            </Fact>
-            <Fact label="Taille">{formatMeasurement(pokemon.height, "m")}</Fact>
-            <Fact label="Poids">{formatMeasurement(pokemon.weight, "kg")}</Fact>
-            <Fact label="Gen">{pokemon.introducedIn}</Fact>
-          </EntryHeroFacts>
-        }
-      >
-        <PageHeader>
-          <PageTitle className="text-3xl leading-none @lg:text-4xl">
-            <PokemonNames />
-          </PageTitle>
-          {pokemon.genus ? <p className="text-muted-foreground">{pokemon.genus}</p> : null}
-          <div className="flex flex-wrap gap-2">
-            {pokemon.types.map((entry) => (
-              <TypeBadgeLink key={entry.slot} identifier={entry.identifier} label={entry.name} />
-            ))}
+    <EntryHero
+      type={primaryType}
+      watermark={formatDexNumber(pokemon.dexNumber)}
+      artwork={
+        <PokemonArtwork
+          pokemonId={pokemon.id}
+          type={primaryType}
+          surface="mobile"
+          className="size-24 @lg:size-44 @4xl:size-56"
+        />
+      }
+      facts={
+        <EntryHeroFacts>
+          <Fact label="Pokédex">
+            <DexNumber
+              value={pokemon.dexNumber}
+              className="font-sans font-medium tracking-normal"
+            />
+          </Fact>
+          <Fact label="Taille">{formatMeasurement(pokemon.height, "m")}</Fact>
+          <Fact label="Poids">{formatMeasurement(pokemon.weight, "kg")}</Fact>
+          <Fact label="Gen">{pokemon.introducedIn}</Fact>
+        </EntryHeroFacts>
+      }
+      actions={
+        /* Sur mobile, les réglages et le suivi tiennent sur une seule ligne. */
+        <div className="flex w-full items-end gap-2 @lg:w-auto @lg:flex-col @lg:items-end @lg:gap-3">
+          <div className="flex min-w-0 flex-1 gap-2 @lg:flex-none @lg:justify-end @lg:gap-3">
+            <PokemonGenerationSelect />
+            <PokemonGameSelect />
           </div>
-        </PageHeader>
-      </EntryHero>
-      {/* Sur mobile, les réglages et le suivi tiennent sur une seule ligne. */}
-      <div className="flex items-end gap-2 @lg:flex-col @lg:gap-3">
-        <div className="flex min-w-0 flex-1 gap-2 @lg:justify-end @lg:gap-3">
-          <PokemonGenerationSelect />
-          <PokemonGameSelect />
+          <PokemonMemberActions pokemonId={pokemon.id} name={pokemon.name} />
         </div>
-        <PokemonMemberActions pokemonId={pokemon.id} name={pokemon.name} />
-      </div>
-    </div>
+      }
+    >
+      <PageHeader>
+        <PageTitle className="text-3xl leading-none @lg:text-4xl @4xl:text-5xl">
+          <PokemonNames />
+        </PageTitle>
+        {pokemon.genus ? <p className="text-muted-foreground">{pokemon.genus}</p> : null}
+        <div className="flex flex-wrap gap-2">
+          {pokemon.types.map((entry) => (
+            <TypeBadgeLink key={entry.slot} identifier={entry.identifier} label={entry.name} />
+          ))}
+        </div>
+      </PageHeader>
+    </EntryHero>
   );
 }
 
