@@ -2,8 +2,9 @@ import { Button } from "@pokedata/ui/components/button";
 import { Field, FieldLabel } from "@pokedata/ui/components/field";
 import { Input } from "@pokedata/ui/components/input";
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { cn } from "@pokedata/ui/lib/utils";
 import { XIcon } from "lucide-react";
-import { useId } from "react";
+import { useId, useState } from "react";
 
 import { EntryPicker } from "@/components/entry-picker";
 import {
@@ -29,11 +30,15 @@ import { TypeBadge } from "@/features/pokedex/type-badge";
 
 type Update = (patch: Partial<AdvancedSearch>) => void;
 
-/** Les critères de la recherche, qui se combinent tous. */
+/**
+ * Les critères de la recherche, qui se combinent tous. En colonne à côté des résultats quand la
+ * page est large ; au-dessus d'eux et repliables sinon, pour ne pas les repousser hors de l'écran.
+ */
 export function Criteria({
   search,
   stats,
   types,
+  resultCount,
   onChange,
   onReset,
 }: {
@@ -42,6 +47,7 @@ export function Criteria({
   types: { identifier: string; name: string }[];
   /** Statistiques de la génération, `total` compris. */
   stats: StatIdentifier[];
+  resultCount: number;
   onChange: Update;
   /** Absent quand rien n'est demandé. */
   onReset?: () => void;
@@ -53,6 +59,14 @@ export function Criteria({
   const selectedTypes = parseTypes(search.type);
   const selectedMoves = parseMoves(search.attaques);
   // Une attaque ou un talent d'une autre génération garde sa pastille, pour être retiré.
+  const activeCount =
+    selectedTypes.length +
+    selectedMoves.length +
+    parseStatRanges(search.stats).length +
+    (search.talent ? 1 : 0);
+  // Une recherche déjà remplie (lien partagé) montre d'abord ses résultats.
+  const [open, setOpen] = useState(activeCount === 0);
+  const panelId = useId();
   const nameIn = (list: { identifier: string; name: string }[], identifier: string) =>
     list.find((entry) => entry.identifier === identifier)?.name ??
     `${identifier} (absent en génération ${search.gen})`;
@@ -60,18 +74,38 @@ export function Criteria({
   return (
     <Section id="criteres">
       <SectionHeader>
-        <SectionTitle>Critères</SectionTitle>
-        {onReset ? (
-          <SectionAction>
-            <Button variant="ghost" size="sm" onClick={onReset}>
-              Tout effacer
+        <SectionTitle>
+          Critères
+          {activeCount ? (
+            <span className="ml-2 font-mono text-xs text-muted-foreground tabular-nums">
+              {activeCount}
+              <span className="sr-only"> actifs</span>
+            </span>
+          ) : null}
+        </SectionTitle>
+        <SectionAction>
+          <div className="flex gap-1">
+            {onReset ? (
+              <Button variant="ghost" size="sm" onClick={onReset}>
+                Tout effacer
+              </Button>
+            ) : null}
+            <Button
+              variant="outline"
+              size="sm"
+              className="@5xl/page:hidden"
+              aria-expanded={open}
+              aria-controls={panelId}
+              onClick={() => setOpen(!open)}
+            >
+              {open ? "Masquer" : "Modifier"}
             </Button>
-          </SectionAction>
-        ) : null}
+          </div>
+        </SectionAction>
       </SectionHeader>
-      <SectionContent>
+      <SectionContent id={panelId} className={cn(!open && "@max-5xl:hidden")}>
         <div className="flex flex-col gap-6">
-          <FilterSection label={`Types (${MAX_TYPES} maximum)`}>
+          <FilterSection label={`Types (${MAX_TYPES} max.)`}>
             {types.map((entry) => (
               <Chip
                 key={entry.identifier}
@@ -84,8 +118,8 @@ export function Criteria({
             ))}
           </FilterSection>
 
-          <div className="grid gap-6 @3xl:grid-cols-2">
-            <FilterSection label={`Peut apprendre (${MAX_MOVES} attaques maximum)`}>
+          <div className="grid gap-6 @3xl:grid-cols-2 @5xl:grid-cols-1">
+            <FilterSection label={`Peut apprendre (${MAX_MOVES} max.)`}>
               {selectedMoves.map((identifier) => (
                 <Criterion
                   key={identifier}
@@ -133,6 +167,10 @@ export function Criteria({
           </div>
 
           <StatCriteria stats={stats} value={search.stats} onChange={onChange} />
+
+          <Button className="@5xl:hidden" nativeButton={false} render={<a href="#resultats" />}>
+            Voir les {resultCount.toLocaleString("fr-FR")} résultats
+          </Button>
         </div>
       </SectionContent>
     </Section>
@@ -177,7 +215,7 @@ function StatCriteria({
   return (
     <section className="flex flex-col gap-1.5">
       <h3 className="label-mono px-1 text-muted-foreground">Statistiques de base</h3>
-      <div className="grid gap-x-6 gap-y-3 @lg:grid-cols-2 @3xl:grid-cols-4">
+      <div className="grid gap-x-8 gap-y-2 @lg:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-1">
         {stats.map((stat) => {
           const range = ranges.find((entry) => entry.stat === stat) ?? { min: null, max: null };
           const label = STAT_LABELS[stat] ?? "Total";
@@ -205,9 +243,9 @@ function StatCriteria({
           );
 
           return (
-            <Field key={stat}>
+            <Field key={stat} orientation="horizontal">
               <FieldLabel htmlFor={`${id}-${stat}`}>{label}</FieldLabel>
-              <div className="flex items-center gap-2">
+              <div className="flex w-32 shrink-0 items-center gap-1.5">
                 {input("min", "Min.")}
                 <span aria-hidden="true" className="text-muted-foreground">
                   –

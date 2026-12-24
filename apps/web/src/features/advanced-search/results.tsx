@@ -29,6 +29,13 @@ export type VarietyRow = {
   stats: Record<string, number>;
 };
 
+/** Abrégés de colonne : les sept statistiques tiennent à côté des critères. */
+const COLUMN_LABELS: Record<string, string> = {
+  ...STAT_SHORT_LABELS,
+  "special-attack": "A. Spé.",
+  "special-defense": "D. Spé.",
+};
+
 /** Variétés trouvées, une statistique par colonne ; un en-tête trie la liste. */
 export function VarietyTable({
   rows,
@@ -49,7 +56,7 @@ export function VarietyTable({
 
   return (
     <div className="flex flex-col items-start gap-4">
-      <Table className="min-w-[44rem]">
+      <Table className="min-w-[40rem]">
         <TableHeader>
           <TableRow>
             <TableHead>Pokémon</TableHead>
@@ -67,7 +74,7 @@ export function VarietyTable({
                   data-cuelume-toggle=""
                   onClick={() => onSort(sort === stat ? undefined : stat)}
                 >
-                  {STAT_SHORT_LABELS[stat] ?? "Total"}
+                  {COLUMN_LABELS[stat] ?? "Total"}
                   {sort === stat ? <ArrowDownIcon data-icon="inline-end" /> : null}
                 </Button>
               </TableHead>
@@ -77,7 +84,7 @@ export function VarietyTable({
         <TableBody>
           {rows.slice(0, limit).map((row) => (
             <TableRow key={row.id}>
-              <TableCell variant="label">
+              <TableCell variant="label" className="whitespace-normal">
                 <Link
                   to="/pokedex/$pokemonId"
                   params={{ pokemonId: row.identifier }}
@@ -93,7 +100,7 @@ export function VarietyTable({
                     decoding="async"
                     className="size-10 shrink-0 object-contain"
                   />
-                  <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                  <span className="font-mono text-xs text-muted-foreground tabular-nums @5xl/page:@max-6xl/page:hidden">
                     {formatDexNumber(row.dexNumber)}
                   </span>
                   {row.name}

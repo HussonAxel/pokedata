@@ -65,15 +65,15 @@ export const Route = createFileRoute("/pokedex/recherche/")({
 /** De quoi comprendre d'un clic ce que la page sait faire. */
 const EXAMPLES: { label: string; search: Partial<AdvancedSearch> }[] = [
   {
-    label: "Eau, 100 de Vitesse ou plus, apprend Laser Glace",
+    label: "Eau, 100 de Vitesse, Laser Glace",
     search: { type: "water", stats: "speed_100-", attaques: "ice-beam" },
   },
   {
-    label: "Talent Lévitation, du plus haut total au plus bas",
+    label: "Talent Lévitation, trié par total",
     search: { talent: "levitate", tri: "total" },
   },
   {
-    label: "Danse Lames et Séisme, 110 d’Attaque ou plus",
+    label: "Danse Lames, Séisme, 110 d’Attaque",
     search: { attaques: "swords-dance,earthquake", stats: "attack_110-", tri: "attack" },
   },
 ];
@@ -129,7 +129,7 @@ function Page() {
     });
 
   return (
-    <PageContainer>
+    <PageContainer className="max-w-7xl">
       <div className="flex flex-wrap items-end justify-between gap-6">
         <PageHeader>
           <PageTitle>Recherche avancée</PageTitle>
@@ -144,76 +144,85 @@ function Page() {
         />
       </div>
 
-      <Criteria
-        search={search}
-        types={types}
-        stats={stats}
-        onChange={update}
-        onReset={
-          active
-            ? () =>
-                update({
-                  type: undefined,
-                  talent: undefined,
-                  attaques: undefined,
-                  stats: undefined,
-                })
-            : undefined
-        }
-      />
+      {/* Les résultats restent sous les yeux pendant qu'on règle les critères. */}
+      <div className="grid gap-8 @5xl:grid-cols-[17rem_minmax(0,1fr)] @5xl:items-start @5xl:gap-5">
+        {/* 10rem : l'en-tête du site et les marges autour de la zone défilante. La marge de 1 rend
+            au panneau son liseré, que le défilement couperait. */}
+        <div className="min-w-0 @5xl:sticky @5xl:top-4 @5xl:-m-1 @5xl:max-h-[calc(100dvh-10rem)] @5xl:overflow-y-auto @5xl:p-1">
+          <Criteria
+            search={search}
+            types={types}
+            stats={stats}
+            resultCount={rows.length}
+            onChange={update}
+            onReset={
+              active
+                ? () =>
+                    update({
+                      type: undefined,
+                      talent: undefined,
+                      attaques: undefined,
+                      stats: undefined,
+                    })
+                : undefined
+            }
+          />
+        </div>
 
-      <Section id="resultats" aria-busy={isPlaceholderData}>
-        <SectionHeader>
-          <SectionTitle>Résultats</SectionTitle>
-          <SectionDescription aria-live="polite">
-            {rows.length.toLocaleString("fr-FR")} Pokémon
-            {active ? "" : ", formes et Méga-Évolutions comprises"} en génération {search.gen}.
-          </SectionDescription>
-        </SectionHeader>
-        <SectionContent>
-          <div className="flex flex-col gap-4">
-            {active ? null : (
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="label-mono text-muted-foreground">Exemples</span>
-                {EXAMPLES.filter(
-                  (example) => !example.search.talent || search.gen >= FIRST_ABILITY_GENERATION,
-                ).map((example) => (
-                  <Button
-                    key={example.label}
-                    variant="outline"
-                    size="sm"
-                    nativeButton={false}
-                    render={
-                      <Link
-                        to="/pokedex/recherche"
-                        search={{ gen: search.gen, ...example.search }}
-                        resetScroll={false}
-                      />
-                    }
-                  >
-                    {example.label}
-                  </Button>
-                ))}
-              </div>
-            )}
-            {rows.length ? (
-              <VarietyTable
-                // Une nouvelle recherche repart de la première page.
-                key={[search.gen, type, ranges, search.talent, search.attaques].join()}
-                rows={rows}
-                stats={stats}
-                sort={search.tri}
-                gen={search.gen}
-                onSort={(next) => update({ tri: next })}
-              />
-            ) : (
-              <SectionEmpty>
-                Aucun Pokémon ne remplit tous ces critères. Retirez-en un pour élargir la recherche.
-              </SectionEmpty>
-            )}
-          </div>
-        </SectionContent>
-      </Section>
+        <Section id="resultats" aria-busy={isPlaceholderData}>
+          <SectionHeader>
+            <SectionTitle>Résultats</SectionTitle>
+            <SectionDescription aria-live="polite">
+              {rows.length.toLocaleString("fr-FR")} Pokémon
+              {active ? "" : ", formes et Méga-Évolutions comprises"} en génération {search.gen}.
+            </SectionDescription>
+          </SectionHeader>
+          <SectionContent>
+            <div className="flex flex-col gap-4">
+              {active ? null : (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="label-mono text-muted-foreground">Exemples</span>
+                  {EXAMPLES.filter(
+                    (example) => !example.search.talent || search.gen >= FIRST_ABILITY_GENERATION,
+                  ).map((example) => (
+                    <Button
+                      key={example.label}
+                      variant="outline"
+                      size="sm"
+                      nativeButton={false}
+                      render={
+                        <Link
+                          to="/pokedex/recherche"
+                          search={{ gen: search.gen, ...example.search }}
+                          resetScroll={false}
+                        />
+                      }
+                    >
+                      {example.label}
+                    </Button>
+                  ))}
+                </div>
+              )}
+              {rows.length ? (
+                <VarietyTable
+                  // Une nouvelle recherche repart de la première page.
+                  key={[search.gen, type, ranges, search.talent, search.attaques].join()}
+                  rows={rows}
+                  stats={stats}
+                  sort={search.tri}
+                  gen={search.gen}
+                  onSort={(next) => update({ tri: next })}
+                />
+              ) : (
+                <SectionEmpty>
+                  Aucun Pokémon ne remplit tous ces critères. Retirez-en un pour élargir la
+                  recherche.
+                </SectionEmpty>
+              )}
+            </div>
+          </SectionContent>
+        </Section>
+      </div>
     </PageContainer>
   );
 }
