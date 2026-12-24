@@ -1,9 +1,11 @@
+import { Button } from "@pokedata/ui/components/button";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link, createFileRoute, notFound } from "@tanstack/react-router";
 
 import { PageContainer } from "@/components/page-container";
-import { formatFormatName } from "@/features/strategy/format";
-import { FormatHeader } from "@/features/strategy/format-header";
+import { PageHeader, PageMeta, PageTitle } from "@/components/page-header";
+import { PokemonArtwork } from "@/features/pokedex/pokemon-artwork";
+import { formatFormatName, formatSource } from "@/features/strategy/format";
 import { PokemonAnalysis } from "@/features/strategy/pokemon-analysis";
 import { pokemonAnalysisOptions } from "@/features/strategy/queries";
 
@@ -30,15 +32,43 @@ function Page() {
 
   return (
     <PageContainer className="max-w-5xl">
-      <FormatHeader format={data.format} title={data.pokemon.name} />
-      <Link
-        to="/pokedex/$pokemonId"
-        params={{ pokemonId }}
-        search={{ gen: data.format.generationId }}
-        className="self-start text-sm underline underline-offset-4"
-      >
-        Voir la fiche du Pokédex
-      </Link>
+      <div className="flex items-center gap-4">
+        <PokemonArtwork
+          pokemonId={data.pokemon.id}
+          surface="none"
+          className="size-24 @2xl:size-32"
+        />
+        <PageHeader>
+          <PageTitle>{data.pokemon.name}</PageTitle>
+          <PageMeta>
+            {formatFormatName(data.format, true)} · {formatSource(data.format)}
+          </PageMeta>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              nativeButton={false}
+              render={
+                <Link
+                  to="/pokedex/$pokemonId"
+                  params={{ pokemonId }}
+                  search={{ gen: data.format.generationId }}
+                />
+              }
+            >
+              Fiche du Pokédex
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              nativeButton={false}
+              render={<Link to="/strategie/formats/$formatId/usages" params={{ formatId }} />}
+            >
+              Classement du format
+            </Button>
+          </div>
+        </PageHeader>
+      </div>
       <PokemonAnalysis data={data} />
     </PageContainer>
   );

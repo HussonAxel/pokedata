@@ -26,7 +26,7 @@ export function NotFoundPage() {
         </EmptyTitle>
         <EmptyDescription>
           {isPastGeneration
-            ? "Cette fiche n’existe pas à cette génération : elle est peut-être apparue plus tard."
+            ? "Cette fiche n’existe pas à cette génération : elle est peut-être apparue plus tard."
             : "Rien ne correspond à cette adresse. Le lien est peut-être incomplet ou périmé."}
         </EmptyDescription>
       </EmptyHeader>

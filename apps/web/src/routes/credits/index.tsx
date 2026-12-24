@@ -99,7 +99,7 @@ function Page() {
               <p>{source.use}</p>
               {source.notice ? (
                 <details>
-                  <summary className="label-mono cursor-pointer text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-4">
+                  <summary className="caption cursor-pointer text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-4">
                     Texte de la licence
                   </summary>
                   <div

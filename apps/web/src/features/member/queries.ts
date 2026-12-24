@@ -9,8 +9,8 @@ export const memberKey = orpc.member.key();
 
 export const memberSummaryOptions = () => orpc.member.summary.queryOptions();
 
-export const pokemonStatusOptions = (pokemonId: number) =>
-  orpc.member.pokemonStatus.queryOptions({ input: { pokemonId } });
+export const isFavoriteOptions = (pokemonId: number) =>
+  orpc.member.isFavorite.queryOptions({ input: { pokemonId } });
 
 export const favoritesOptions = () =>
   orpc.member.favorites.queryOptions({ input: { locale: "fr" } });

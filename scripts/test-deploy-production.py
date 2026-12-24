@@ -45,7 +45,7 @@ elif name == "curl":
         sys.exit(22)
     # Every smoke-test marker, so the expected-content check passes.
     print("Pokedata Pokédex national Pikachu</button></div></h1> Attaques apprises >Statik< "
-          ">Tonnerre< >Feu< Explorer</h1> Pikachu Se connecter")
+          ">Tonnerre< >Feu< Encyclopédie</h1> Les plus joués</h2> Pokédex national</h1> Pikachu Se connecter")
 elif name == "docker":
     fail = os.environ["FAIL"]
     if fail and fail in args:

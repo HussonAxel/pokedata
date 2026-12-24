@@ -67,21 +67,21 @@ function Page() {
           jamais un dégradé continu. */}
       <dl className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
         <div className="flex items-center gap-2">
-          <span className="grid size-5 place-items-center rounded-xs bg-success/25 font-mono text-xs font-semibold text-foreground">
+          <span className="grid size-5 place-items-center rounded-xs bg-success/25 text-xs font-semibold text-foreground">
             2
           </span>
           <dt className="sr-only">×2</dt>
           <dd>très efficace</dd>
         </div>
         <div className="flex items-center gap-2">
-          <span className="grid size-5 place-items-center rounded-xs bg-destructive/25 font-mono text-xs font-semibold text-foreground">
+          <span className="grid size-5 place-items-center rounded-xs bg-destructive/25 text-xs font-semibold text-foreground">
             ½
           </span>
           <dt className="sr-only">×½</dt>
           <dd>peu efficace</dd>
         </div>
         <div className="flex items-center gap-2">
-          <span className="grid size-5 place-items-center rounded-xs bg-foreground/80 font-mono text-xs font-semibold text-background">
+          <span className="grid size-5 place-items-center rounded-xs bg-foreground/80 text-xs font-semibold text-background">
             0
           </span>
           <dt className="sr-only">×0</dt>

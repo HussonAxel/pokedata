@@ -2,8 +2,9 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 
 import { CardGrid, CardGridItem } from "@/components/card-grid";
+import { EntryBanner } from "@/components/entry-banner";
 import { PageContainer } from "@/components/page-container";
-import { PageHeader, PageTitle, PageTitleNote } from "@/components/page-header";
+import { PageTitle, PageTitleNote } from "@/components/page-header";
 import {
   Section,
   SectionContent,
@@ -48,11 +49,11 @@ function Page() {
 
   return (
     <PageContainer className="max-w-5xl">
-      <PageHeader>
+      <EntryBanner type="bug">
         <PageTitle>
           {data.name} <PageTitleNote>Gen {gen}</PageTitleNote>
         </PageTitle>
-      </PageHeader>
+      </EntryBanner>
       <Section id="pokemon">
         <SectionHeader>
           <SectionTitle>Pokémon du groupe</SectionTitle>

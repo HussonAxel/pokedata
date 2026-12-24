@@ -1,5 +1,4 @@
 import { Skeleton } from "@pokedata/ui/components/skeleton";
-import { cn } from "@pokedata/ui/lib/utils";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowRightIcon } from "lucide-react";
@@ -10,9 +9,10 @@ import {
   PreviewCardPanel,
   PreviewCardTrigger,
 } from "@pokedata/ui/components/preview-card";
+import { Habitat } from "@/components/habitat";
 import { pokedexPreviewOptions } from "@/features/pokedex/queries";
 import { illustrationUrl, preloadImage } from "@/features/pokedex/sprites";
-import { TypeBadgeLink, typeTint } from "@/features/pokedex/type-badge";
+import { TypeBadgeLink } from "@/features/pokedex/type-badge";
 import { formatDexNumber } from "@/features/pokedex/dex-number";
 
 /**
@@ -71,34 +71,26 @@ export function PokemonPreview({ identifier, gen }: { identifier: string; gen: n
     return <p className="p-4 text-muted-foreground">Aperçu indisponible pour cette génération.</p>;
   }
 
-  const number = formatDexNumber(data.dexNumber);
-
   return (
     <div className="flex flex-col">
-      {/* Bannière à la teinte du type principal, numéro du Pokédex en filigrane. */}
-      <div
-        className={cn("relative h-16 overflow-hidden", typeTint(data.types[0]?.identifier ?? ""))}
-      >
-        <span
-          aria-hidden="true"
-          className="absolute inset-y-0 right-3 grid place-items-center font-dot text-5xl leading-none font-black tabular-nums opacity-20"
-        >
-          {number}
-        </span>
-      </div>
+      {/* L'habitat de son type principal, comme en tête de sa fiche. */}
+      <Habitat type={data.types[0]?.identifier} className="h-20" />
 
-      <div className="-mt-10 flex items-end gap-3 px-4">
+      <div className="relative -mt-12 flex items-end gap-3 px-4">
         <img
           src={illustrationUrl(data.id)}
           alt=""
-          width={80}
-          height={80}
+          width={96}
+          height={96}
           decoding="async"
-          className="size-20 shrink-0 object-contain drop-shadow-md"
+          className="size-24 shrink-0 object-contain drop-shadow-md"
         />
         <div className="flex min-w-0 flex-col pb-1">
-          <span className="truncate text-sm font-semibold">{data.name}</span>
-          {data.genus ? <span className="truncate text-muted-foreground">{data.genus}</span> : null}
+          <span className="truncate text-lg leading-tight display">{data.name}</span>
+          <span className="truncate text-xs text-muted-foreground">
+            {formatDexNumber(data.dexNumber)}
+            {data.genus ? ` · ${data.genus}` : null}
+          </span>
         </div>
       </div>
 
@@ -129,7 +121,7 @@ export function PokemonPreview({ identifier, gen }: { identifier: string; gen: n
         ) : null}
 
         <div className="flex flex-col gap-1.5">
-          <span className="text-xs font-medium text-muted-foreground">Couverture défensive</span>
+          <span className="text-xs font-medium text-muted-foreground">En défense</span>
           <div className="flex flex-col gap-2 text-xs">
             {[
               {

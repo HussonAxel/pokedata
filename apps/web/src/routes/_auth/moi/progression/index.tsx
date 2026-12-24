@@ -32,7 +32,7 @@ function Page() {
     <PageContainer className="max-w-4xl">
       <PageHeader>
         <PageTitle>
-          <span className="font-dot font-black tabular-nums">{caught}</span> / {total}
+          {caught} / {total}
         </PageTitle>
         <PageMeta>{percent.format(total ? caught / total : 0)} des espèces capturées</PageMeta>
       </PageHeader>
@@ -41,11 +41,11 @@ function Page() {
         <SectionHeader>
           <SectionTitle>Par génération d’apparition</SectionTitle>
           <SectionDescription>
-            Marquez un Pokémon comme capturé depuis sa fiche, dans le{" "}
-            <Link to="/pokedex" className="underline underline-offset-4">
-              Pokédex
+            Cochez vos Pokémon dans{" "}
+            <Link to="/collection" className="underline underline-offset-4">
+              votre collection
             </Link>
-            .
+            , partie par partie.
           </SectionDescription>
         </SectionHeader>
         <SectionContent>
@@ -55,13 +55,13 @@ function Page() {
                 key={row.generationId}
                 className="grid grid-cols-[minmax(0,8rem)_7ch_minmax(0,1fr)] items-center gap-3"
               >
-                <dt className="label-mono text-muted-foreground">Génération {row.generationId}</dt>
-                <dd className="text-right font-dot text-base font-black tabular-nums">
+                <dt className="caption text-muted-foreground">Génération {row.generationId}</dt>
+                <dd className="text-right font-heading text-base font-bold tabular-nums">
                   {row.caught}/{row.total}
                 </dd>
-                <dd aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-muted">
+                <dd aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-muted">
                   <div
-                    className="h-full w-(--progress) rounded-full bg-primary"
+                    className="h-full w-(--progress) rounded-full bg-success"
                     style={
                       {
                         "--progress": `${row.total ? (row.caught / row.total) * 100 : 0}%`,

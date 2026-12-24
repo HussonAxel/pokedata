@@ -2,7 +2,7 @@ import { Item, ItemContent, ItemDescription } from "@pokedata/ui/components/item
 import { ArrowRightIcon } from "lucide-react";
 import type { ReactElement } from "react";
 
-/** Un chiffre en dot-matrix (docs/design.md), qui mène à la page correspondante. */
+/** Un grand chiffre qui mène à la page correspondante. */
 export function StatTile({
   value,
   label,
@@ -15,7 +15,7 @@ export function StatTile({
   return (
     <Item variant="outline" className="h-full" render={link}>
       <ItemContent>
-        <span className="font-dot text-4xl font-black tabular-nums">
+        <span className="text-3xl leading-none display">
           {typeof value === "number" ? value.toLocaleString("fr-FR") : value}
         </span>
         <ItemDescription>{label}</ItemDescription>

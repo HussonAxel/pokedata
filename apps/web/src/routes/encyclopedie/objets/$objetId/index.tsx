@@ -1,9 +1,10 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 
 import { Fact, FactList } from "@/components/fact-list";
+import { EntryBanner } from "@/components/entry-banner";
 import { PageContainer } from "@/components/page-container";
-import { PageHeader, PageTitle } from "@/components/page-header";
+import { PageTitle } from "@/components/page-header";
 import {
   Section,
   SectionContent,
@@ -19,6 +20,7 @@ import {
   itemListOptions,
 } from "@/features/encyclopedia/queries";
 import { encyclopediaSearchSchema } from "@/features/encyclopedia/search";
+import { missingEntry } from "@/features/played-game/missing-entry";
 
 export const Route = createFileRoute("/encyclopedie/objets/$objetId/")({
   validateSearch: encyclopediaSearchSchema,
@@ -32,7 +34,7 @@ export const Route = createFileRoute("/encyclopedie/objets/$objetId/")({
       ),
       context.queryClient.ensureQueryData(itemListOptions(scope)),
     ]);
-    if (!detail) throw notFound();
+    if (!detail) throw missingEntry(deps.gen);
     if (detail.isBerry) {
       await context.queryClient.ensureQueryData(
         berryDetailOptions({ identifier: params.objetId, ...scope }),
@@ -56,14 +58,12 @@ function Page() {
 
   return (
     <PageContainer className="max-w-4xl">
-      <div className="flex items-end gap-5">
-        <div className="grid size-24 shrink-0 place-items-center rounded-xl bg-muted">
-          <ItemSprite identifier={data.identifier} className="size-16" />
-        </div>
-        <PageHeader>
-          <PageTitle>{data.name}</PageTitle>
-        </PageHeader>
-      </div>
+      <EntryBanner
+        type="electric"
+        media={<ItemSprite identifier={data.identifier} className="size-12" />}
+      >
+        <PageTitle>{data.name}</PageTitle>
+      </EntryBanner>
 
       <Section id="description">
         <SectionHeader>
@@ -71,7 +71,7 @@ function Page() {
         </SectionHeader>
         <SectionContent>
           {data.description ? (
-            <p className="font-heading text-lg/relaxed">{data.description}</p>
+            <p className="text-lg/relaxed text-pretty">{data.description}</p>
           ) : (
             <SectionEmpty>Aucune description française jusqu’à la génération {gen}.</SectionEmpty>
           )}

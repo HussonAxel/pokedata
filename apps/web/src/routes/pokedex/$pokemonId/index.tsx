@@ -1,14 +1,17 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
+import { Suspense, type ReactNode } from "react";
 
-import { StickyTabsBar } from "@/components/sticky-tabs-bar";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/motion/tabs";
+import Loader from "@/components/loader";
+import { PageContainer } from "@/components/page-container";
+import { SectionLink, PageSections } from "@/components/page-sections";
+import { missingEntry } from "@/features/played-game/missing-entry";
+import { playedGameIn } from "@/features/played-game/played-game";
 import {
   EggGroupsSection,
   ReproductionSection,
   TrainingSection,
 } from "@/features/pokedex/detail/breeding";
-import { playedGameIn } from "@/features/played-game/played-game";
 import { PokemonDetailProvider } from "@/features/pokedex/detail/context";
 import { EncountersSection } from "@/features/pokedex/detail/encounters";
 import { EvolutionSection } from "@/features/pokedex/detail/evolutions";
@@ -21,19 +24,20 @@ import {
   StatsSection,
   TypeRelationsSection,
 } from "@/features/pokedex/detail/overview";
-import { StrategyTab } from "@/features/pokedex/detail/strategy";
 import { PokemonHero } from "@/features/pokedex/detail/pokemon-hero";
+import { CombatSummary, StrategyTab } from "@/features/pokedex/detail/strategy";
 import { PokemonSprite } from "@/features/pokedex/pokemon-sprite";
 import {
   pokedexDetailOptions,
   pokedexIndexOptions,
   pokedexReferenceOptions,
 } from "@/features/pokedex/queries";
-import { DEFAULT_POKEMON_TAB, POKEMON_TABS, pokemonSearchSchema } from "@/features/pokedex/search";
+import { POKEMON_TABS, pokemonSearchSchema, type PokemonTab } from "@/features/pokedex/search";
+import { pokemonFormatsOptions } from "@/features/strategy/queries";
 
 export const Route = createFileRoute("/pokedex/$pokemonId/")({
   validateSearch: pokemonSearchSchema,
-  // La liste reste affichée à côté de la fiche : même données que `/pokedex`.
+  // La liste peut s'ouvrir à côté de la fiche : mêmes données que `/pokedex`.
   staticData: { itemsColumn: "pokemon", detail: true },
   loaderDeps: ({ search }) => ({ gen: search.gen }),
   loader: async ({ context, params, deps }) => {
@@ -43,12 +47,13 @@ export const Route = createFileRoute("/pokedex/$pokemonId/")({
       context.queryClient.ensureQueryData(
         pokedexDetailOptions({ identifier: params.pokemonId, ...scope }),
       ),
+      context.queryClient.ensureQueryData(pokemonFormatsOptions(params.pokemonId)),
       context.queryClient.ensureQueryData(pokedexIndexOptions(scope)),
       context.queryClient.ensureQueryData(pokedexReferenceOptions(scope)),
     ]);
 
     // Identifiant inconnu, ou variété qui n'existait pas à cette génération.
-    if (!detail) throw notFound();
+    if (!detail) throw missingEntry(deps.gen);
 
     return { name: detail.name };
   },
@@ -58,85 +63,93 @@ export const Route = createFileRoute("/pokedex/$pokemonId/")({
   component: Page,
 });
 
+/** Contenu de chaque partie ; les plus lourdes attendent d'approcher de l'écran. */
+const SECTIONS: Record<PokemonTab, { content: ReactNode; deferred?: boolean }> = {
+  apercu: {
+    content: (
+      <div className="grid items-start gap-4 @3xl/page:grid-cols-2 @5xl/page:grid-cols-3">
+        <StatsSection />
+        <TypeRelationsSection />
+        <div className="flex flex-col gap-4 @max-5xl/page:@3xl/page:col-span-2 @max-5xl/page:@3xl/page:grid @max-5xl/page:@3xl/page:grid-cols-2">
+          <AbilitiesSection />
+          <CombatSummary />
+        </div>
+      </div>
+    ),
+  },
+  famille: { content: <EvolutionSection /> },
+  attaques: { content: <MovesSection />, deferred: true },
+  strategie: {
+    content: (
+      <Suspense fallback={<Loader />}>
+        <StrategyTab />
+      </Suspense>
+    ),
+    deferred: true,
+  },
+  rencontres: { content: <EncountersSection />, deferred: true },
+  elevage: {
+    content: (
+      <div className="grid items-start gap-4 @3xl/page:grid-cols-2">
+        <TrainingSection />
+        <div className="flex flex-col gap-4">
+          <ReproductionSection />
+          <EggGroupsSection />
+        </div>
+      </div>
+    ),
+  },
+  medias: {
+    content: (
+      <>
+        <DescriptionSection />
+        <HistorySection />
+        <MediaSection />
+      </>
+    ),
+    deferred: true,
+  },
+};
+
+const PAGE_SECTIONS = POKEMON_TABS.map(([id, label]) => ({ id, label, ...SECTIONS[id] }));
+
 function Page() {
   const { pokemonId } = Route.useParams();
-  const { gen, jeu, onglet = DEFAULT_POKEMON_TAB } = Route.useSearch();
-  const navigate = Route.useNavigate();
+  const { gen, jeu, onglet } = Route.useSearch();
   const { data } = useSuspenseQuery(
     pokedexDetailOptions({ identifier: pokemonId, locale: "fr", generationId: gen }),
   );
 
   if (!data) return null;
 
-  const selectTab = (value: string) => {
-    const tab = POKEMON_TABS.find(([id]) => id === value)?.[0];
-    if (!tab) return;
-    void navigate({
-      search: (previous) => ({ ...previous, onglet: tab }),
-      replace: true,
-      resetScroll: false,
-    });
-  };
-
   return (
     <PokemonDetailProvider pokemon={data} gen={gen} game={jeu ?? playedGameIn(gen)}>
-      <main
-        id="contenu"
-        className="@container mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-4 px-5 py-5 @lg:gap-6 @lg:py-6 @2xl:px-8"
-      >
+      {/* La teinte du type principal colore les barres de toute la fiche. */}
+      <PageContainer data-type={data.types[0]?.identifier}>
         <PokemonHero />
-
-        <Tabs value={onglet} onValueChange={selectTab} className="relative flex flex-col gap-2">
-          <StickyTabsBar
-            tab={onglet}
-            reminder={
-              <>
-                <span className="max-w-48 truncate @max-lg:hidden">{data.name}</span>
-                <span className="[&_img]:size-8">
-                  <PokemonSprite pokemonId={data.id} />
-                </span>
-              </>
-            }
-          >
-            <TabsList aria-label="Sections de la fiche">
-              {POKEMON_TABS.map(([id, label]) => (
-                <TabsTrigger key={id} value={id}>
-                  {label}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </StickyTabsBar>
-          <TabsContent value="apercu" className="flex flex-col gap-6">
-            <AbilitiesSection />
-            <div className="grid items-start gap-6 @min-[48rem]:grid-cols-2">
-              <StatsSection />
-              <TypeRelationsSection />
-            </div>
-            <HistorySection />
-            <DescriptionSection />
-          </TabsContent>
-          <TabsContent value="famille" className="flex flex-col gap-6">
-            <EvolutionSection />
-            <div className="grid items-start gap-6 @3xl:grid-cols-2">
-              <TrainingSection />
-              <ReproductionSection />
-            </div>
-            <EggGroupsSection />
-          </TabsContent>
-          <TabsContent value="attaques" lazy className="flex flex-col gap-6">
-            <MovesSection />
-          </TabsContent>
-          <TabsContent value="strategie" lazy className="flex flex-col gap-6">
-            <StrategyTab />
-          </TabsContent>
-          <TabsContent value="rencontres" lazy className="flex flex-col gap-6">
-            <EncountersSection />
-          </TabsContent>
-          <TabsContent value="medias" lazy className="flex flex-col gap-6">
-            <MediaSection />
-          </TabsContent>
-        </Tabs>
-      </main>
+        <PageSections
+          label="Parties de la fiche"
+          target={onglet}
+          sections={PAGE_SECTIONS}
+          link={(id) => (
+            <SectionLink
+              from={Route.fullPath}
+              to="."
+              search={(previous) => ({ ...previous, onglet: id })}
+              replace
+              resetScroll={false}
+            />
+          )}
+          reminder={
+            <>
+              <span className="[&_img]:size-8">
+                <PokemonSprite pokemonId={data.id} />
+              </span>
+              <span className="max-w-48 truncate">{data.name}</span>
+            </>
+          }
+        />
+      </PageContainer>
     </PokemonDetailProvider>
   );
 }

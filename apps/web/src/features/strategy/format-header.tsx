@@ -1,13 +1,18 @@
+import { Button } from "@pokedata/ui/components/button";
 import { Link } from "@tanstack/react-router";
 
-import { PageHeader, PageMeta, PageTitle, PageTitleNote } from "@/components/page-header";
-import { formatEdition, formatSource } from "@/features/strategy/format";
-import { cn } from "@/lib/utils";
+import { PageHeader, PageMeta, PageTitle } from "@/components/page-header";
+import { formatFormatName, formatSource } from "@/features/strategy/format";
+
+const VIEWS = [
+  { to: "/strategie/formats/$formatId/usages", label: "Usages" },
+  { to: "/strategie/formats/$formatId/cores", label: "Duos" },
+] as const;
 
 /** En-tête commun aux pages d'un format, avec ses vues. */
 export function FormatHeader({
   format,
-  title,
+  view,
 }: {
   format: {
     id: string;
@@ -16,36 +21,29 @@ export function FormatHeader({
     battles: number;
     period: string | null;
   };
-  title: string;
+  view: (typeof VIEWS)[number]["label"];
 }) {
-  const tab = "rounded-md px-2 py-1 text-sm hover:bg-muted";
-
   return (
-    <PageHeader>
-      <PageTitle>
-        {title} <PageTitleNote>{formatEdition(format)}</PageTitleNote>
-      </PageTitle>
-      <PageMeta>
-        {format.name} · {formatSource(format)}
-      </PageMeta>
+    <div className="flex flex-wrap items-end justify-between gap-4">
+      <PageHeader>
+        <PageTitle>{formatFormatName(format, true)}</PageTitle>
+        <PageMeta>{formatSource(format)}</PageMeta>
+      </PageHeader>
       <nav aria-label="Vues du format" className="flex gap-1">
-        <Link
-          to="/strategie/formats/$formatId/usages"
-          params={{ formatId: format.id }}
-          className={tab}
-          activeProps={{ className: cn(tab, "bg-muted font-medium") }}
-        >
-          Usages
-        </Link>
-        <Link
-          to="/strategie/formats/$formatId/cores"
-          params={{ formatId: format.id }}
-          className={tab}
-          activeProps={{ className: cn(tab, "bg-muted font-medium") }}
-        >
-          Duos
-        </Link>
+        {VIEWS.map(({ to, label }) => (
+          <Button
+            key={to}
+            variant={label === view ? "default" : "ghost"}
+            size="sm"
+            nativeButton={false}
+            aria-current={label === view ? "page" : undefined}
+            data-cuelume-select=""
+            render={<Link to={to} params={{ formatId: format.id }} />}
+          >
+            {label}
+          </Button>
+        ))}
       </nav>
-    </PageHeader>
+    </div>
   );
 }

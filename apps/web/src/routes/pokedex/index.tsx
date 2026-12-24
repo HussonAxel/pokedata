@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { ListPlaceholder } from "@/components/list-placeholder";
+import { ListHeader } from "@/components/list-header";
 import { pokedexIndexOptions, pokedexReferenceOptions } from "@/features/pokedex/queries";
 import { pokedexSearchSchema } from "@/features/pokedex/search";
 
@@ -22,11 +22,12 @@ export const Route = createFileRoute("/pokedex/")({
   component: Page,
 });
 
-/** La liste est dans la colonne de gauche (voir `PokemonColumn`) ; ici, rien n'est encore ouvert. */
+/** En-tête de la page ; la liste elle-même est posée par la coquille (`PokemonColumn`). */
 function Page() {
   return (
-    <ListPlaceholder title="Pokédex national">
-      Choisissez un Pokémon dans la liste pour afficher sa fiche.
-    </ListPlaceholder>
+    <ListHeader title="Pokédex national" type="grass">
+      Toutes les espèces et leurs formes régionales. Filtrez par type ou par génération, puis ouvrez
+      une fiche.
+    </ListHeader>
   );
 }

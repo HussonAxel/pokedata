@@ -1,5 +1,4 @@
 import { Badge } from "@pokedata/ui/components/badge";
-import { Button } from "@pokedata/ui/components/button";
 import {
   Command,
   CommandDialog,
@@ -11,6 +10,7 @@ import {
   CommandLoading,
   CommandShortcut,
 } from "@pokedata/ui/components/command";
+import { Kbd } from "@pokedata/ui/components/kbd";
 import { cn } from "@pokedata/ui/lib/utils";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -130,17 +130,20 @@ export function SearchPalette() {
 
   return (
     <>
-      <Button
-        variant="ghost"
-        size="icon-sm"
+      {/* Un champ, pas une icône : c'est la première chose qu'on cherche. Sous `lg`, la barre du
+          bas porte le même accès. */}
+      <button
+        type="button"
         aria-label="Rechercher (/)"
-        title="Rechercher (/ ou Ctrl+K)"
+        className="hidden h-10 w-52 min-w-0 cursor-pointer items-center gap-2 rounded-full border border-input bg-card pr-2 pl-3.5 text-sm text-muted-foreground transition-colors outline-none hover:bg-accent focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/60 lg:flex xl:w-72"
         onPointerEnter={prefetch}
         onFocus={prefetch}
         onClick={show}
       >
-        <SearchIcon />
-      </Button>
+        <SearchIcon aria-hidden="true" className="size-4 shrink-0" />
+        <span className="min-w-0 flex-1 truncate text-left">Pokémon, attaque, objet…</span>
+        <Kbd>/</Kbd>
+      </button>
       <CommandDialog
         open={open}
         onOpenChange={(next, details) => {

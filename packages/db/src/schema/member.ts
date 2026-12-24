@@ -36,6 +36,23 @@ export const caughtPokemon = pgTable(
   (table) => [primaryKey({ columns: [table.userId, table.pokemonId] })],
 );
 
+/**
+ * Pokémon capturés dans un jeu donné (groupe de versions) : la collection d'un membre, partie par
+ * partie. `caught_pokemon` reste le Pokédex national, toutes parties confondues.
+ */
+export const gameCaughtPokemon = pgTable(
+  "game_caught_pokemon",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    versionGroupId: integer("version_group_id").notNull(),
+    pokemonId: integer("pokemon_id").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.versionGroupId, table.pokemonId] })],
+);
+
 /** Équipe de combat : jusqu'à six Pokémon, pensée pour une génération. */
 export const team = pgTable(
   "team",

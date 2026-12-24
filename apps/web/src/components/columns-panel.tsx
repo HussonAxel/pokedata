@@ -16,67 +16,42 @@ import {
 import { SPRING_LAYOUT } from "@/lib/ease";
 
 /**
- * Panneau à colonnes façon « Miller » : une liste mène à la suivante, puis à un
- * détail. Les colonnes sont côte à côte à partir de `xl` ; en dessous, seules
- * celles marquées `mobile` restent affichées, une à la fois.
+ * `page` : la liste est la page, sur toute la largeur. `side` : volet à côté d'une fiche, à
+ * partir de `xl` ; en dessous, la fiche prend toute la place.
  */
-export function ColumnsPanel({ className, ...props }: ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="columns-panel"
-      className={cn(
-        "flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl bg-card ring-1 ring-border backdrop-blur-xl",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
+export type ListLayout = "page" | "side";
 
-export function Columns({ className, ...props }: ComponentProps<"div">) {
-  return <div data-slot="columns" className={cn("flex min-h-0 flex-1", className)} {...props} />;
-}
-
+/** Liste d'éléments, seule sur sa page ou rangée à côté de la fiche ouverte. */
 export function Column({
-  mobile = false,
-  animate = true,
+  layout,
   className,
   ...props
-}: ComponentProps<"section"> & {
-  /** Reste visible sous `xl`, où une seule colonne s'affiche à la fois. */
-  mobile?: boolean;
-  /** Fondu à l'apparition de la colonne ; à couper pour un squelette qu'une vraie colonne remplace. */
-  animate?: boolean;
-}) {
+}: ComponentProps<"section"> & { layout: ListLayout }) {
   return (
     <section
       data-slot="column"
+      data-layout={layout}
+      id={layout === "side" ? "items-list" : undefined}
       className={cn(
-        "min-h-0 min-w-0 flex-col border-r border-dashed last:border-r-0",
-        animate &&
-          "animate-in fade-in-0 slide-in-from-left-2 duration-200 motion-reduce:animate-none",
-        mobile ? "flex flex-1" : "hidden xl:flex",
+        "group/column @container min-h-0 min-w-0 flex-col",
+        layout === "page"
+          ? "mx-auto flex w-full max-w-7xl flex-1 px-1 sm:px-3"
+          : "my-2 ml-5 hidden w-88 shrink-0 animate-in overflow-hidden rounded-3xl bg-card elevated duration-200 fade-in-0 slide-in-from-left-2 motion-reduce:animate-none xl:flex",
         className,
       )}
       {...props}
     />
   );
 }
-
-/**
- * Largeur d'une colonne de liste à partir de `xl` : sans détail ouvert (`mobile`),
- * elle partage l'espace libre avec le contenu ; à l'ouverture d'un détail, elle
- * se resserre en glissant jusqu'à 20rem. Seul `flex-grow` change, ce qui
- * s'interpole, contrairement à un passage de `flex-1` à une largeur fixe.
- */
-export const LIST_COLUMN_WIDTH =
-  "w-full xl:shrink-0 xl:basis-80 transition-[flex-grow] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none";
 
 export function ColumnHeader({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="column-header"
-      className={cn("flex shrink-0 items-center gap-2 border-b border-dashed p-3", className)}
+      className={cn(
+        "flex shrink-0 items-center gap-2 p-2 group-data-[layout=side]/column:border-b group-data-[layout=side]/column:p-3",
+        className,
+      )}
       {...props}
     />
   );
@@ -91,7 +66,7 @@ export function ColumnBody({ className, children, ...props }: ComponentProps<typ
 }
 
 /** Hauteur de chaque taille de ligne (voir les variantes `row` dans `item.tsx`). */
-const ROW_HEIGHT = { row: 40, "row-lg": 48, "row-xl": 80 } as const;
+const ROW_HEIGHT = { row: 44, "row-lg": 56, "row-xl": 80 } as const;
 
 type RowSize = keyof typeof ROW_HEIGHT;
 
@@ -139,8 +114,8 @@ export function ColumnList({
           transition={jump ? { duration: 0 } : SPRING_LAYOUT}
           style={{ "--row-height": `${height}px` } as CSSProperties}
           className={cn(
-            "pointer-events-none absolute inset-x-2 top-2 h-(--row-height) rounded-lg bg-foreground",
-            size === "row-xl" && "rounded-xl",
+            "pointer-events-none absolute inset-x-2 top-2 h-(--row-height) rounded-xl bg-foreground",
+            size === "row-xl" && "rounded-2xl",
           )}
         />
         {children}
@@ -149,7 +124,7 @@ export function ColumnList({
   );
 }
 
-/** Ligne d'une colonne ; l'élément sélectionné s'inverse comme dans catalog.design. */
+/** Ligne d'une liste ; l'élément sélectionné s'inverse. */
 export function ColumnItem({
   selected = false,
   card = false,
@@ -184,7 +159,7 @@ export function ColumnItem({
             aria-hidden="true"
             className="ml-auto size-4 shrink-0 opacity-50 group-data-selected/item:hidden"
           />
-          {/* Ligne sélectionnée : le point rouge signal remplace le chevron (docs/design.md). */}
+          {/* Ligne sélectionnée : un point corail remplace le chevron. */}
           <span
             aria-hidden="true"
             className="mr-1 ml-auto hidden size-1.5 shrink-0 rounded-full bg-signal group-data-selected/item:block"

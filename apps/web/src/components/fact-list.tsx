@@ -1,7 +1,7 @@
 import { cn } from "@pokedata/ui/lib/utils";
 import type { ComponentProps, ReactNode } from "react";
 
-/** Liste de faits « libellé : valeur », libellés en mono capitales. */
+/** Liste de faits « libellé : valeur », libellé discret au-dessus. */
 export function FactList({ className, ...props }: ComponentProps<"dl">) {
   return <dl className={cn("grid gap-x-6 gap-y-4", className)} {...props} />;
 }
@@ -17,7 +17,7 @@ export function Fact({
 }) {
   return (
     <div className={cn("flex min-w-0 flex-col gap-1", className)}>
-      <dt className="label-mono text-muted-foreground">{label}</dt>
+      <dt className="caption text-muted-foreground">{label}</dt>
       <dd className="font-medium wrap-anywhere">{children}</dd>
     </div>
   );

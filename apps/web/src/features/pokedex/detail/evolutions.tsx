@@ -138,8 +138,8 @@ function OtherForms() {
   if (!varieties.length && !forms.length) return null;
 
   return (
-    <div id="formes" className="flex flex-col gap-3 border-t border-dashed pt-4">
-      <h3 className="label-mono text-center text-muted-foreground">
+    <div id="formes" className="flex flex-col gap-3 border-t pt-4">
+      <h3 className="caption text-center text-muted-foreground">
         Autres formes de {pokemon.speciesName}
       </h3>
       <ul className="flex flex-wrap justify-center gap-3">

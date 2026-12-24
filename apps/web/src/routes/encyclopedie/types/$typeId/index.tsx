@@ -7,12 +7,13 @@ import {
   TableRow,
 } from "@pokedata/ui/components/table";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Link, createFileRoute, notFound } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 
 import { CardGrid, CardGridItem } from "@/components/card-grid";
+import { EntryBanner } from "@/components/entry-banner";
 import { PageContainer } from "@/components/page-container";
-import { PageHeader, PageMeta, PageTitle, PageTitleNote } from "@/components/page-header";
+import { PageMeta, PageTitle, PageTitleNote } from "@/components/page-header";
 import {
   Section,
   SectionContent,
@@ -23,12 +24,12 @@ import {
 } from "@/components/section";
 import { formatDamageClass, formatValue } from "@/features/encyclopedia/format";
 import { typeDetailOptions } from "@/features/encyclopedia/queries";
+import { missingEntry } from "@/features/played-game/missing-entry";
 import { PokemonLinkCard } from "@/features/pokedex/pokemon-link-card";
 import { generationSearchSchema } from "@/features/pokedex/search";
-import { TypeBadge, typeTint } from "@/features/pokedex/type-badge";
+import { TypeBadge } from "@/features/pokedex/type-badge";
 import { TypeRelations } from "@/features/pokedex/type-relations";
 import { ItemDescription } from "@pokedata/ui/components/item";
-import { cn } from "@pokedata/ui/lib/utils";
 
 export const Route = createFileRoute("/encyclopedie/types/$typeId/")({
   validateSearch: z.object({
@@ -39,7 +40,7 @@ export const Route = createFileRoute("/encyclopedie/types/$typeId/")({
     const detail = await context.queryClient.ensureQueryData(
       typeDetailOptions({ identifier: params.typeId, locale: "fr", generationId: deps.gen }),
     );
-    if (!detail) throw notFound();
+    if (!detail) throw missingEntry(deps.gen);
     return { name: detail.name };
   },
   head: ({ loaderData }) => ({
@@ -59,23 +60,16 @@ function Page() {
   const pure = data.pokemon.filter((entry) => entry.slot === 1).length;
 
   return (
-    <PageContainer>
-      <div className="flex items-end gap-5">
-        <div
-          className={cn(
-            "grid size-24 shrink-0 place-items-center rounded-xl",
-            typeTint(data.identifier),
-          )}
-        >
-          <TypeBadge identifier={data.identifier} label={data.name} />
-        </div>
-        <PageHeader>
-          <PageTitle>
-            {data.name} <PageTitleNote>Gen {gen}</PageTitleNote>
-          </PageTitle>
-          <PageMeta>Apparu en génération {data.introducedIn}</PageMeta>
-        </PageHeader>
-      </div>
+    <PageContainer data-type={data.identifier}>
+      <EntryBanner
+        type={data.identifier}
+        media={<TypeBadge identifier={data.identifier} label={data.name} />}
+      >
+        <PageTitle>
+          {data.name} <PageTitleNote>Gen {gen}</PageTitleNote>
+        </PageTitle>
+        <PageMeta>Apparu en génération {data.introducedIn}</PageMeta>
+      </EntryBanner>
 
       <Section id="relations">
         <SectionHeader>

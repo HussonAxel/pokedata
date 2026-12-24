@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { ListPlaceholder } from "@/components/list-placeholder";
+import { ListHeader } from "@/components/list-header";
 import { itemListOptions } from "@/features/encyclopedia/queries";
 import { encyclopediaSearchSchema } from "@/features/encyclopedia/search";
 
@@ -19,8 +19,8 @@ export const Route = createFileRoute("/encyclopedie/objets/")({
 
 function Page() {
   return (
-    <ListPlaceholder title="Objets">
-      Choisissez un objet dans la liste pour afficher sa fiche.
-    </ListPlaceholder>
+    <ListHeader title="Objets" type="electric">
+      Objets, baies et machines, avec leur effet et leur catégorie.
+    </ListHeader>
   );
 }

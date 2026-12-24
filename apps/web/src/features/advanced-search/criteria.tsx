@@ -77,7 +77,7 @@ export function Criteria({
         <SectionTitle>
           Critères
           {activeCount ? (
-            <span className="ml-2 font-mono text-xs text-muted-foreground tabular-nums">
+            <span className="ml-2 text-xs text-muted-foreground tabular-nums">
               {activeCount}
               <span className="sr-only"> actifs</span>
             </span>
@@ -214,7 +214,7 @@ function StatCriteria({
 
   return (
     <section className="flex flex-col gap-1.5">
-      <h3 className="label-mono px-1 text-muted-foreground">Statistiques de base</h3>
+      <h3 className="caption px-1 text-muted-foreground">Statistiques de base</h3>
       <div className="grid gap-x-8 gap-y-2 @lg:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-1">
         {stats.map((stat) => {
           const range = ranges.find((entry) => entry.stat === stat) ?? { min: null, max: null };

@@ -117,7 +117,7 @@ export function TypeChartGrid({
                 >
                   <motion.span
                     className={cn(
-                      "data-chart-cell-surface pointer-events-none absolute inset-0.5 grid place-items-center rounded-xs font-mono font-semibold tabular-nums",
+                      "data-chart-cell-surface pointer-events-none absolute inset-0.5 grid place-items-center rounded-xs font-semibold tabular-nums",
                       // Les glyphes ½ et ¼ sont dessinés en petit : un cran au-dessus pour rester lisibles.
                       factor > 0 && factor < 100 ? "text-base" : "text-xs",
                     )}
@@ -193,7 +193,7 @@ export function TypeChartGrid({
             >
               <motion.span
                 className={cn(
-                  "data-chart-cell-content pointer-events-none absolute inset-0.5 grid place-items-center rounded-xs font-mono text-xs font-semibold tabular-nums",
+                  "data-chart-cell-content pointer-events-none absolute inset-0.5 grid place-items-center rounded-xs text-xs font-semibold tabular-nums",
                   same(hot, y, COVERAGE) ? "bg-background" : "bg-foreground/5",
                 )}
                 // une case neutre sous le chiffre coloré : une teinte de la même

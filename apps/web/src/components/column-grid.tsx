@@ -9,13 +9,28 @@ const LIST_INSET = 8;
 export const GRID_GAP = 8;
 
 /**
- * Nombre de cartes par ligne que tient la liste. Une colonne large (aucune fiche
- * ouverte) devient une grille ; resserrée à côté d'une fiche, elle reste une liste.
- * `null` tant que la colonne n'est pas mesurée : sur le serveur et au premier rendu.
+ * Largeur minimale d'une carte. Un nombre de pixels, ou une part de la liste entre deux bornes :
+ * les cartes grandissent alors avec l'écran au lieu de seulement se multiplier.
+ */
+export type ItemWidth = number | { min: number; share: number; max: number };
+
+const itemWidthIn = (width: number, item: ItemWidth) =>
+  typeof item === "number" ? item : Math.min(item.max, Math.max(item.min, width * item.share));
+
+/** La même règle en CSS, dans un conteneur `@container` de la largeur de la liste. */
+const itemWidthCss = (item: ItemWidth) =>
+  typeof item === "number"
+    ? `${item}px`
+    : `clamp(${item.min}px, ${item.share * 100}cqw, ${item.max}px)`;
+
+/**
+ * Nombre de cartes par ligne que tient la liste. Une liste large devient une grille ; resserrée
+ * à côté d'une fiche, elle reste une liste.
+ * `null` tant qu'elle n'est pas mesurée : sur le serveur et au premier rendu.
  */
 export function useGridLanes(
   viewport: HTMLElement | null,
-  minItemWidth: number,
+  minItemWidth: ItemWidth,
   maxLanes = Infinity,
 ) {
   const [lanes, setLanes] = useState<number | null>(null);
@@ -25,7 +40,8 @@ export function useGridLanes(
     const observer = new ResizeObserver(([entry]) => {
       if (!entry) return;
       const width = entry.contentRect.width - 2 * LIST_INSET;
-      const fit = Math.floor((width + GRID_GAP) / (minItemWidth + GRID_GAP));
+      const item = itemWidthIn(entry.contentRect.width, minItemWidth);
+      const fit = Math.floor((width + GRID_GAP) / (item + GRID_GAP));
       setLanes(Math.max(1, Math.min(maxLanes, fit)));
     });
     observer.observe(viewport);
@@ -62,6 +78,29 @@ export function useCenteredSelection({
   }, [viewport, layout]);
 }
 
+/** Où en était chaque liste quand on l'a quittée, le temps de la visite. */
+const listOffsets = new Map<string, number>();
+
+/**
+ * Rouvrir une liste (retour depuis une fiche) la retrouve là où on l'avait laissée. `null` pour
+ * une liste à côté d'une fiche : `useCenteredSelection` y montre la ligne ouverte.
+ */
+export function useListMemory(
+  viewport: HTMLElement | null,
+  lanes: number | null,
+  key: string | null,
+) {
+  const measured = lanes !== null;
+  useEffect(() => {
+    if (!viewport || !measured || key === null) return;
+    const offset = listOffsets.get(key);
+    if (offset) viewport.scrollTo({ top: offset });
+    const save = () => listOffsets.set(key, viewport.scrollTop);
+    viewport.addEventListener("scroll", save, { passive: true });
+    return () => viewport.removeEventListener("scroll", save);
+  }, [viewport, measured, key]);
+}
+
 /**
  * Liste virtualisée d'une colonne, en grille quand `lanes > 1`. En liste, la
  * sélection est l'indicateur glissant de `ColumnList` ; en grille, chaque carte
@@ -89,7 +128,7 @@ export function ColumnGrid({
   gap: number;
   selectedIndex: number;
   /** Largeur minimale d'une carte, celle donnée à `useGridLanes` ; ne sert qu'avant la mesure. */
-  minItemWidth?: number;
+  minItemWidth?: ItemWidth;
   /** Cartes même sur une seule colonne (cartes compactes, hors des hauteurs de `ColumnList`). */
   grid?: boolean;
   renderItem: (index: number) => ReactNode;
@@ -98,7 +137,7 @@ export function ColumnGrid({
     return (
       <ul
         className="grid grid-cols-[repeat(auto-fill,minmax(var(--item-width),1fr))] gap-2 p-2"
-        style={{ "--item-width": `${minItemWidth}px` } as CSSProperties}
+        style={{ "--item-width": itemWidthCss(minItemWidth) } as CSSProperties}
       >
         {virtualizer.getVirtualItems().map((row) => (
           <li

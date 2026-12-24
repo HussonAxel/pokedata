@@ -43,7 +43,7 @@ const tableRowVariants = cva(
   {
     variants: {
       variant: {
-        default: "border-b border-dashed",
+        default: "border-b",
         // Suivie d'une ligne de note (`TableCell variant="note"`) : pas de filet entre les deux.
         annotated: "border-0",
       },
@@ -74,7 +74,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
     <th
       data-slot="table-head"
       className={cn(
-        "label-mono h-10 px-2 text-left align-middle whitespace-nowrap text-muted-foreground [&:has([role=checkbox])]:pr-0",
+        "caption h-10 px-3 text-left align-middle whitespace-nowrap text-muted-foreground [&:has([role=checkbox])]:pr-0",
         className,
       )}
       {...props}
@@ -82,23 +82,26 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
   );
 }
 
-const tableCellVariants = cva("p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0", {
-  variants: {
-    variant: {
-      default: "",
-      // Libellé principal d'une ligne.
-      label: "font-medium",
-      muted: "text-muted-foreground",
-      // Valeur chiffrée : mono, alignée à droite (docs/design.md).
-      numeric: "text-right font-mono tabular-nums",
-      // Texte qui complète la ligne du dessus, sur toute la largeur.
-      note: "pt-0 text-xs/relaxed whitespace-normal text-muted-foreground",
+const tableCellVariants = cva(
+  "px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0",
+  {
+    variants: {
+      variant: {
+        default: "",
+        // Libellé principal d'une ligne.
+        label: "font-medium",
+        muted: "text-muted-foreground",
+        // Valeur chiffrée : mono, alignée à droite (docs/design.md).
+        numeric: "text-right tabular-nums",
+        // Texte qui complète la ligne du dessus, sur toute la largeur.
+        note: "pt-0 text-xs/relaxed whitespace-normal text-muted-foreground",
+      },
+    },
+    defaultVariants: {
+      variant: "default",
     },
   },
-  defaultVariants: {
-    variant: "default",
-  },
-});
+);
 
 function TableCell({
   className,

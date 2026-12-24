@@ -1,6 +1,5 @@
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@pokedata/ui/components/input-group";
 import { ItemContent, ItemDescription, ItemTitle } from "@pokedata/ui/components/item";
-import { cn } from "@pokedata/ui/lib/utils";
 import { useNavigate, useRouterState, useSearch } from "@tanstack/react-router";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { SearchIcon } from "lucide-react";
@@ -13,14 +12,20 @@ import {
   type ReactNode,
 } from "react";
 
-import { ColumnGrid, GRID_GAP, useCenteredSelection, useGridLanes } from "@/components/column-grid";
+import {
+  ColumnGrid,
+  GRID_GAP,
+  useCenteredSelection,
+  useGridLanes,
+  useListMemory,
+} from "@/components/column-grid";
 import {
   Column,
   ColumnBody,
   ColumnEmpty,
   ColumnHeader,
   ColumnItem,
-  LIST_COLUMN_WIDTH,
+  type ListLayout,
 } from "@/components/columns-panel";
 import { GenerationSelect } from "@/components/generation-select";
 import { LATEST_GENERATION } from "@/features/pokedex/search";
@@ -28,12 +33,12 @@ import { matchesSearch, normalizeSearch, searchText } from "@/lib/text-search";
 
 const ALL_GENERATIONS = Array.from({ length: LATEST_GENERATION }, (_, index) => index + 1);
 
-const ROW_HEIGHT = 48;
+const ROW_HEIGHT = 56;
 /** En grille, les cartes laissent la place à deux lignes de détail. */
 const CARD_HEIGHT = 80;
 const LIST_PADDING = 8;
 /** Largeur minimale d'une carte quand la liste s'affiche en grille. */
-const CARD_MIN_WIDTH = 190;
+const CARD_MIN_WIDTH = 220;
 /** Au-delà, les cartes s'élargissent plutôt que de se multiplier. */
 const MAX_LANES = 5;
 
@@ -51,8 +56,7 @@ export type CatalogEntry = {
 };
 
 /**
- * Troisième colonne d'une section de l'encyclopédie : une liste filtrable dont
- * chaque ligne ouvre une fiche. Comme la liste du Pokédex, la recherche vit dans
+ * Liste filtrable d'une section de l'encyclopédie, dont chaque ligne ouvre une fiche. Comme la liste du Pokédex, la recherche vit dans
  * l'URL (`q`) et seules les lignes visibles existent dans le DOM.
  */
 export function CatalogColumn({
@@ -62,9 +66,7 @@ export function CatalogColumn({
   renderLink,
   showGeneration = true,
   generations = ALL_GENERATIONS,
-  mobile,
-  className,
-  onSelect,
+  layout,
 }: {
   /** Préfixe des fiches (`/encyclopedie/talents`) : sert à repérer la ligne ouverte. */
   basePath: string;
@@ -72,14 +74,12 @@ export function CatalogColumn({
   label: string;
   entries: CatalogEntry[];
   /** Lien vers la fiche d'une ligne ; la ligne en garde le rendu. */
-  renderLink: (entry: CatalogEntry, onSelect?: () => void) => ReactElement;
+  renderLink: (entry: CatalogEntry) => ReactElement;
   /** Sélecteur de génération ; inutile pour une liste qui ne dépend pas du catalogue officiel. */
   showGeneration?: boolean;
   /** Générations proposées ; toutes par défaut. */
   generations?: number[];
-  mobile: boolean;
-  className?: string;
-  onSelect?: () => void;
+  layout: ListLayout;
 }) {
   const { q, gen = LATEST_GENERATION } = useSearch({ strict: false });
   const navigate = useNavigate();
@@ -102,7 +102,8 @@ export function CatalogColumn({
   }, [entries, deferredQuery]);
 
   const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
-  const lanes = useGridLanes(viewport, CARD_MIN_WIDTH, MAX_LANES) ?? 1;
+  const measuredLanes = useGridLanes(viewport, CARD_MIN_WIDTH, MAX_LANES);
+  const lanes = measuredLanes ?? 1;
   const virtualizer = useVirtualizer({
     count: filtered.length,
     getScrollElement: () => viewport,
@@ -127,6 +128,11 @@ export function CatalogColumn({
 
   const selectedIndex = filtered.findIndex((entry) => entry.identifier === selectedIdentifier);
   useCenteredSelection({ virtualizer, viewport, selectedIndex, layout: `${lanes}` });
+  useListMemory(
+    viewport,
+    measuredLanes,
+    layout === "page" ? `${basePath}?${gen}&${q ?? ""}` : null,
+  );
 
   const setQuery = (value: string) =>
     navigate({
@@ -137,13 +143,9 @@ export function CatalogColumn({
     });
 
   return (
-    <Column
-      id={onSelect ? undefined : "items-list"}
-      mobile={mobile}
-      className={cn(LIST_COLUMN_WIDTH, className)}
-    >
+    <Column layout={layout}>
       <ColumnHeader>
-        <InputGroup className="min-w-0 flex-1">
+        <InputGroup className="max-w-md min-w-0 flex-1">
           <InputGroupAddon align="inline-start">
             <SearchIcon aria-hidden="true" />
           </InputGroupAddon>
@@ -155,10 +157,6 @@ export function CatalogColumn({
             onChange={(event) => void setQuery(event.target.value)}
           />
         </InputGroup>
-        {/* Le compte n'est plus affiché, mais reste annoncé aux lecteurs d'écran. */}
-        <p className="sr-only" aria-live="polite">
-          {filtered.length} {label}
-        </p>
         {showGeneration ? (
           <GenerationSelect
             label="Génération"
@@ -174,6 +172,12 @@ export function CatalogColumn({
             }
           />
         ) : null}
+        <p
+          className="shrink-0 px-2 caption text-muted-foreground group-data-[layout=side]/column:sr-only @max-lg:sr-only"
+          aria-live="polite"
+        >
+          {filtered.length.toLocaleString("fr-FR")} {label}
+        </p>
       </ColumnHeader>
 
       {filtered.length === 0 ? (
@@ -196,7 +200,7 @@ export function CatalogColumn({
                   size={lanes > 1 ? "row-xl" : "row-lg"}
                   selected={entry.identifier === selectedIdentifier}
                   card={lanes > 1}
-                  render={renderLink(entry, onSelect)}
+                  render={renderLink(entry)}
                 >
                   {/* Pas d'`ItemMedia` : il s'aligne sur le titre, l'icône doit rester centrée sur la ligne. */}
                   {entry.media ? (

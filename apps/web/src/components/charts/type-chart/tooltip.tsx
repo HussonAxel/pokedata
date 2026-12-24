@@ -44,7 +44,7 @@ export function TypeChartTooltip({
               <>
                 <span className="text-muted-foreground">{tipLabel}</span>
                 <span
-                  className="data-chart-tooltip-value font-mono tabular-nums"
+                  className="data-chart-tooltip-value tabular-nums"
                   style={
                     {
                       "--data-chart-tooltip-color":

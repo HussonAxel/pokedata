@@ -23,7 +23,7 @@ const tooltipContentVariants = cva(
       variant: {
         default: "max-w-xs rounded-lg bg-foreground px-3 py-1.5 text-xs text-background",
         /** Contenu riche (titre, détails) : surface de popover plutôt qu'infobulle inversée. */
-        card: "max-w-64 rounded-lg border bg-popover p-4 text-left text-sm whitespace-normal text-popover-foreground shadow-md",
+        card: "max-w-64 rounded-2xl border bg-popover p-4 text-left text-sm whitespace-normal text-popover-foreground shadow-md",
       },
     },
     defaultVariants: { variant: "default" },

@@ -1,28 +1,24 @@
 import { createContext, use, useState, type ReactNode } from "react";
 
 type ShellLayoutContextValue = {
-  state: { listHidden: boolean };
-  actions: { toggleList: () => void };
+  state: {
+    /** Choix du visiteur ; `null` tant qu'il n'a rien demandé : chaque liste a son réglage. */
+    listOpen: boolean | null;
+  };
+  actions: { setListOpen: (open: boolean) => void };
 };
 
 const ShellLayoutContext = createContext<ShellLayoutContextValue | null>(null);
 
 /**
- * État d'affichage de la coquille, partagé entre le rail, les colonnes et la
- * barre d'outils d'une fiche. Seul ce fournisseur sait comment il est stocké.
+ * État d'affichage de la coquille, partagé entre la liste et la barre d'outils d'une fiche.
+ * Seul ce fournisseur sait comment il est stocké.
  */
 export function ShellLayoutProvider({ children }: { children: ReactNode }) {
-  const [listHidden, setListHidden] = useState(false);
+  const [listOpen, setListOpen] = useState<boolean | null>(null);
 
   return (
-    <ShellLayoutContext
-      value={{
-        state: { listHidden },
-        actions: {
-          toggleList: () => setListHidden((value) => !value),
-        },
-      }}
-    >
+    <ShellLayoutContext value={{ state: { listOpen }, actions: { setListOpen } }}>
       {children}
     </ShellLayoutContext>
   );

@@ -1,12 +1,13 @@
 import { Badge } from "@pokedata/ui/components/badge";
 import { ItemDescription } from "@pokedata/ui/components/item";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { EyeOffIcon } from "lucide-react";
 
 import { CardGrid, CardGridItem } from "@/components/card-grid";
+import { EntryBanner } from "@/components/entry-banner";
 import { PageContainer } from "@/components/page-container";
-import { PageHeader, PageMeta, PageTitle, PageTitleNote } from "@/components/page-header";
+import { PageMeta, PageTitle, PageTitleNote } from "@/components/page-header";
 import {
   Section,
   SectionContent,
@@ -18,6 +19,7 @@ import {
 import { EffectSection } from "@/features/encyclopedia/effect-section";
 import { talentDetailOptions, talentListOptions } from "@/features/encyclopedia/queries";
 import { encyclopediaSearchSchema } from "@/features/encyclopedia/search";
+import { missingEntry } from "@/features/played-game/missing-entry";
 import { formatAbilitySlot } from "@/features/pokedex/detail-format";
 import { PokemonLinkCard } from "@/features/pokedex/pokemon-link-card";
 
@@ -33,7 +35,7 @@ export const Route = createFileRoute("/encyclopedie/talents/$talentId/")({
       ),
       context.queryClient.ensureQueryData(talentListOptions(scope)),
     ]);
-    if (!detail) throw notFound();
+    if (!detail) throw missingEntry(deps.gen);
     return { name: detail.name };
   },
   head: ({ loaderData }) => ({
@@ -54,19 +56,19 @@ function Page() {
 
   return (
     <PageContainer className="max-w-5xl">
-      <PageHeader>
+      <EntryBanner type="psychic">
         <PageTitle>
           {data.name} <PageTitleNote>Gen {gen}</PageTitleNote>
         </PageTitle>
         <PageMeta>Apparu en génération {data.introducedIn}</PageMeta>
-      </PageHeader>
+      </EntryBanner>
       <Section id="description">
         <SectionHeader>
           <SectionTitle>Description</SectionTitle>
         </SectionHeader>
         <SectionContent>
           {data.description ? (
-            <p className="font-heading text-lg/relaxed">{data.description}</p>
+            <p className="text-lg/relaxed text-pretty">{data.description}</p>
           ) : (
             <SectionEmpty>
               Aucune description française disponible pour cette génération.

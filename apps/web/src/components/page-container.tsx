@@ -10,7 +10,7 @@ export function PageContainer({ className, ...props }: ComponentProps<"main">) {
     <main
       id="contenu"
       className={cn(
-        "@container/page mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-8 px-5 py-6 @2xl:px-8",
+        "@container/page mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-6 px-4 py-4 sm:px-6 sm:py-5",
         className,
       )}
       {...props}

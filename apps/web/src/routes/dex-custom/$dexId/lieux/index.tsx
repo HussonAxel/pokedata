@@ -1,6 +1,6 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 
-import { ListPlaceholder } from "@/components/list-placeholder";
+import { ListHeader } from "@/components/list-header";
 import { customDexLocationsOptions } from "@/features/custom-dex/queries";
 import { customDexSearchSchema } from "@/features/custom-dex/search";
 
@@ -22,9 +22,8 @@ function Page() {
   const { title } = Route.useLoaderData();
 
   return (
-    <ListPlaceholder title={`Lieux de capture · ${title}`}>
-      Choisissez un lieu dans la liste pour voir ses Pokémon sauvages, leurs niveaux et leurs taux
-      de rencontre.
-    </ListPlaceholder>
+    <ListHeader title="Lieux de capture" type="ground">
+      Les Pokémon sauvages de {title}, lieu par lieu, avec leurs niveaux et leurs taux.
+    </ListHeader>
   );
 }

@@ -61,7 +61,7 @@ function MissionCard({
         />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="flex flex-wrap items-baseline gap-2">
-            <span className="label-mono text-muted-foreground">{KIND_LABELS[mission.kind]}</span>
+            <span className="caption text-muted-foreground">{KIND_LABELS[mission.kind]}</span>
             <span className="font-mono text-xs text-muted-foreground">
               {REGIONS[mission.region - 1]}
             </span>
@@ -183,7 +183,7 @@ export function MissionsView({ state, dex, apply }: { state: GameState; dex: Dex
 
       <aside className="flex flex-col gap-4 rounded-xl border bg-card p-4 lg:self-start">
         <section className="flex flex-col gap-1.5">
-          <h3 className="label-mono text-muted-foreground">Équipe de secours</h3>
+          <h3 className="caption text-muted-foreground">Équipe de secours</h3>
           <p className="font-heading text-2xl font-medium">Rang {current.name}</p>
           <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-muted">
             <div
@@ -196,7 +196,7 @@ export function MissionsView({ state, dex, apply }: { state: GameState; dex: Dex
           </p>
         </section>
         <section className="flex flex-col gap-1.5">
-          <h3 className="label-mono text-muted-foreground">Objets clés</h3>
+          <h3 className="caption text-muted-foreground">Objets clés</h3>
           {keyItems.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               Aucun pour l'instant. Les missions spéciales en rapportent.
@@ -227,7 +227,7 @@ export function MissionsView({ state, dex, apply }: { state: GameState; dex: Dex
         </section>
         {log.length > 0 && (
           <section className="flex flex-col gap-1.5">
-            <h3 className="label-mono text-muted-foreground">Dernières missions</h3>
+            <h3 className="caption text-muted-foreground">Dernières missions</h3>
             <ul className="flex flex-col gap-1 text-xs text-muted-foreground">
               {log.map((line, index) => (
                 <li key={index}>{line}</li>

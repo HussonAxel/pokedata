@@ -9,15 +9,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@pokedata/ui/components/dropdown-menu";
-import { useNavigate, useRouter, useSearch } from "@tanstack/react-router";
 import { Gamepad2Icon } from "lucide-react";
 
-import {
-  PLAYABLE_GAMES,
-  defaultGeneration,
-  usePlayedGame,
-  writePlayedGame,
-} from "@/features/played-game/played-game";
+import { PLAYABLE_GAMES, usePlayedGame } from "@/features/played-game/played-game";
+import { useChooseGame } from "@/features/played-game/use-choose-game";
 import { VERSION_GROUPS } from "@/features/pokedex/game-version";
 
 const NO_GAME = 0;
@@ -28,26 +23,10 @@ const NO_GAME = 0;
  * la même chose à tout le monde.
  */
 export function PlayedGameMenu() {
-  const router = useRouter();
-  const navigate = useNavigate();
-  const { gen } = useSearch({ strict: false });
+  const choose = useChooseGame();
   const played = usePlayedGame();
   const selected = played?.id ?? NO_GAME;
   const game = VERSION_GROUPS[selected];
-
-  const select = async (id: number) => {
-    writePlayedGame(id === NO_GAME ? null : id);
-    // La page ouverte suit le choix si elle dépend d'une génération.
-    if (gen !== undefined) {
-      await navigate({
-        to: ".",
-        search: (previous) => ({ ...previous, gen: defaultGeneration(), jeu: undefined }),
-        replace: true,
-        resetScroll: false,
-      });
-    }
-    await router.invalidate();
-  };
 
   return (
     <DropdownMenu>
@@ -69,18 +48,20 @@ export function PlayedGameMenu() {
       <DropdownMenuContent align="end" className="w-64">
         <DropdownMenuRadioGroup
           value={selected}
-          onValueChange={(value: number) => void select(value)}
+          onValueChange={(value: number) => void choose(value === NO_GAME ? null : value)}
         >
           <DropdownMenuGroup>
             <DropdownMenuLabel>Le site s’adapte au jeu choisi</DropdownMenuLabel>
-            <DropdownMenuRadioItem value={NO_GAME}>Jeux les plus récents</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value={NO_GAME} closeOnClick>
+              Jeux les plus récents
+            </DropdownMenuRadioItem>
           </DropdownMenuGroup>
           {[...PLAYABLE_GAMES].reverse().map(({ generation, games }) => (
             <DropdownMenuGroup key={generation}>
               <DropdownMenuSeparator />
               <DropdownMenuLabel>Génération {generation}</DropdownMenuLabel>
               {games.map((id) => (
-                <DropdownMenuRadioItem key={id} value={id}>
+                <DropdownMenuRadioItem key={id} value={id} closeOnClick>
                   {VERSION_GROUPS[id]?.name}
                 </DropdownMenuRadioItem>
               ))}

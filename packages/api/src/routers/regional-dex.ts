@@ -4,8 +4,10 @@ import {
   pokedexName,
   pokedexVersionGroup,
   pokemon,
+  pokemonType,
   species,
   speciesName,
+  type,
   versionGroup,
 } from "@pokedata/db/schema/catalog";
 import { and, asc, eq, ne, sql } from "drizzle-orm";
@@ -75,6 +77,10 @@ const detail = publicProcedure
         pokemonId: pokemon.id,
         identifier: pokemon.identifier,
         name: speciesName.name,
+        types: sql<string[]>`coalesce(
+          array_agg(${type.identifier} order by ${pokemonType.slot}) filter (where ${type.identifier} is not null),
+          '{}'
+        )`,
       })
       .from(pokedexEntry)
       .innerJoin(species, eq(species.id, pokedexEntry.speciesId))
@@ -83,7 +89,16 @@ const detail = publicProcedure
         and(eq(speciesName.speciesId, species.id), eq(speciesName.language, input.locale)),
       )
       .innerJoin(pokemon, and(eq(pokemon.speciesId, species.id), eq(pokemon.isDefault, true)))
+      .leftJoin(
+        pokemonType,
+        and(
+          eq(pokemonType.pokemonId, pokemon.id),
+          eq(pokemonType.generationId, entry.generationId),
+        ),
+      )
+      .leftJoin(type, eq(type.id, pokemonType.typeId))
       .where(eq(pokedexEntry.pokedexId, entry.id))
+      .groupBy(pokedexEntry.number, pokemon.id, species.id, speciesName.name)
       .orderBy(asc(pokedexEntry.number), asc(species.id));
 
     return { ...entry, entries };

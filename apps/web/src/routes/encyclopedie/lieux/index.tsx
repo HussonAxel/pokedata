@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { ListPlaceholder } from "@/components/list-placeholder";
+import { ListHeader } from "@/components/list-header";
 import { locationListOptions } from "@/features/encyclopedia/queries";
 import { locationSearchSchema } from "@/features/encyclopedia/search";
 
@@ -19,9 +19,8 @@ export const Route = createFileRoute("/encyclopedie/lieux/")({
 
 function Page() {
   return (
-    <ListPlaceholder title="Lieux">
-      Choisissez un lieu dans la liste pour voir ses Pokémon sauvages. La source ne couvre pas la
-      génération 9, Légendes : Arceus, ni Diamant Étincelant et Perle Scintillante.
-    </ListPlaceholder>
+    <ListHeader title="Lieux" type="ground">
+      Les Pokémon sauvages de chaque lieu, avec leurs niveaux et leurs taux, jeu par jeu.
+    </ListHeader>
   );
 }

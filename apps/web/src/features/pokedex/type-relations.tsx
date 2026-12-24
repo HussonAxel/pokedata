@@ -1,75 +1,49 @@
 import { Link } from "@tanstack/react-router";
-import { ShieldIcon, SwordsIcon } from "lucide-react";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/motion/tabs";
-import { MULTIPLIER_CLASSES } from "@/features/pokedex/multiplier";
+import { formatMultiplier } from "@/features/pokedex/multiplier";
 import { TypeBadgeLink } from "@/features/pokedex/type-badge";
 
 type Matchup = { identifier: string; name: string; multiplier: number };
+type Direction = "defense" | "offense";
 
-type Relation = { multiplier: number; symbol: string; label: string };
-
-/**
- * Une ligne par multiplicateur possible, vide ou non : d'une fiche à l'autre,
- * la même grille se compare d'un coup d'œil. Mêmes libellés dans les deux sens
- * (l'efficacité de l'attaque) : rien ne bouge en changeant d'onglet.
- * En attaque, ×4 et ×¼ restent vides contre une cible de type unique.
- */
-const RELATIONS: Relation[] = [
-  { multiplier: 4, symbol: "×4", label: "Très efficace" },
-  { multiplier: 2, symbol: "×2", label: "Très efficace" },
-  { multiplier: 1, symbol: "×1", label: "Neutre" },
-  { multiplier: 0.5, symbol: "×½", label: "Peu efficace" },
-  { multiplier: 0.25, symbol: "×¼", label: "Peu efficace" },
-  { multiplier: 0, symbol: "×0", label: "Sans effet" },
+/** Multiplicateurs regroupés comme on en parle ; le premier de chaque groupe est l'exception. */
+const GROUPS = [
+  { multipliers: [4, 2], defense: "Craint", offense: "Efficace contre" },
+  { multipliers: [0.25, 0.5], defense: "Résiste à", offense: "Peu efficace contre" },
+  { multipliers: [0], defense: "Insensible à", offense: "Sans effet sur" },
 ];
 
-function TypeList({ entries }: { entries: Matchup[] }) {
+/** Seules les exceptions sont listées : un type absent est neutre. */
+function RelationList({ matchups, direction }: { matchups: Matchup[]; direction: Direction }) {
   return (
-    <ul className="flex flex-wrap gap-1">
-      {entries.map((entry) => (
-        <li key={entry.identifier}>
-          <TypeBadgeLink identifier={entry.identifier} label={entry.name} />
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function RelationList({ matchups }: { matchups: Matchup[] }) {
-  return (
-    <dl className="row-span-6 grid grid-cols-[9rem_minmax(0,1fr)] grid-rows-subgrid gap-x-4">
-      {RELATIONS.map((relation) => {
-        const entries = matchups.filter((entry) => entry.multiplier === relation.multiplier);
+    <dl className="flex flex-col gap-4">
+      {GROUPS.map((group) => {
+        const usual = group.multipliers.at(-1)!;
+        const entries = group.multipliers.flatMap((multiplier) =>
+          matchups.filter((entry) => entry.multiplier === multiplier),
+        );
+        if (!entries.length) return null;
         return (
-          <div
-            key={relation.multiplier}
-            className="col-span-full grid grid-cols-subgrid items-start border-b py-2 last:border-b-0"
-          >
-            <dt className="flex items-baseline gap-2">
-              <span
-                className={`inline-grid h-6 min-w-8 place-items-center px-1 font-mono text-xs font-semibold ${MULTIPLIER_CLASSES[relation.multiplier]}`}
-              >
-                {relation.symbol}
-              </span>
-              <span className="font-mono text-xs tracking-wider whitespace-nowrap text-muted-foreground uppercase">
-                {relation.label}
-              </span>
+          <div key={group.defense} className="flex flex-col gap-2">
+            <dt className="caption">
+              {group[direction]}{" "}
+              <span className="text-muted-foreground tabular-nums">{formatMultiplier(usual)}</span>
             </dt>
-            <dd className="min-w-0">
-              {entries.length === 0 ? (
-                <span className="text-muted-foreground">Aucun</span>
-              ) : relation.multiplier === 1 ? (
-                // Le neutre est la règle : replié, il laisse lire les exceptions.
-                <details className="group">
-                  <summary className="cursor-pointer text-muted-foreground marker:text-muted-foreground group-open:mb-2">
-                    {entries.length} {entries.length > 1 ? "types" : "type"}
-                  </summary>
-                  <TypeList entries={entries} />
-                </details>
-              ) : (
-                <TypeList entries={entries} />
-              )}
+            <dd>
+              <ul className="flex flex-wrap gap-1.5">
+                {entries.map((entry) => (
+                  <li key={entry.identifier}>
+                    <TypeBadgeLink
+                      identifier={entry.identifier}
+                      label={entry.name}
+                      note={
+                        entry.multiplier === usual ? undefined : formatMultiplier(entry.multiplier)
+                      }
+                    />
+                  </li>
+                ))}
+              </ul>
             </dd>
           </div>
         );
@@ -90,42 +64,26 @@ export function TypeRelations({
   return (
     <div className="flex flex-col gap-4">
       <Tabs defaultValue="defense" variant="segment">
-        {/* Sur le fond de la carte, la piste bg-card du segment disparaîtrait. */}
         <TabsList aria-label="Sens des relations" className="bg-muted">
-          <TabsTrigger value="defense" className="gap-1.5">
-            <ShieldIcon className="size-4" />
-            En défense
-          </TabsTrigger>
-          <TabsTrigger value="offense" className="gap-1.5">
-            <SwordsIcon className="size-4" />
-            En attaque
-          </TabsTrigger>
+          <TabsTrigger value="defense">En défense</TabsTrigger>
+          <TabsTrigger value="offense">En attaque</TabsTrigger>
         </TabsList>
-        {/* Les panneaux partagent leurs lignes : les badges gardent leur
-            place, même si une liste se replie sur plusieurs lignes sur mobile. */}
-        <div className="mt-4 grid grid-rows-[repeat(6,auto)]">
-          <TabsContent
-            value="defense"
-            preserveLayout
-            className="col-start-1 row-span-6 row-start-1 grid grid-rows-subgrid"
-          >
-            <RelationList matchups={defense} />
+        {/* Les deux sens partagent la même case : la carte garde sa hauteur en passant de l'un à l'autre. */}
+        <div className="mt-4 grid">
+          <TabsContent value="defense" preserveLayout className="col-start-1 row-start-1">
+            <RelationList matchups={defense} direction="defense" />
           </TabsContent>
-          <TabsContent
-            value="offense"
-            preserveLayout
-            className="col-start-1 row-span-6 row-start-1 grid grid-rows-subgrid"
-          >
-            <RelationList matchups={offense} />
+          <TabsContent value="offense" preserveLayout className="col-start-1 row-start-1">
+            <RelationList matchups={offense} direction="offense" />
           </TabsContent>
         </div>
       </Tabs>
       <Link
         to="/encyclopedie/types"
         search={{ gen }}
-        className="self-start text-sm underline underline-offset-4"
+        className="self-start text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
       >
-        Voir la table des types
+        Table des types
       </Link>
     </div>
   );

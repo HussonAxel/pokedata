@@ -32,35 +32,35 @@ function ItemSeparator({ className, ...props }: React.ComponentProps<typeof Sepa
 }
 
 const itemVariants = cva(
-  "group/item flex w-full flex-wrap items-center rounded-lg border text-xs transition-colors duration-100 outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring [a]:transition-colors [a]:hover:bg-accent [a]:active:bg-accent [button]:w-full [button]:text-left [button]:hover:bg-accent [button]:active:bg-accent",
+  "group/item flex w-full flex-wrap items-center rounded-2xl border text-sm transition-colors duration-100 outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring [a]:transition-colors [a]:hover:bg-accent [a]:active:bg-accent [button]:w-full [button]:text-left [button]:hover:bg-accent [button]:active:bg-accent",
   {
     variants: {
       variant: {
         default: "border-transparent",
-        outline: "border-border",
-        // Contour avec un léger anneau rouge signal : ce qui doit ressortir (talent caché).
-        signal: "border-border ring-1 ring-signal/25",
+        outline: "border-border bg-card",
+        // Contour avec un léger anneau corail : ce qui doit ressortir (talent caché).
+        signal: "border-border ring-1 ring-signal/30",
         muted: "border-transparent bg-muted/50",
         // Ligne d'une colonne de navigation : l'élément sélectionné s'inverse.
         column:
           "border-transparent data-selected:bg-foreground data-selected:text-background [a]:data-selected:hover:bg-foreground",
         // Comme `column`, en carte détourée : une colonne large affichée en grille.
         "column-card":
-          "border-border data-selected:border-foreground data-selected:bg-foreground data-selected:text-background [a]:data-selected:hover:bg-foreground",
+          "border-border bg-card data-selected:border-foreground data-selected:bg-foreground data-selected:text-background [a]:data-selected:hover:bg-foreground",
         // Comme `column`, mais le fond de la ligne sélectionnée est un indicateur
         // partagé qui glisse derrière les lignes (voir `ColumnList`).
         "column-indicator":
           "relative border-transparent data-selected:text-background [a]:data-selected:hover:bg-transparent [a]:data-selected:active:bg-transparent",
       },
       size: {
-        default: "gap-2.5 px-3 py-2.5",
-        sm: "gap-2.5 px-3 py-2.5",
+        default: "gap-3 px-4 py-3",
+        sm: "gap-3 px-3.5 py-2.5",
         xs: "gap-2 px-2.5 py-2 in-data-[slot=dropdown-menu-content]:p-0",
-        row: "h-10 flex-nowrap gap-3 px-3 py-0 text-sm",
-        "row-lg": "h-12 flex-nowrap gap-3 px-3 py-0 text-sm",
-        "row-xl": "h-20 flex-nowrap gap-4 rounded-xl px-3 py-0 text-sm",
+        row: "h-11 flex-nowrap gap-3 rounded-xl px-3 py-0 text-sm",
+        "row-lg": "h-14 flex-nowrap gap-3 rounded-xl px-3 py-0 text-sm",
+        "row-xl": "h-20 flex-nowrap gap-4 rounded-2xl px-3 py-0 text-sm",
         // Vignette d'une grille serrée : le contenu occupe toute la case, fond compris.
-        tile: "h-full flex-col flex-nowrap gap-0 overflow-hidden rounded-xl p-0 text-sm",
+        tile: "h-full flex-col flex-nowrap gap-0 overflow-hidden rounded-2xl p-0 text-sm",
       },
     },
     defaultVariants: {

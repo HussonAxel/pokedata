@@ -2,25 +2,25 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link, useParams, useSearch } from "@tanstack/react-router";
 import { useMemo } from "react";
 
+import type { ListLayout } from "@/components/columns-panel";
 import { CatalogColumn } from "@/features/encyclopedia/catalog-column";
 import { CustomDexSprite } from "@/features/custom-dex/sprite";
 import { customDexIndexOptions, customDexLocationsOptions } from "@/features/custom-dex/queries";
-import { keepCustomDexTab } from "@/features/custom-dex/search";
 import { DexNumber } from "@/features/pokedex/dex-number";
 import { TypeBadge } from "@/features/pokedex/type-badge";
 
-type ColumnProps = { mobile: boolean; className?: string; onSelect?: () => void };
+type ColumnProps = { layout: ListLayout };
 
 /** Le jeu consulté : la colonne est montée par la coquille, hors de la route. */
 function useDexId() {
   const { dexId = "" } = useParams({ strict: false });
-  const { q, onglet } = useSearch({ strict: false });
-  return { dexId, q, onglet: keepCustomDexTab(onglet) };
+  const { q } = useSearch({ strict: false });
+  return { dexId, q };
 }
 
 /** Espèces et formes d'un dex custom ; les formes de puissance sont sur la fiche de leur espèce. */
 export function CustomDexPokemonColumn(props: ColumnProps) {
-  const { dexId, q, onglet } = useDexId();
+  const { dexId, q } = useDexId();
   const { data } = useSuspenseQuery(customDexIndexOptions(dexId));
   const entries = useMemo(
     () =>
@@ -51,13 +51,12 @@ export function CustomDexPokemonColumn(props: ColumnProps) {
       label="pokémon"
       entries={entries}
       showGeneration={false}
-      renderLink={(entry, onSelect) => (
+      renderLink={(entry) => (
         <Link
           to="/dex-custom/$dexId/$pokemonId"
           params={{ dexId, pokemonId: entry.identifier }}
-          search={{ q, onglet }}
+          search={{ q }}
           resetScroll={false}
-          onClick={onSelect}
         />
       )}
     />
@@ -85,13 +84,12 @@ export function CustomDexLocationColumn(props: ColumnProps) {
       label="lieux"
       entries={entries}
       showGeneration={false}
-      renderLink={(entry, onSelect) => (
+      renderLink={(entry) => (
         <Link
           to="/dex-custom/$dexId/lieux/$lieuId"
           params={{ dexId, lieuId: entry.identifier }}
           search={{ q }}
           resetScroll={false}
-          onClick={onSelect}
         />
       )}
     />

@@ -2,6 +2,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link, useSearch } from "@tanstack/react-router";
 import { useMemo } from "react";
 
+import type { ListLayout } from "@/components/columns-panel";
 import { CatalogColumn } from "@/features/encyclopedia/catalog-column";
 import { ItemSprite } from "@/features/encyclopedia/item-sprite";
 import { MECHANICS } from "@/features/encyclopedia/mechanics";
@@ -16,7 +17,7 @@ import { LAST_ENCOUNTER_GENERATION } from "@/features/pokedex/generation";
 import { LATEST_GENERATION } from "@/features/pokedex/search";
 import { TypeBadge } from "@/features/pokedex/type-badge";
 
-type ColumnProps = { mobile: boolean; className?: string; onSelect?: () => void };
+type ColumnProps = { layout: ListLayout };
 
 /** Portée des listes : la génération de l'URL, la recherche reste à la colonne. */
 function useListScope() {
@@ -43,13 +44,12 @@ export function TalentColumn(props: ColumnProps) {
       basePath="/encyclopedie/talents"
       label="talents"
       entries={entries}
-      renderLink={(entry, onSelect) => (
+      renderLink={(entry) => (
         <Link
           to="/encyclopedie/talents/$talentId"
           params={{ talentId: entry.identifier }}
           search={{ gen, q }}
           resetScroll={false}
-          onClick={onSelect}
         />
       )}
     />
@@ -82,13 +82,12 @@ export function MoveColumn(props: ColumnProps) {
       basePath="/encyclopedie/attaques"
       label="attaques"
       entries={entries}
-      renderLink={(entry, onSelect) => (
+      renderLink={(entry) => (
         <Link
           to="/encyclopedie/attaques/$attaqueId"
           params={{ attaqueId: entry.identifier }}
           search={{ gen, q }}
           resetScroll={false}
-          onClick={onSelect}
         />
       )}
     />
@@ -116,13 +115,12 @@ export function ItemColumn(props: ColumnProps) {
       basePath="/encyclopedie/objets"
       label="objets"
       entries={entries}
-      renderLink={(entry, onSelect) => (
+      renderLink={(entry) => (
         <Link
           to="/encyclopedie/objets/$objetId"
           params={{ objetId: entry.identifier }}
           search={{ gen, q }}
           resetScroll={false}
-          onClick={onSelect}
         />
       )}
     />
@@ -157,13 +155,12 @@ export function LocationColumn(props: ColumnProps) {
       label="lieux"
       entries={entries}
       generations={ENCOUNTER_GENERATIONS}
-      renderLink={(entry, onSelect) => (
+      renderLink={(entry) => (
         <Link
           to="/encyclopedie/lieux/$lieuId"
           params={{ lieuId: entry.identifier }}
           search={{ gen, q }}
           resetScroll={false}
-          onClick={onSelect}
         />
       )}
     />
@@ -187,13 +184,12 @@ export function MechanicColumn(props: ColumnProps) {
       label="mécaniques"
       entries={MECHANIC_ENTRIES}
       showGeneration={false}
-      renderLink={(entry, onSelect) => (
+      renderLink={(entry) => (
         <Link
           to="/encyclopedie/mecaniques/$slug"
           params={{ slug: entry.identifier }}
           search={{ q }}
           resetScroll={false}
-          onClick={onSelect}
         />
       )}
     />

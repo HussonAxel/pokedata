@@ -1,4 +1,5 @@
 import { Badge } from "@pokedata/ui/components/badge";
+import { Button } from "@pokedata/ui/components/button";
 import {
   Item,
   ItemContent,
@@ -20,9 +21,9 @@ import { EyeOffIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { CardGrid, CardGridItem } from "@/components/card-grid";
-import { EntryHero, EntryHeroFacts } from "@/components/entry-hero";
+import { EntryHero } from "@/components/entry-hero";
 import { Fact, FactList } from "@/components/fact-list";
-import { PageHeader, PageTitle } from "@/components/page-header";
+import { PageTitle } from "@/components/page-header";
 import {
   Section,
   SectionContent,
@@ -31,13 +32,13 @@ import {
   SectionHeader,
   SectionTitle,
 } from "@/components/section";
-import { keepCustomDexTab } from "@/features/custom-dex/search";
 import { CustomDexSprite } from "@/features/custom-dex/sprite";
 import { STAT_LABELS, formatMeasurement, formatNumber } from "@/features/pokedex/detail-format";
 import { MoveCategoryIcon } from "@/features/pokedex/detail/moves";
-import { DexNumber, formatDexNumber } from "@/features/pokedex/dex-number";
+import { formatDexNumber } from "@/features/pokedex/dex-number";
 import { PokemonArtwork } from "@/features/pokedex/pokemon-artwork";
 import { StatLines } from "@/features/pokedex/stat-lines";
+import { describeRole } from "@/features/pokedex/summary";
 import { TypeBadge, TypeBadgeLink } from "@/features/pokedex/type-badge";
 
 export type CustomDexPokemon = NonNullable<AppRouterOutputs["customDex"]["pokemon"]>;
@@ -65,7 +66,7 @@ function PokemonRefLink({
         <Link
           to="/dex-custom/$dexId/$pokemonId"
           params={{ dexId, pokemonId: pokemon.identifier }}
-          search={(previous) => ({ q: previous.q, onglet: keepCustomDexTab(previous.onglet) })}
+          search={(previous) => ({ q: previous.q })}
         />
       }
     >
@@ -87,59 +88,54 @@ function PokemonRefLink({
 }
 
 export function CustomDexHero({ pokemon }: { pokemon: CustomDexPokemon }) {
-  const primaryType = pokemon.types[0];
-
   return (
     <EntryHero
-      type={primaryType}
-      watermark={pokemon.nationalId !== null ? formatDexNumber(pokemon.nationalId) : undefined}
+      type={pokemon.types[0]}
       artwork={
         pokemon.spriteId !== null ? (
           <PokemonArtwork
             pokemonId={pokemon.spriteId}
-            type={primaryType}
-            surface="mobile"
-            className="size-24 @lg:size-44 @4xl:size-56"
+            surface="none"
+            className="size-36 @3xl:size-72"
           />
         ) : null
       }
-      facts={
-        <EntryHeroFacts>
-          {pokemon.nationalId !== null ? (
-            <Fact label="Pokédex">
-              <DexNumber
-                value={pokemon.nationalId}
-                className="font-sans font-medium tracking-normal"
-              />
-            </Fact>
-          ) : null}
-          <Fact label="Taille">{formatMeasurement(pokemon.facts.height, "m")}</Fact>
-          <Fact label="Poids">{formatMeasurement(pokemon.facts.weight, "kg")}</Fact>
-          {pokemon.speciesIdentifier ? (
-            <Fact label="Pokédex national">
-              <Link
-                to="/pokedex/$pokemonId"
-                params={{ pokemonId: pokemon.speciesIdentifier }}
-                className="underline decoration-dotted underline-offset-4 hover:decoration-solid"
-              >
-                Fiche officielle
-              </Link>
-            </Fact>
-          ) : null}
-        </EntryHeroFacts>
-      }
     >
-      <PageHeader>
-        <PageTitle className="text-3xl leading-none @lg:text-4xl @4xl:text-5xl">
-          {pokemon.fullName}
-        </PageTitle>
-        <div className="flex flex-wrap items-center gap-2">
-          {pokemon.types.map((identifier) => (
-            <TypeBadgeLink key={identifier} identifier={identifier} />
-          ))}
-          {pokemon.kind === "power" ? <Badge variant="signal">Forme de puissance</Badge> : null}
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1">
+          <p className="caption text-muted-foreground">
+            {pokemon.nationalId !== null ? `${formatDexNumber(pokemon.nationalId)} · ` : null}
+            {pokemon.dex.title}
+          </p>
+          <PageTitle>{pokemon.fullName}</PageTitle>
         </div>
-      </PageHeader>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {pokemon.types.map((identifier) => (
+              <TypeBadgeLink key={identifier} identifier={identifier} />
+            ))}
+            {pokemon.kind === "power" ? <Badge variant="signal">Forme de puissance</Badge> : null}
+          </div>
+          <p className="text-sm text-muted-foreground">
+            <span className="sr-only">Taille et poids : </span>
+            {formatMeasurement(pokemon.facts.height, "m")} ·{" "}
+            {formatMeasurement(pokemon.facts.weight, "kg")}
+          </p>
+        </div>
+        <p className="text-base/relaxed">{describeRole(pokemon.stats)}.</p>
+        {pokemon.speciesIdentifier ? (
+          <Button
+            variant="outline"
+            className="self-start"
+            nativeButton={false}
+            render={
+              <Link to="/pokedex/$pokemonId" params={{ pokemonId: pokemon.speciesIdentifier }} />
+            }
+          >
+            Fiche officielle
+          </Button>
+        ) : null}
+      </div>
     </EntryHero>
   );
 }

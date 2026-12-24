@@ -39,9 +39,9 @@ export function MediaSection() {
   return (
     <Section id="medias">
       <SectionHeader>
-        <SectionTitle>Médias</SectionTitle>
+        <SectionTitle>Images</SectionTitle>
         <SectionDescription>
-          Sprites officiels PokeAPI/Sprites. Les cris seront ajoutés avec le futur pipeline média.
+          Illustrations et sprites des jeux, tirés de PokéAPI.
         </SectionDescription>
       </SectionHeader>
       <SectionContent>
@@ -89,7 +89,7 @@ function GameSprites({
 
   return (
     <div className="flex flex-col gap-3">
-      <h3 className="label-mono text-muted-foreground">
+      <h3 className="caption text-muted-foreground">
         {withSprites.length === 1 ? `Sprites · ${withSprites[0]!.title}` : "Sprites de jeu"}
       </h3>
       <MediaGrid media={media} small />
@@ -152,9 +152,7 @@ function MediaFigure({ entry, small }: { entry: Media; small: boolean }) {
           entry.pixelated && "[image-rendering:pixelated]",
         )}
       />
-      <figcaption className="label-mono text-center text-muted-foreground">
-        {entry.caption}
-      </figcaption>
+      <figcaption className="caption text-center text-muted-foreground">{entry.caption}</figcaption>
     </figure>
   );
 }

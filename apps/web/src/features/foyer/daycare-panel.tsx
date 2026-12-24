@@ -78,7 +78,7 @@ export function DaycarePanel({ state, dex, apply }: { state: GameState; dex: Dex
       </header>
 
       <div className="flex flex-col gap-1.5">
-        <h3 className="label-mono text-muted-foreground">En pension</h3>
+        <h3 className="caption text-muted-foreground">En pension</h3>
         {residents.length === 0 && (
           <p className="text-sm text-muted-foreground">Personne pour l'instant.</p>
         )}
@@ -130,7 +130,7 @@ export function DaycarePanel({ state, dex, apply }: { state: GameState; dex: Dex
 
       {eggs.length > 0 && (
         <div className="flex flex-col gap-1.5">
-          <h3 className="label-mono text-muted-foreground">Œufs</h3>
+          <h3 className="caption text-muted-foreground">Œufs</h3>
           {eggs.map((egg) => (
             <div key={egg.id} className="flex items-center gap-2 rounded-lg border px-2 py-1">
               <img
@@ -168,7 +168,7 @@ export function DaycarePanel({ state, dex, apply }: { state: GameState; dex: Dex
 
       {residents.length < 2 && (
         <div className="flex flex-col gap-1.5">
-          <h3 className="label-mono text-muted-foreground">
+          <h3 className="caption text-muted-foreground">
             {partner ? `Un partenaire pour ${partner.name}` : "Confier un Pokémon"}
           </h3>
           {candidates.map(({ mon, species }) => {

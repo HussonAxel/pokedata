@@ -130,7 +130,7 @@ function Page() {
                     <li key={type.identifier} className="flex items-center gap-2">
                       <span
                         className={cn(
-                          "grid h-6 w-10 shrink-0 place-items-center font-mono text-xs font-semibold",
+                          "grid h-6 w-10 shrink-0 place-items-center rounded-md tabular-nums text-xs font-semibold",
                           MULTIPLIER_CLASSES[type.multiplier],
                         )}
                       >
@@ -147,7 +147,7 @@ function Page() {
                     : "Chaque type est frappé par au moins une attaque très efficace."}
                 </p>
                 <div className="flex flex-col gap-1.5">
-                  <h3 className="label-mono text-muted-foreground">
+                  <h3 className="caption text-muted-foreground">
                     Pokémon qui résistent à tout ({walls.length})
                   </h3>
                   {walls.length ? (

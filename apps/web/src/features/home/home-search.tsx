@@ -7,7 +7,7 @@ import {
 } from "@pokedata/ui/components/input-group";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRightIcon, SearchIcon } from "lucide-react";
+import { SearchIcon } from "lucide-react";
 import { useCallback, useState, type FormEvent } from "react";
 
 import { searchQueries } from "@/features/search/use-global-search";
@@ -41,7 +41,7 @@ export function HomeSearch() {
   };
 
   return (
-    <div className="flex w-full max-w-xl flex-col gap-3">
+    <div className="flex w-full flex-col gap-3">
       <form action="/recherche" method="get" onSubmit={onSubmit} className="w-full">
         <InputGroup className="h-12">
           <InputGroupAddon align="inline-start">
@@ -64,23 +64,19 @@ export function HomeSearch() {
           </InputGroupAddon>
         </InputGroup>
       </form>
-      <div className="flex flex-wrap items-center gap-2.5">
-        <Button size="lg" nativeButton={false} render={<Link to="/pokedex" />}>
-          Ouvrir le Pokédex
-          <ArrowRightIcon data-icon="inline-end" />
+      <div className="flex flex-wrap items-center gap-2">
+        <Button size="sm" variant="secondary" nativeButton={false} render={<Link to="/pokedex" />}>
+          Parcourir le Pokédex
         </Button>
         <Button
-          size="lg"
-          variant="outline"
+          size="sm"
+          variant="secondary"
           nativeButton={false}
           render={<Link to="/pokedex/recherche" />}
         >
           Recherche avancée
         </Button>
       </div>
-      <p className="label-mono text-muted-foreground">
-        Raccourci : / ou Ctrl+K ouvre la palette partout
-      </p>
     </div>
   );
 }

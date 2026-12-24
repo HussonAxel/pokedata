@@ -19,7 +19,7 @@ function useSectionTitleId() {
 }
 
 /**
- * Bloc de contenu d'une page : un panneau givré nommé par son titre.
+ * Bloc de contenu d'une page : un panneau blanc nommé par son titre.
  *
  * ```tsx
  * <Section id="talents">

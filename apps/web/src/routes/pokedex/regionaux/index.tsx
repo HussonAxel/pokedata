@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { ListPlaceholder } from "@/components/list-placeholder";
+import { ListHeader } from "@/components/list-header";
 import { regionalDexListOptions } from "@/features/pokedex/queries";
 import { listSearchSchema } from "@/features/pokedex/search";
 
@@ -14,8 +14,8 @@ export const Route = createFileRoute("/pokedex/regionaux/")({
 
 function Page() {
   return (
-    <ListPlaceholder title="Pokédex régionaux">
-      Choisissez un Pokédex dans la liste pour afficher ses Pokémon dans l’ordre de la région.
-    </ListPlaceholder>
+    <ListHeader title="Pokédex régionaux" type="dragon">
+      Le Pokédex de chaque région, dans la numérotation de ses jeux.
+    </ListHeader>
   );
 }
