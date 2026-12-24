@@ -31,6 +31,7 @@ import { analyzeTeam } from "@/features/team/weaknesses";
 import { PokemonNameLink } from "@/features/tools/pokemon-name-link";
 import { selectEntries, toolSearchSchema } from "@/features/tools/selection";
 import { useSelection } from "@/features/tools/use-selection";
+import { SeriesMarker, StatRadar } from "@/features/tools/stat-radar";
 import { ToolPage } from "@/features/tools/tool-page";
 
 const MAX_POKEMON = 4;
@@ -97,6 +98,21 @@ function Page() {
         })
       }
     >
+      {members.length ? (
+        <Section id="profil">
+          <SectionHeader>
+            <SectionTitle>Profil des statistiques</SectionTitle>
+            <SectionDescription>
+              Statistiques de base superposées : plus un sommet s’éloigne du centre, plus la valeur
+              est haute.
+            </SectionDescription>
+          </SectionHeader>
+          <SectionContent>
+            <StatRadar members={members} />
+          </SectionContent>
+        </Section>
+      ) : null}
+
       <Section id="comparaison">
         <SectionHeader>
           <SectionTitle>Comparaison</SectionTitle>
@@ -112,9 +128,12 @@ function Page() {
                   <TableHead className="w-36">
                     <span className="sr-only">Caractéristique</span>
                   </TableHead>
-                  {members.map((member) => (
+                  {members.map((member, index) => (
                     <TableHead key={member.id}>
-                      <PokemonNameLink pokemon={member} gen={gen} />
+                      <span className="flex items-center gap-2">
+                        <SeriesMarker index={index} />
+                        <PokemonNameLink pokemon={member} gen={gen} />
+                      </span>
                     </TableHead>
                   ))}
                 </TableRow>
