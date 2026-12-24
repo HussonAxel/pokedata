@@ -100,7 +100,7 @@ export function VarietyTable({
                     decoding="async"
                     className="size-10 shrink-0 object-contain"
                   />
-                  <span className="font-mono text-xs text-muted-foreground tabular-nums @5xl/page:@max-6xl/page:hidden">
+                  <span className="text-xs text-muted-foreground tabular-nums @5xl/page:@max-6xl/page:hidden">
                     {formatDexNumber(row.dexNumber)}
                   </span>
                   {row.name}

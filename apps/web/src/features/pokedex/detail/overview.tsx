@@ -1,13 +1,5 @@
 import { Badge } from "@pokedata/ui/components/badge";
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemTitle,
-} from "@pokedata/ui/components/item";
 import { Link } from "@tanstack/react-router";
-import { EyeOffIcon } from "lucide-react";
 
 import {
   Section,
@@ -16,7 +8,6 @@ import {
   SectionHeader,
   SectionTitle,
 } from "@/components/section";
-import { formatAbilitySlot } from "@/features/pokedex/detail-format";
 import { usePokemonDetail } from "@/features/pokedex/detail/context";
 import { FIRST_ABILITY_GENERATION } from "@/features/pokedex/generation";
 import { StatLines } from "@/features/pokedex/stat-lines";
@@ -56,20 +47,17 @@ export function DescriptionSection() {
           {description ? (
             <>
               <div className="flex flex-col gap-2">
-                <p className="font-heading text-lg/relaxed">{description[0]}</p>
+                <p className="text-lg/relaxed text-pretty">{description[0]}</p>
                 <GameVersions versionIds={description[1]} />
               </div>
               {others.length ? (
                 <details>
-                  <summary className="label-mono cursor-pointer text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-4">
+                  <summary className="cursor-pointer text-sm text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-4">
                     Autres descriptions ({others.length})
                   </summary>
                   <ul className="mt-3 flex flex-col gap-3">
                     {others.map(([text, versionIds]) => (
-                      <li
-                        key={text}
-                        className="flex flex-col gap-1.5 border-l-2 border-dashed pl-3"
-                      >
+                      <li key={text} className="flex flex-col gap-1.5 border-t pt-3">
                         {text}
                         <GameVersions versionIds={versionIds} />
                       </li>
@@ -115,7 +103,7 @@ export function TypeRelationsSection() {
   return (
     <Section id="relations">
       <SectionHeader>
-        <SectionTitle>Relations de types</SectionTitle>
+        <SectionTitle>Faiblesses et résistances</SectionTitle>
       </SectionHeader>
       <SectionContent>
         <TypeRelations defense={pokemon.matchups} offense={pokemon.offensiveMatchups} gen={gen} />
@@ -134,36 +122,23 @@ export function AbilitiesSection() {
       </SectionHeader>
       <SectionContent>
         {pokemon.abilities.length ? (
-          <ul className="grid gap-3 @lg:grid-cols-2 @3xl:grid-cols-3">
+          <ul className="-my-2 flex flex-col">
             {pokemon.abilities.map((ability) => (
-              <li key={ability.id}>
-                <Item
-                  variant={ability.isHidden ? "signal" : "outline"}
-                  className="h-full items-start"
-                  render={
-                    <Link
-                      to="/encyclopedie/talents/$talentId"
-                      params={{ talentId: ability.identifier }}
-                      search={{ gen }}
-                    />
-                  }
+              <li key={ability.id} className="border-b last:border-b-0">
+                <Link
+                  to="/encyclopedie/talents/$talentId"
+                  params={{ talentId: ability.identifier }}
+                  search={{ gen }}
+                  className="group -mx-3 flex flex-col gap-0.5 rounded-xl px-3 py-2.5 transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <ItemContent>
-                    <ItemTitle>{ability.name}</ItemTitle>
-                    <ItemDescription>{formatAbilitySlot(ability)}</ItemDescription>
-                    {ability.description ? (
-                      <p className="pt-1 text-xs/relaxed">{ability.description}</p>
-                    ) : null}
-                  </ItemContent>
-                  {ability.isHidden ? (
-                    <ItemActions>
-                      <Badge variant="signal">
-                        <EyeOffIcon data-icon="inline-start" />
-                        Caché
-                      </Badge>
-                    </ItemActions>
+                  <span className="flex items-center justify-between gap-2 font-semibold">
+                    {ability.name}
+                    {ability.isHidden ? <Badge variant="signal">Talent caché</Badge> : null}
+                  </span>
+                  {ability.description ? (
+                    <span className="text-sm text-muted-foreground">{ability.description}</span>
                   ) : null}
-                </Item>
+                </Link>
               </li>
             ))}
           </ul>

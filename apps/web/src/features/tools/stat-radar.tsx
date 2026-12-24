@@ -127,7 +127,7 @@ export function StatRadar({ members }: { members: Member[] }) {
           fontSize={9}
           textAnchor="middle"
           dominantBaseline="middle"
-          className="fill-muted-foreground stroke-card stroke-2 font-mono [paint-order:stroke]"
+          className="fill-muted-foreground stroke-card stroke-2 [paint-order:stroke]"
         >
           {rings.map((ring) => {
             // Au milieu d'un côté de l'anneau : aucun point de donnée ne passe par là.
@@ -171,7 +171,7 @@ export function StatRadar({ members }: { members: Member[] }) {
                 dominantBaseline="middle"
                 fontSize={11}
                 className={cn(
-                  "fill-muted-foreground font-mono group-focus-visible/axis:underline",
+                  "fill-muted-foreground group-focus-visible/axis:underline",
                   axis === active && "fill-foreground font-bold",
                 )}
               >
@@ -183,13 +183,13 @@ export function StatRadar({ members }: { members: Member[] }) {
       </svg>
 
       <div className="flex min-w-0 flex-col gap-2">
-        <p className="flex justify-between gap-3 px-2.5 label-mono text-muted-foreground">
+        <p className="flex justify-between gap-3 px-2.5 caption text-muted-foreground">
           <span>Pokémon</span>
           <span>{active === null ? "Total" : (STAT_LABELS[active] ?? active)}</span>
         </p>
         <ul className="flex flex-col">
           {members.map((member, index) => (
-            <li key={member.id} className="border-b border-dashed last:border-b-0">
+            <li key={member.id} className="border-b last:border-b-0">
               <Button
                 variant="ghost"
                 className="my-1 w-full justify-start"
@@ -200,7 +200,7 @@ export function StatRadar({ members }: { members: Member[] }) {
               >
                 <SeriesMarker index={index} />
                 <span className="min-w-0 flex-1 truncate text-left">{member.name}</span>
-                <span className="font-mono tabular-nums">{valueOf(member)}</span>
+                <span className="tabular-nums">{valueOf(member)}</span>
               </Button>
             </li>
           ))}

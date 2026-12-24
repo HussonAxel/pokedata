@@ -1,10 +1,11 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 
 import { CardGrid, CardGridItem } from "@/components/card-grid";
 import { Fact, FactList } from "@/components/fact-list";
+import { EntryBanner } from "@/components/entry-banner";
 import { PageContainer } from "@/components/page-container";
-import { PageHeader, PageMeta, PageTitle, PageTitleNote } from "@/components/page-header";
+import { PageMeta, PageTitle, PageTitleNote } from "@/components/page-header";
 import {
   Section,
   SectionContent,
@@ -17,6 +18,7 @@ import { EffectSection } from "@/features/encyclopedia/effect-section";
 import { formatDamageClass, formatValue } from "@/features/encyclopedia/format";
 import { moveDetailOptions, moveListOptions } from "@/features/encyclopedia/queries";
 import { encyclopediaSearchSchema } from "@/features/encyclopedia/search";
+import { missingEntry } from "@/features/played-game/missing-entry";
 import {
   LEVEL_UP_METHOD,
   MOVE_METHOD_COLORS,
@@ -40,7 +42,7 @@ export const Route = createFileRoute("/encyclopedie/attaques/$attaqueId/")({
       ),
       context.queryClient.ensureQueryData(moveListOptions(scope)),
     ]);
-    if (!detail) throw notFound();
+    if (!detail) throw missingEntry(deps.gen);
     return { name: detail.name };
   },
   head: ({ loaderData }) => ({
@@ -61,7 +63,7 @@ function Page() {
 
   return (
     <PageContainer className="max-w-5xl">
-      <PageHeader>
+      <EntryBanner type={data.type.identifier}>
         <PageTitle>
           {data.name} <PageTitleNote>Gen {gen}</PageTitleNote>
         </PageTitle>
@@ -70,7 +72,7 @@ function Page() {
           <MoveCategoryIcon damageClass={data.damageClass} />
         </div>
         <PageMeta>Apparue en génération {data.introducedIn}</PageMeta>
-      </PageHeader>
+      </EntryBanner>
 
       <Section id="caracteristiques">
         <SectionHeader>
@@ -79,7 +81,7 @@ function Page() {
         <SectionContent>
           <div className="flex flex-col gap-5">
             {data.description ? (
-              <p className="font-heading text-lg/relaxed">{data.description}</p>
+              <p className="text-lg/relaxed text-pretty">{data.description}</p>
             ) : null}
             <FactList className="grid-cols-[repeat(auto-fill,minmax(8rem,1fr))]">
               <Fact label="Type">{data.type.name}</Fact>

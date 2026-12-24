@@ -1,19 +1,18 @@
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@pokedata/ui/components/table";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Link, createFileRoute, notFound } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 
 import { PageContainer } from "@/components/page-container";
-import { PokemonSprite } from "@/features/pokedex/pokemon-sprite";
-import { formatFormatName, formatShare } from "@/features/strategy/format";
+import {
+  Section,
+  SectionContent,
+  SectionDescription,
+  SectionHeader,
+  SectionTitle,
+} from "@/components/section";
+import { formatFormatName } from "@/features/strategy/format";
 import { FormatHeader } from "@/features/strategy/format-header";
 import { formatUsageOptions } from "@/features/strategy/queries";
+import { UsageList } from "@/features/strategy/usage-list";
 
 export const Route = createFileRoute("/strategie/formats/$formatId/usages/")({
   loader: async ({ context, params }) => {
@@ -34,34 +33,16 @@ function Page() {
 
   return (
     <PageContainer className="max-w-5xl">
-      <FormatHeader format={data.format} title="Statistiques d’usage" />
-      <Table className="min-w-[24rem]">
-        <TableHeader>
-          <TableRow>
-            <TableHead className="text-right">Rang</TableHead>
-            <TableHead>Pokémon</TableHead>
-            <TableHead className="text-right">Usage</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {data.entries.map((entry) => (
-            <TableRow key={entry.id}>
-              <TableCell variant="numeric">{entry.rank}</TableCell>
-              <TableCell variant="label">
-                <Link
-                  to="/strategie/formats/$formatId/pokemon/$pokemonId"
-                  params={{ formatId, pokemonId: entry.identifier }}
-                  className="flex items-center gap-2 hover:underline [&_img]:size-8"
-                >
-                  <PokemonSprite pokemonId={entry.id} />
-                  {entry.name}
-                </Link>
-              </TableCell>
-              <TableCell variant="numeric">{formatShare(entry.usage)}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+      <FormatHeader format={data.format} view="Usages" />
+      <Section id="usages">
+        <SectionHeader>
+          <SectionTitle>Les {data.entries.length} Pokémon classés</SectionTitle>
+          <SectionDescription>Part des équipes où figure chaque Pokémon.</SectionDescription>
+        </SectionHeader>
+        <SectionContent>
+          <UsageList formatId={formatId} entries={data.entries} />
+        </SectionContent>
+      </Section>
     </PageContainer>
   );
 }

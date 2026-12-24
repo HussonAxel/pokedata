@@ -173,7 +173,7 @@ function MonDetail({
       {mon && (
         <section className="grid gap-2 sm:grid-cols-2">
           <div className="flex flex-col gap-0.5 rounded-lg bg-muted px-3 py-2 text-sm">
-            <span className="label-mono text-muted-foreground">Nature</span>
+            <span className="caption text-muted-foreground">Nature</span>
             <span className="font-medium">{nature?.name}</span>
             <span className="text-xs text-muted-foreground">
               {nature?.plus && nature.minus
@@ -182,7 +182,7 @@ function MonDetail({
             </span>
           </div>
           <div className="flex flex-col gap-0.5 rounded-lg bg-muted px-3 py-2 text-sm">
-            <span className="label-mono text-muted-foreground">
+            <span className="caption text-muted-foreground">
               Talent{mon.abilitySlot === 2 ? " caché" : ""}
             </span>
             <span className="font-medium">
@@ -201,7 +201,7 @@ function MonDetail({
       )}
 
       <section className="flex flex-col gap-2">
-        <h3 className="label-mono text-muted-foreground">
+        <h3 className="caption text-muted-foreground">
           Stats de base · total <span className="font-mono tabular-nums">{total}</span>
         </h3>
         <dl className="grid grid-cols-[5rem_2.5rem_minmax(0,1fr)] items-center gap-x-2 gap-y-1 text-sm">
@@ -246,7 +246,7 @@ function MonDetail({
       {mon && <StaminaBar mon={mon} />}
 
       <section className="flex flex-col gap-2">
-        <h3 className="label-mono text-muted-foreground">Efficacité par bâtiment</h3>
+        <h3 className="caption text-muted-foreground">Efficacité par bâtiment</h3>
         <ul className="flex flex-col gap-1">
           {jobs.map(({ id, value }) => {
             const building = BUILDINGS[id];
@@ -296,7 +296,7 @@ function MonDetail({
 
       {evolutions.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h3 className="label-mono text-muted-foreground">Évolutions</h3>
+          <h3 className="caption text-muted-foreground">Évolutions</h3>
           {evolutions.map((evolution) => {
             const target = bestWorkerBuilding(evolution, worker, day);
             const cost = evolutionCost(dex, evolution.id);

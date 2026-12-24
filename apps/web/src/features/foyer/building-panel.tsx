@@ -110,7 +110,7 @@ export function BuildingPanel({
 
       {synergies.length > 0 && (
         <div className="flex flex-col gap-1.5">
-          <h3 className="label-mono text-muted-foreground">
+          <h3 className="caption text-muted-foreground">
             Synergies · à {SYNERGY_RANGE} tuiles au plus
           </h3>
           <ul className="flex flex-col gap-1">
@@ -136,7 +136,7 @@ export function BuildingPanel({
       )}
 
       <div className="flex flex-col gap-1.5">
-        <h3 className="label-mono text-muted-foreground">Au travail</h3>
+        <h3 className="caption text-muted-foreground">Au travail</h3>
         {workers.length === 0 && (
           <p className="text-sm text-muted-foreground">Personne ne travaille ici.</p>
         )}
@@ -172,7 +172,7 @@ export function BuildingPanel({
 
       {workers.length < slots && (
         <div className="flex flex-col gap-1.5">
-          <h3 className="label-mono text-muted-foreground">
+          <h3 className="caption text-muted-foreground">
             Affecter ({slots - workers.length} poste{slots - workers.length > 1 ? "s" : ""} libre
             {slots - workers.length > 1 ? "s" : ""})
           </h3>

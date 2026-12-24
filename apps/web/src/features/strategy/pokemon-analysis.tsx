@@ -5,13 +5,7 @@ import {
   PreviewCardTrigger,
 } from "@pokedata/ui/components/preview-card";
 import { Link } from "@tanstack/react-router";
-import {
-  cloneElement,
-  Fragment,
-  type CSSProperties,
-  type ReactElement,
-  type ReactNode,
-} from "react";
+import { cloneElement, Fragment, type ReactElement, type ReactNode } from "react";
 
 import { Fact, FactList } from "@/components/fact-list";
 import {
@@ -32,6 +26,7 @@ import {
   natureEffect,
   parseSpread,
 } from "@/features/strategy/format";
+import { ShareBar } from "@/features/strategy/share-bar";
 
 export type PokemonAnalysisData = NonNullable<AppRouterOutputs["strategy"]["analysis"]>;
 type Option = string | string[] | undefined;
@@ -111,9 +106,9 @@ export function PokemonAnalysis({ data }: { data: PokemonAnalysisData }) {
           {sets.length ? (
             <ul className="grid gap-3 @3xl:grid-cols-2">
               {sets.map(([name, set]) => (
-                <li key={name} className="flex flex-col gap-3 rounded-lg border p-4">
+                <li key={name} className="flex flex-col gap-4 rounded-2xl border p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="font-medium">{name}</p>
+                    <h3 className="font-heading text-lg font-semibold">{name}</h3>
                     {set.teraTypes?.length ? (
                       <div className="flex gap-1" aria-label="Types Téracristal">
                         {set.teraTypes.map((id) => (
@@ -173,7 +168,7 @@ export function PokemonAnalysis({ data }: { data: PokemonAnalysisData }) {
                       const ids = [move].flat();
                       const moveType = names.moveTypes[ids[0] ?? ""];
                       const pill =
-                        "flex h-full items-center gap-2 rounded-md border px-2 py-1 text-sm type-pill";
+                        "flex h-full min-h-9 items-center gap-2 rounded-xl px-2.5 py-1 text-sm font-medium type-pill";
                       const badge = moveType ? (
                         <TypeBadge identifier={moveType} label={names.types[moveType]} />
                       ) : null;
@@ -184,7 +179,7 @@ export function PokemonAnalysis({ data }: { data: PokemonAnalysisData }) {
                             description={names.moveDescriptions[ids[0]!]}
                             render={linkTo("move")(
                               ids[0]!,
-                              `group cursor-pointer transition hover:brightness-125 ${pill}`,
+                              `group cursor-pointer transition hover:brightness-95 ${pill}`,
                             )}
                           >
                             {badge}
@@ -414,30 +409,19 @@ function ShareList({
 
   return (
     <div className="flex flex-col gap-3">
-      <h3 className="label-mono text-muted-foreground">{title}</h3>
+      <h3 className="font-heading font-semibold">{title}</h3>
       <ul className="flex flex-col gap-1">
         {entries.map(([id, share]) => {
           const row =
-            "-mx-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 rounded-md px-2 py-1";
+            "-mx-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 rounded-xl px-2 py-1";
           const content = (
             <>
               <span className="flex min-w-0 items-center gap-2 text-sm">
                 {icon?.(id)}
                 <span className="min-w-0 truncate group-hover:underline">{label(id)}</span>
               </span>
-              <span className="font-mono text-xs tabular-nums">{formatShare(share)}</span>
-              <span className="col-span-full h-1 overflow-hidden rounded-full bg-muted">
-                <span
-                  // Longueur et intensité suivent toutes deux la part d'usage.
-                  className="block h-full w-(--share) rounded-full bg-primary opacity-(--strength)"
-                  style={
-                    {
-                      "--share": `${Math.min(share, 1) * 100}%`,
-                      "--strength": 0.25 + Math.min(share, 1) * 0.75,
-                    } as CSSProperties
-                  }
-                />
-              </span>
+              <span className="text-sm tabular-nums">{formatShare(share)}</span>
+              <ShareBar share={share} className="col-span-full" />
             </>
           );
           return (
@@ -479,17 +463,15 @@ function PokemonList({
   return (
     <ul className="flex flex-col">
       {entries.map((entry) => (
-        <li key={entry.id} className="border-b border-dashed last:border-b-0">
+        <li key={entry.id} className="border-b last:border-b-0">
           <Link
             to="/strategie/formats/$formatId/pokemon/$pokemonId"
             params={{ formatId, pokemonId: entry.identifier }}
-            className="group -mx-2 flex items-center gap-3 rounded-md px-2 py-1 transition-colors outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring"
+            className="group -mx-2 flex items-center gap-3 rounded-xl px-2 py-1 transition-colors outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring"
           >
             <PokemonSprite pokemonId={entry.id} />
             <span className="min-w-0 flex-1 truncate group-hover:underline">{entry.name}</span>
-            <span className="font-mono text-xs text-muted-foreground tabular-nums">
-              {entry.detail}
-            </span>
+            <span className="text-sm text-muted-foreground tabular-nums">{entry.detail}</span>
           </Link>
         </li>
       ))}

@@ -63,8 +63,8 @@ export function BerrySections({ identifier, gen }: { identifier: string; gen: nu
                     key={flavor}
                     className="grid grid-cols-[minmax(0,5rem)_3ch_minmax(0,1fr)] items-center gap-3"
                   >
-                    <dt className="label-mono text-muted-foreground">{label}</dt>
-                    <dd className="text-right font-dot text-base font-black tabular-nums">
+                    <dt className="caption text-muted-foreground">{label}</dt>
+                    <dd className="text-right font-heading text-base font-bold tabular-nums">
                       {value}
                     </dd>
                     <dd aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-muted">

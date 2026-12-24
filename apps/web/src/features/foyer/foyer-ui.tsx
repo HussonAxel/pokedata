@@ -192,7 +192,7 @@ export function WeekBanner({ state, dex }: { state: GameState; dex: Dex }) {
       className="flex flex-col gap-1 rounded-xl border bg-card px-4 py-3 text-sm"
     >
       <p>
-        <span className="label-mono text-muted-foreground">Cette semaine</span>{" "}
+        <span className="caption text-muted-foreground">Cette semaine</span>{" "}
         <strong>{event.name}</strong> : {event.description}{" "}
         <span className="text-xs text-muted-foreground">
           Jusqu'au {weekday.format(nextWeekStart(state.lastTick))}.

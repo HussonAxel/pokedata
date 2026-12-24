@@ -11,8 +11,9 @@ import {
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 
+import { EntryBanner } from "@/components/entry-banner";
 import { PageContainer } from "@/components/page-container";
-import { PageHeader, PageMeta, PageTitle, PageTitleNote } from "@/components/page-header";
+import { PageMeta, PageTitle, PageTitleNote } from "@/components/page-header";
 import {
   Section,
   SectionContent,
@@ -81,14 +82,14 @@ function Page() {
 
   return (
     <PageContainer className="max-w-5xl">
-      <PageHeader>
+      <EntryBanner type="water">
         <PageTitle>
           {data.name} <PageTitleNote>Gen {gen}</PageTitleNote>
         </PageTitle>
         <PageMeta>
           {[data.region, found ? `${found} Pokémon sauvages` : null].filter(Boolean).join(" · ")}
         </PageMeta>
-      </PageHeader>
+      </EntryBanner>
 
       {data.versions.length > 1 ? (
         <div role="group" aria-label="Choisir une version" className="flex flex-wrap gap-1.5">

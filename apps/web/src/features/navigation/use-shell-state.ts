@@ -6,9 +6,7 @@ const allPages = [...pages, ...plannedPages];
 
 const normalize = (path: string) => path.replace(/\/+$/, "") || "/";
 
-export type MobileLevel = "pages" | "items" | "content";
-
-/** Où se trouve-t-on : la section (colonne 1), la page (colonne 2), et ce que la route demande. */
+/** Où se trouve-t-on : la section du menu, sa page, et ce que la route demande à la coquille. */
 export function useShellState() {
   const matches = useMatches();
   const fullPath = normalize(matches.at(-1)?.fullPath ?? "/");
@@ -16,9 +14,7 @@ export function useShellState() {
   const sectionTitle = allPages.find((page) => page.path === fullPath)?.section;
   const section = sections.find((entry) => entry.title === sectionTitle);
 
-  const sectionPages = section
-    ? staticPages.filter((page) => page.section === section.title && page.path !== section.path)
-    : [];
+  const sectionPages = section ? staticPages.filter((page) => page.section === section.title) : [];
   const page = sectionPages
     .filter((entry) => fullPath === entry.path || fullPath.startsWith(`${entry.path}/`))
     .sort((a, b) => b.path.length - a.path.length)[0];
@@ -30,22 +26,16 @@ export function useShellState() {
   const detail = matches.some((match) => match.staticData.detail);
   const immersive = matches.some((match) => match.staticData.immersive);
 
-  // Sous `xl`, comme sur catalog.design, une seule colonne occupe le panneau : celle
-  // du niveau où l'on se trouve. On descend d'un niveau à chaque clic et on
-  // remonte par le fil d'Ariane de l'en-tête.
-  const level: MobileLevel =
-    fullPath === "/"
-      ? "content"
-      : section && fullPath === section.path
-        ? "pages"
-        : itemsColumn && !detail
-          ? "items"
-          : "content";
-
-  // Une fiche ouverte à côté de sa liste : la barre de la fiche peut masquer la liste.
-  const compact = detail && itemsColumn !== undefined;
-
-  return { section, pages: sectionPages, page, itemsColumn, detail, level, compact, immersive };
+  return {
+    section,
+    page,
+    /** Pages de la section, en onglets ; une fiche les remplace par sa barre d'outils. */
+    tabs: detail || immersive || sectionPages.length < 2 ? [] : sectionPages,
+    itemsColumn,
+    detail,
+    /** Une liste seule occupe toute la page. */
+    list: itemsColumn !== undefined && !detail,
+  };
 }
 
 export type ShellState = ReturnType<typeof useShellState>;

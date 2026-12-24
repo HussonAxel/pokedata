@@ -1,36 +1,53 @@
 # Pokedata — design.md
 
-Direction visuelle « Nuthing » (flavors.design/f/nuthing), adaptée à une
-encyclopédie dense en données. Un objet technique plus qu'un site : papier gris
-tramé de points, panneaux givrés crème, chiffres en dot-matrix, libellés en
-mono capitales, titres en serif. Un seul accent, rouge signal.
+Direction visuelle « Habitat ». Chaque page est un lieu : un paysage dessiné, peint avec le type
+du Pokémon ou du sujet, et devant lui des panneaux blancs où tout se lit. Le site doit ressembler
+à un guide de terrain contemporain, pas à un tableau de bord.
 
-Ce fichier fait référence pour les agents : toute nouvelle interface s'y
-conforme, et les valeurs vivent dans `packages/ui/src/styles/globals.css`.
+Ce fichier fait référence pour les agents : toute nouvelle interface s'y conforme, et les valeurs
+vivent dans `packages/ui/src/styles/globals.css`.
 
-## Ambiance
+## Principes
 
-- Calme, précis, « fiche technique » : on mesure, on numérote, on étiquette.
-- Le fond respire (trame de points visible) ; le contenu flotte dessus dans des
-  panneaux givrés. Pas d'ombres portées lourdes : filets de 1 px et flou.
-- Les Pokémon apportent la couleur (teintes de type, illustrations). L'interface,
-  elle, reste en encre et papier, plus le rouge signal.
+- **La réponse d'abord.** Une page s'ouvre sur ce qu'on vient chercher ; le détail suit sur la même
+  page, avec des raccourcis pour y aller. Rien d'important derrière un onglet.
+- **Pas d'écran vide.** Une liste seule prend toute la largeur ; l'accueil d'une section montre de
+  vraies données ou ses pages en images.
+- **« Ma partie » partout.** Le jeu choisi une fois donne la génération, les lieux et la collection.
+- **La couleur vient du type.** L'interface est en encre et blanc ; les paysages, les barres et les
+  pastilles prennent la teinte du sujet.
+
+## Habitat
+
+`Habitat` (`components/habitat.tsx`) peint un des huit lieux de `habitat-scenes.ts` : prairie, mer,
+neige, volcan, désert, sommets, ville, forêt. `TYPE_BIOMES` associe chaque type à son lieu.
+
+- L'utilitaire `habitat` calcule ses six couleurs (`--habitat-sky`, `-sun`, `-far`, `-mid`, `-near`,
+  `-veil`) depuis `--type` et `--glow`, posés par `data-type`. En sombre, le soleil devient une lune.
+- `aside` : bandeau bas, le paysage à droite et fondu du côté du texte.
+- `progress` : le soleil monte avec une progression (page Collection).
+- Le texte ne se pose jamais sur le relief : dans un panneau blanc, ou sur le ciel d'un bandeau.
+
+Trois formes, pas plus : `EntryHero` (grand en-tête, illustration et panneau), `EntryBanner` et
+`ListHeader` (bandeaux de titre), et la vignette d'une carte de page (`PageCards`, accueil).
 
 ## Couleurs
 
-| Rôle              | Clair                                      | Sombre                               |
-| ----------------- | ------------------------------------------ | ------------------------------------ |
-| Papier (fond)     | gris chaud `oklch(0.925 0.006 95)`         | presque noir `oklch(0.17 0.004 95)`  |
-| Trame de points   | encre à 18 %                               | papier à 14 %                        |
-| Panneau givré     | crème `oklch(0.985 0.014 95 / 82%)` + flou | `oklch(0.215 0.005 95 / 82%)` + flou |
-| Encre (texte)     | `oklch(0.18 0.005 95)`                     | crème `oklch(0.95 0.012 95)`         |
-| Encre secondaire  | `oklch(0.47 0.01 95)`                      | `oklch(0.68 0.01 95)`                |
-| Primaire (bouton) | encre pleine, texte crème                  | crème pleine, texte encre            |
-| Signal            | rouge `oklch(0.58 0.22 27)`                | `oklch(0.66 0.21 27)`                |
-| Filets            | encre à 12 %                               | papier à 14 %                        |
+| Rôle              | Clair                | Sombre                        |
+| ----------------- | -------------------- | ----------------------------- |
+| Fond              | gris vert très clair | vert sapin presque noir       |
+| Panneau           | blanc                | vert sapin, un ton plus clair |
+| Encre (texte)     | vert sapin           | blanc cassé de vert           |
+| Primaire (bouton) | encre pleine         | clair plein                   |
+| Signal            | corail               | corail clair                  |
+| Capturé, complet  | vert (`success`)     | vert clair                    |
 
-Le **signal** est rare : sélection active, talent caché, état « en direct ». Jamais
-en aplat sur une grande surface.
+Le **signal** est rare : talent caché, ce qui doit ressortir. Le **vert** ne dit qu'une chose :
+c'est fait, c'est capturé.
+
+Teintes de type : `type-pill` (pastille), `type-surface` (fond d'une vignette), `type-bar` et
+`type-bar-strong` (barres de données ; la foncée pour ce qui ressort). Sans `data-type` autour,
+elles reprennent l'encre.
 
 Les **séries superposées** d'un graphique prennent `--series-1` à `--series-4` dans l'ordre, par
 `data-series` : bleu, rouge, or, violet, distincts deux à deux même pour un œil daltonien (les
@@ -39,63 +56,60 @@ lisibles hors du graphique.
 
 ## Typographie
 
-| Usage                                     | Police                | Style                                       |
-| ----------------------------------------- | --------------------- | ------------------------------------------- |
-| Logo, numéros de Pokédex, grands chiffres | **Doto** (dot-matrix) | gras, chasse fixe, `tabular-nums`           |
-| Libellés, en-têtes de colonnes, méta      | **Geist Mono**        | capitales, 11 px, interlettrage 0.12em      |
-| Titres de page et de section              | **Newsreader**        | serif, graisse 400–500, interlettrage serré |
-| Texte courant, listes, tableaux           | **Geist**             | 14 px, interligne confortable               |
+| Usage                              | Police       | Style                                     |
+| ---------------------------------- | ------------ | ----------------------------------------- |
+| Titres, noms, grands nombres, logo | **Gabarito** | utilitaire `display` : gras, serré        |
+| Tout le reste                      | **Figtree**  | 15 px (`text-sm`), 16 px pour un texte lu |
+| Libellés, notes                    | **Figtree**  | utilitaire `caption` ou `text-xs`, 13 px  |
 
-Motif récurrent pour les sur-titres : `pokémon ( 0012 )`, `talent ( 3 )`, en
-mono minuscule avec parenthèses espacées.
+Rien sous 13 px. Pas de capitales espacées ni de police à chasse fixe : les nombres alignés
+prennent `tabular-nums`.
 
 ## Formes
 
-- Rayon de base 8 px ; panneaux 16 px ; boutons et étiquettes 6 px (pas de
-  pilules, sauf les badges de type).
-- Filets de 1 px partout ; les séparateurs de liste en pointillés (`border-dashed`).
-- Panneaux : `bg-card` + `backdrop-blur` + `ring-1 ring-border`.
+- Panneaux et bandeaux : 24 px de rayon (`rounded-3xl`) ; éléments à l'intérieur : 16 px
+  (`rounded-2xl`) ; boutons, champs, filtres et pastilles : pilule (`rounded-full`).
+- Une seule ombre, douce, pour ce qui est posé sur le fond : `elevated`.
+- Pas de cadre dans un cadre : dans un panneau, des filets ou de l'espace séparent les lignes.
+- Cibles : 40 px, 44 px sur un écran tactile (`pointer-coarse:`).
+
+## Navigation
+
+- **En-tête** (`SiteHeader`) : menu, champ de recherche et « Ma partie », toujours visibles.
+- **Barre du bas** (`MobileNav`), sous `lg` : trois sections, la recherche au centre, le menu.
+- **Onglets de section** (`SectionTabs`) : les pages de la section ouverte, toujours les mêmes.
+- **Liste et fiche** (`site-shell.tsx`) : une liste seule est la page (`layout="page"`) ; depuis une
+  fiche, `DetailToolbar` y ramène, l'ouvre à côté à partir de `xl`, et passe à la fiche voisine.
+- **Parties d'une fiche** (`PageSections`) : tout se suit, la barre collée montre où l'on en est et
+  `?onglet=` ouvre à la bonne hauteur. Les parties lourdes attendent d'approcher (`Deferred`).
+  Passer au Pokémon suivant garde la partie lue.
 
 ## Composants
 
-Les primitives shadcn (`packages/ui`) portent le style ; les pages composent sans
-restyler (règle de lint `shadcn/no-restyle`). Un traitement nouveau devient une
-variante du composant, pas une classe ajoutée à l'usage.
+Les primitives shadcn (`packages/ui`) portent le style ; les pages composent sans restyler (règle
+de lint `shadcn/no-restyle`). Un traitement nouveau devient une variante du composant ou un
+utilitaire de `globals.css`, pas une classe ajoutée à l'usage.
 
-- **En-tête du site** (`SiteHeader`) : barre givrée flottante, détachée du
-  panneau principal. Logo en dot-matrix, fil d'Ariane (`Breadcrumb`) en mono capitales.
-- **Panneau à colonnes** (`ColumnsPanel`) : flotte sous l'en-tête ; la trame du
-  fond reste visible autour. Ligne sélectionnée : encre pleine, point rouge signal.
-- **Section** (`Section` + `SectionHeader`/`SectionTitle`/`SectionContent`) :
-  une `Card` nommée par son titre serif (`font-heading`).
-- **En-tête de page** (`PageHeader` + `PageEyebrow`/`PageTitle`/`PageMeta`).
-- **Étiquette** (`Badge`) : mono capitales ; `variant="signal"` pour ce qui doit
-  ressortir (talent caché).
-- **Numéro** (`DexNumber`) : toujours en Doto, sur 4 chiffres.
-- **Faits** (`FactList` / `Fact`) : libellé en mono capitales, valeur en Geist.
-- **Cartes de liste** (`Item variant="outline"`) : Pokémon, talents, lieux.
-- **Liste du Pokédex** : lignes de 48 px (vignette, nom, numéro, types), une par rangée sur
-  mobile, plusieurs dès qu'elles tiennent ; vignettes carrées à côté d'une fiche ouverte.
-  `ColumnGrid` range les cartes en CSS avant d'être mesuré : la page servie par le serveur a
-  déjà le bon nombre de colonnes.
-- **En-tête de fiche** (`EntryHero` + `EntryHeroFacts`) : illustration à côté du nom à toute
-  largeur ; sur mobile, mesures puis réglages dessous, une ligne chacun. Sur ordinateur, bandeau
-  teinté du type principal (`type-surface`) avec illustration agrandie et numéro de Pokédex en
-  filigrane (`type-watermark`).
-- **Accueil** : recherche globale directe au premier plan, carte « Pokémon du jour » teintée du
-  type principal avec filigrane, et grille « Accès par jeu » synchronisée avec « Ma partie ».
-- **Barre d'onglets** (`StickyTabsBar`) : reste en haut pendant le défilement et rappelle la
-  fiche ouverte. Changer d'onglet ramène au début du panneau.
-- **Recherche avancée** : critères en colonne fixe à côté des résultats dès que la page le
-  permet, au-dessus et repliables sinon ; une recherche déjà remplie s'ouvre repliée, sur ses
-  résultats.
+- **Section** (`Section` + `SectionHeader`/`SectionTitle`/`SectionContent`) : un panneau nommé par
+  son titre.
+- **Fiche Pokémon** : `PokemonHero` dit qui il est, résume son rôle et ses faiblesses en deux
+  phrases (`summary.ts`), propose ses formes et la capture. Puis statistiques, faiblesses, talents
+  et usage en combat, sur une rangée.
+- **Statistiques** (`StatLines`) : jugées face aux autres Pokémon ; barre foncée pour les 20 % les
+  plus hautes.
+- **Faiblesses** (`TypeRelations`) : « Craint », « Résiste à », « Insensible à » ; un type absent
+  est neutre.
+- **Pokédex** : vignettes à la teinte du type, filtres toujours visibles, à gauche sur grand écran.
+- **Collection** : boîtes de trente, comme dans les jeux. Toucher une case la coche, le nom ouvre
+  la fiche, une action en lot s'annule. Sans compte, tout reste dans le navigateur puis rejoint le
+  compte à la connexion.
+- **Usages** (`UsageList`, `DuoList`, `ShareBar`) : la barre est relative au premier, le chiffre est
+  toujours écrit. Les statistiques sont toujours datées (`formatSource`), car chaque format garde
+  son propre mois.
+- **Recherche avancée** : critères en colonne fixe à côté des résultats dès que la page le permet,
+  au-dessus et repliables sinon.
 - **Radar de statistiques** (`StatRadar`) : un polygone par Pokémon, légende chiffrée à côté.
-  Parcourir une statistique affiche ses valeurs, choisir un Pokémon estompe les autres.
-- **Statistiques de Stratégie** : toujours datées (`formatSource`), car chaque format garde son
-  propre mois.
-- **Tableaux** (`Table`) : en-têtes en mono capitales, filets pointillés,
-  valeurs chiffrées en `TableCell variant="numeric"`.
-- **Boutons** : rayon 6 px ; primaire en encre pleine, secondaire en voile.
+- **Tableaux** (`Table`) : valeurs chiffrées en `TableCell variant="numeric"`.
 
 ## Sons
 
@@ -104,24 +118,23 @@ discrets par défaut (`data-cuelume-emphasis="subtle"` sur `<body>`) et coupable
 depuis l'en-tête (`SoundToggle`, choix retenu dans le navigateur). On choisit le son
 par sa fonction, d'après le tableau « Which cue? » ; un seul son par action.
 
-| Élément                                            | Son                   | Où                                                    |
-| -------------------------------------------------- | --------------------- | ----------------------------------------------------- |
-| Ligne d'une colonne, icône du rail                 | `navigate`            | `ColumnItem`, `SectionRail`                           |
-| Pokémon précédent / suivant                        | `navigate` (± `back`) | `PokemonPager`, `play()`                              |
-| Onglet, option de menu ou de liste déroulante      | `select`              | `TabsTrigger`, `DropdownMenuItem`, `SelectItem`       |
-| Favori, capturé, filtre, thème, son, liste masquée | `toggle`              | `data-cuelume-toggle`                                 |
-| Ouverture / fermeture de fenêtre ou de menu        | `open` / `close`      | `DialogTrigger`, `DialogClose`, `DropdownMenuTrigger` |
-| Suppression confirmée                              | `close`, `strong`     | le seul son fort du site                              |
-| Enregistré, connecté, équipe créée                 | `success`             | `play()` dans `onSuccess`                             |
-| Formulaire refusé, échec d'enregistrement          | `error`               | `play()` dans `onError` / `onSubmitInvalid`           |
+| Élément                                         | Son                   | Où                                               |
+| ----------------------------------------------- | --------------------- | ------------------------------------------------ |
+| Ligne d'une liste, menu, onglet de section      | `navigate`            | `ColumnItem`, `SiteHeader`, `SectionTabs`        |
+| Pokémon précédent / suivant                     | `navigate` (± `back`) | `PokemonPager`, `play()`                         |
+| Partie d'une fiche, option de menu ou de liste  | `select`              | `PageSections`, `DropdownMenuItem`, `SelectItem` |
+| Favori, capturé, filtre, thème, son             | `toggle`              | `data-cuelume-toggle`                            |
+| Ouverture / fermeture de fenêtre, menu ou volet | `open` / `close`      | `DialogTrigger`, `DialogClose`, `DetailToolbar`  |
+| Suppression confirmée                           | `close`, `strong`     | le seul son fort du site                         |
+| Enregistré, connecté, équipe créée              | `success`             | `play()` dans `onSuccess`                        |
+| Formulaire refusé, échec d'enregistrement       | `error`               | `play()` dans `onError` / `onSubmitInvalid`      |
 
 Jamais de son au survol, à la frappe, au chargement d'une page ou pour une valeur
 qui change toute seule. Les primitives `packages/ui` portent déjà leurs attributs :
 une nouvelle fenêtre, un nouvel onglet ou un nouveau menu sonnent sans rien ajouter.
 
-## À faire / à éviter
+## À éviter
 
-- Faire : aligner sur une grille, numéroter, étiqueter, laisser du vide.
-- Faire : réserver la couleur aux données (types, statistiques) et au signal.
-- Éviter : dégradés, ombres portées marquées, pilules partout, emoji.
-- Éviter : plus d'une police serif par écran au-delà des titres.
+- Du texte posé sur le relief d'un paysage, ou deux paysages qui se touchent.
+- Une teinte de type qui ne dit pas le type, un vert qui ne dit pas « fait ».
+- Un cadre dans un cadre, un dégradé, une deuxième ombre, un emoji.

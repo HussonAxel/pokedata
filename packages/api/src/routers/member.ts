@@ -1,5 +1,11 @@
 import { pokemon, pokemonName, pokemonType, species, type } from "@pokedata/db/schema/catalog";
-import { caughtPokemon, favoritePokemon, team, teamMember } from "@pokedata/db/schema/member";
+import {
+  caughtPokemon,
+  favoritePokemon,
+  gameCaughtPokemon,
+  team,
+  teamMember,
+} from "@pokedata/db/schema/member";
 import { ORPCError } from "@orpc/server";
 import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -39,28 +45,20 @@ const summary = protectedProcedure.handler(async ({ context }) => {
   };
 });
 
-/** État d'un Pokémon pour le membre : favori, capturé. */
-const pokemonStatus = protectedProcedure
-  .input(pokemonIdInput)
-  .handler(async ({ context, input }) => {
-    const userId = context.session.user.id;
-    const [favorite, caught] = await Promise.all([
-      context.db
-        .select({ id: favoritePokemon.pokemonId })
-        .from(favoritePokemon)
-        .where(
-          and(eq(favoritePokemon.userId, userId), eq(favoritePokemon.pokemonId, input.pokemonId)),
-        )
-        .limit(1),
-      context.db
-        .select({ id: caughtPokemon.pokemonId })
-        .from(caughtPokemon)
-        .where(and(eq(caughtPokemon.userId, userId), eq(caughtPokemon.pokemonId, input.pokemonId)))
-        .limit(1),
-    ]);
-
-    return { favorite: favorite.length > 0, caught: caught.length > 0 };
-  });
+/** Le Pokémon est-il dans les favoris du membre ? */
+const isFavorite = protectedProcedure.input(pokemonIdInput).handler(async ({ context, input }) => {
+  const [row] = await context.db
+    .select({ id: favoritePokemon.pokemonId })
+    .from(favoritePokemon)
+    .where(
+      and(
+        eq(favoritePokemon.userId, context.session.user.id),
+        eq(favoritePokemon.pokemonId, input.pokemonId),
+      ),
+    )
+    .limit(1);
+  return row !== undefined;
+});
 
 const flagInput = pokemonIdInput.extend({ value: z.boolean() });
 
@@ -81,20 +79,81 @@ const setFavorite = protectedProcedure.input(flagInput).handler(async ({ context
   return { favorite: input.value };
 });
 
-const setCaught = protectedProcedure.input(flagInput).handler(async ({ context, input }) => {
-  const userId = context.session.user.id;
-  if (input.value) {
-    await context.db
-      .insert(caughtPokemon)
-      .values({ userId, pokemonId: input.pokemonId })
-      .onConflictDoNothing();
-  } else {
-    await context.db
-      .delete(caughtPokemon)
-      .where(and(eq(caughtPokemon.userId, userId), eq(caughtPokemon.pokemonId, input.pokemonId)));
-  }
-  return { caught: input.value };
-});
+/** Partie suivie : un groupe de versions, ou `null` pour le Pokédex national. */
+const collectionGame = z.object({ game: z.number().int().positive().max(1000).nullable() });
+
+/** Pokémon capturés dans une partie, par identifiant. */
+const getCollection = protectedProcedure
+  .input(collectionGame)
+  .handler(async ({ context, input }) => {
+    const userId = context.session.user.id;
+    const rows =
+      input.game === null
+        ? await context.db
+            .select({ id: caughtPokemon.pokemonId })
+            .from(caughtPokemon)
+            .where(eq(caughtPokemon.userId, userId))
+        : await context.db
+            .select({ id: gameCaughtPokemon.pokemonId })
+            .from(gameCaughtPokemon)
+            .where(
+              and(
+                eq(gameCaughtPokemon.userId, userId),
+                eq(gameCaughtPokemon.versionGroupId, input.game),
+              ),
+            );
+    return rows.map((row) => row.id);
+  });
+
+/**
+ * Coche ou décoche des Pokémon, un seul ou toute une boîte. Capturer dans une partie compte aussi
+ * pour le Pokédex national ; décocher ne touche que la partie, une autre peut encore l'avoir.
+ */
+const setCollection = protectedProcedure
+  .input(
+    collectionGame.extend({
+      pokemonIds: z.array(z.number().int().positive()).min(1).max(2000),
+      value: z.boolean(),
+    }),
+  )
+  .handler(async ({ context, input }) => {
+    const userId = context.session.user.id;
+    const { game, value } = input;
+    const pokemonIds = [...new Set(input.pokemonIds)];
+
+    await context.db.transaction(async (tx) => {
+      if (value) {
+        if (game !== null) {
+          await tx
+            .insert(gameCaughtPokemon)
+            .values(pokemonIds.map((pokemonId) => ({ userId, versionGroupId: game, pokemonId })))
+            .onConflictDoNothing();
+        }
+        await tx
+          .insert(caughtPokemon)
+          .values(pokemonIds.map((pokemonId) => ({ userId, pokemonId })))
+          .onConflictDoNothing();
+      } else if (game !== null) {
+        await tx
+          .delete(gameCaughtPokemon)
+          .where(
+            and(
+              eq(gameCaughtPokemon.userId, userId),
+              eq(gameCaughtPokemon.versionGroupId, game),
+              inArray(gameCaughtPokemon.pokemonId, pokemonIds),
+            ),
+          );
+      } else {
+        await tx
+          .delete(caughtPokemon)
+          .where(
+            and(eq(caughtPokemon.userId, userId), inArray(caughtPokemon.pokemonId, pokemonIds)),
+          );
+      }
+    });
+
+    return { count: pokemonIds.length };
+  });
 
 /** Favoris du membre, dans l'ordre du Pokédex. */
 const favorites = protectedProcedure
@@ -273,10 +332,10 @@ const deleteTeam = protectedProcedure.input(teamIdInput).handler(async ({ contex
 
 export const memberRouter = {
   summary,
-  pokemonStatus,
+  isFavorite,
   setFavorite,
-  setCaught,
   favorites,
+  collection: { get: getCollection, set: setCollection },
   progression,
   teams: {
     list: listTeams,

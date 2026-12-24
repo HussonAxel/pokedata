@@ -181,7 +181,7 @@ function Page() {
             <div className="flex flex-col gap-4">
               {active ? null : (
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="label-mono text-muted-foreground">Exemples</span>
+                  <span className="caption text-muted-foreground">Exemples</span>
                   {EXAMPLES.filter(
                     (example) => !example.search.talent || search.gen >= FIRST_ABILITY_GENERATION,
                   ).map((example) => (

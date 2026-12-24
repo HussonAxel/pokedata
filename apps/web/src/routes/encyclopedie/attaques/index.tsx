@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { ListPlaceholder } from "@/components/list-placeholder";
+import { ListHeader } from "@/components/list-header";
 import { moveListOptions } from "@/features/encyclopedia/queries";
 import { encyclopediaSearchSchema } from "@/features/encyclopedia/search";
 
@@ -19,8 +19,8 @@ export const Route = createFileRoute("/encyclopedie/attaques/")({
 
 function Page() {
   return (
-    <ListPlaceholder title="Attaques">
-      Choisissez une attaque dans la liste pour afficher sa fiche.
-    </ListPlaceholder>
+    <ListHeader title="Attaques" type="fire">
+      Puissance, précision et effet de chaque attaque, et les Pokémon qui l’apprennent.
+    </ListHeader>
   );
 }

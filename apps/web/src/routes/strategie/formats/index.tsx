@@ -1,3 +1,4 @@
+import { Item, ItemContent, ItemDescription, ItemTitle } from "@pokedata/ui/components/item";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 
@@ -26,14 +27,14 @@ function Page() {
   ].filter(({ formats }) => formats.length);
 
   return (
-    <PageContainer className="max-w-5xl">
+    <PageContainer>
       <PageHeader>
         <PageTitle>
           Formats <PageTitleNote>{data.length}</PageTitleNote>
         </PageTitle>
         <p className="text-muted-foreground">
-          Statistiques mensuelles de Smogon. Un format peu joué garde son dernier mois représentatif
-          : la date est indiquée pour chacun.
+          Statistiques mensuelles de Smogon. Un format peu joué garde son dernier mois
+          représentatif, indiqué pour chacun.
         </p>
       </PageHeader>
       {groups.map(({ id, title, formats }) => (
@@ -42,25 +43,27 @@ function Page() {
             <SectionTitle>{title}</SectionTitle>
           </SectionHeader>
           <SectionContent>
-            <ul className="flex flex-wrap gap-2">
+            <ul className="grid gap-2 @lg:grid-cols-2 @4xl:grid-cols-3">
               {formats.map((format) => (
                 <li key={format.id}>
-                  <Link
-                    to="/strategie/formats/$formatId/usages"
-                    params={{ formatId: format.id }}
-                    className="flex flex-col rounded-lg border px-3 py-2 hover:bg-muted"
+                  <Item
+                    variant="outline"
+                    render={
+                      <Link
+                        to="/strategie/formats/$formatId/usages"
+                        params={{ formatId: format.id }}
+                      />
+                    }
                   >
-                    <span className="font-medium">{format.name}</span>
-                    <span className="label-mono text-muted-foreground">
-                      {format.mode === "vgc" ? "Double" : "Simple"} ·{" "}
-                      {format.battles.toLocaleString("fr-FR")} combats
-                    </span>
-                    {format.period ? (
-                      <span className="label-mono text-muted-foreground">
-                        {formatPeriod(format.period)}
-                      </span>
-                    ) : null}
-                  </Link>
+                    <ItemContent>
+                      <ItemTitle>{format.name}</ItemTitle>
+                      <ItemDescription>
+                        {format.mode === "vgc" ? "Double" : "Simple"} ·{" "}
+                        {format.battles.toLocaleString("fr-FR")} combats
+                        {format.period ? ` · ${formatPeriod(format.period)}` : null}
+                      </ItemDescription>
+                    </ItemContent>
+                  </Item>
                 </li>
               ))}
             </ul>

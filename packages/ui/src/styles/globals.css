@@ -4,43 +4,88 @@
 @source "../../../apps/**/*.{ts,tsx}";
 @source "../**/*.{ts,tsx}";
 
-/* Trame de points du papier (docs/design.md). */
-@utility bg-dot-grid {
-  background-image: radial-gradient(var(--dot) 1px, transparent 1.2px);
-  background-size: 22px 22px;
-  background-position: -11px -11px;
-}
-
-/* Libellé technique : mono capitales, interlettrage large. */
-@utility label-mono {
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  line-height: 1rem;
+/* Libellé discret : étiquette d'une valeur, en-tête de colonne, métadonnées (docs/design.md). */
+@utility caption {
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
   font-weight: 500;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 
-/* Pastille de type : teinte de l'icône (public/pokemon-types), posée par data-type. */
-@utility type-pill {
-  border-color: color-mix(in oklab, var(--type, var(--muted-foreground)) 35%, transparent);
-  background-color: color-mix(in oklab, var(--type, var(--muted-foreground)) 12%, transparent);
-  color: color-mix(in oklab, var(--type, var(--muted-foreground)) 70%, var(--foreground));
+/* Ancien nom de `caption`, encore employé par le Foyer. */
+@utility label-mono {
+  @apply caption;
 }
 
-/* Surface teintée du type principal (haut de fiche, Pokémon à la une) : aplat doux, sans dégradé. */
-@utility type-surface {
-  background-color: color-mix(in oklab, var(--type, var(--muted-foreground)) 9%, transparent);
-  border-color: color-mix(in oklab, var(--type, var(--muted-foreground)) 26%, var(--border));
+/* Grand titre et grand nombre : la police de titrage, serrée. */
+@utility display {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
-/* Filigrane du numéro de Pokédex sur une surface teintée : lisible en clair comme en sombre. */
-@utility type-watermark {
-  color: color-mix(
+/*
+ * Habitat : le paysage d'une page, peint avec le type (`data-type`) et sa lumière. Chaque plan
+ * se remplit avec `fill-(--habitat-…)` (voir components/habitat.tsx).
+ */
+@utility habitat {
+  --habitat-hue: var(--type, #439837);
+  --habitat-light: var(--glow, #ffd45e);
+  --habitat-sky: color-mix(
     in oklab,
-    color-mix(in oklab, var(--type, var(--foreground)) 55%, var(--foreground)) 14%,
-    transparent
+    color-mix(in oklab, var(--habitat-light) 62%, var(--habitat-hue)) 26%,
+    #fff
   );
+  --habitat-sun: color-mix(in oklab, var(--habitat-light) 88%, #fff);
+  --habitat-far: color-mix(
+    in oklab,
+    color-mix(in oklab, var(--habitat-hue) 84%, var(--habitat-light)) 46%,
+    #fff
+  );
+  --habitat-mid: color-mix(in oklab, var(--habitat-hue) 76%, #fff);
+  --habitat-near: color-mix(in oklab, var(--habitat-hue) 74%, #10302a);
+  --habitat-veil: rgb(255 255 255 / 62%);
+
+  background-color: var(--habitat-sky);
+
+  @variant dark {
+    --habitat-sky: color-mix(in oklab, var(--habitat-hue) 34%, #0c1413);
+    --habitat-sun: color-mix(in oklab, var(--habitat-light) 82%, #fff);
+    --habitat-far: color-mix(in oklab, var(--habitat-hue) 52%, #0c1413);
+    --habitat-mid: color-mix(in oklab, var(--habitat-hue) 24%, #0c1413);
+    --habitat-near: color-mix(in oklab, var(--habitat-hue) 11%, #0c1413);
+    --habitat-veil: rgb(255 255 255 / 20%);
+  }
+}
+
+/* Pastille de type : aplat léger de la teinte, encre foncée de la même famille. */
+@utility type-pill {
+  border-color: transparent;
+  background-color: color-mix(in oklab, var(--type, var(--muted-foreground)) 17%, var(--card));
+  color: color-mix(in oklab, var(--type, var(--muted-foreground)) 48%, var(--foreground));
+}
+
+/* Surface teintée du type : fond d'une vignette, d'un encart. */
+@utility type-surface {
+  border-color: transparent;
+  background-color: color-mix(in oklab, var(--type, var(--muted-foreground)) 13%, var(--card));
+}
+
+/* Barre de donnée dans la teinte du type : pleine pour ce qui ressort, claire sinon. */
+@utility type-bar {
+  background-color: color-mix(in oklab, var(--type, var(--primary)) 78%, var(--card));
+}
+@utility type-bar-strong {
+  background-color: color-mix(in oklab, var(--type, var(--primary)) 78%, var(--foreground));
+}
+
+/* Ombre douce d'un panneau, la seule du site. */
+@utility elevated {
+  box-shadow: var(--panel-shadow);
+}
+
+/* Marge basse d'une barre collée au bas de l'écran, au-dessus du geste d'accueil du téléphone. */
+@utility pb-safe {
+  padding-bottom: max(0.25rem, env(safe-area-inset-bottom));
 }
 
 /* Pastille de couleur d'un jeu, posée par --game. */
@@ -48,62 +93,82 @@
   background-color: var(--game, var(--muted-foreground));
 }
 
+/* `--type` : teinte de l'icône (public/pokemon-types). `--glow` : lumière de son habitat. */
 [data-type="normal"] {
   --type: #828282;
+  --glow: #f2c879;
 }
 [data-type="fighting"] {
   --type: #ce4069;
+  --glow: #ffb27a;
 }
 [data-type="flying"] {
   --type: #74aad0;
+  --glow: #ffd98a;
 }
 [data-type="poison"] {
   --type: #9354cb;
+  --glow: #f0a8d8;
 }
 [data-type="ground"] {
   --type: #a4733c;
+  --glow: #ffce6b;
 }
 [data-type="rock"] {
   --type: #a9a481;
+  --glow: #f7b678;
 }
 [data-type="bug"] {
   --type: #9f9f28;
+  --glow: #ffe07a;
 }
 [data-type="ghost"] {
   --type: #785279;
+  --glow: #c9b8ff;
 }
 [data-type="steel"] {
   --type: #74b0cb;
+  --glow: #ffd08a;
 }
 [data-type="fire"] {
   --type: #e4613e;
+  --glow: #ffc24d;
 }
 [data-type="water"] {
   --type: #3099e1;
+  --glow: #ffd36e;
 }
 [data-type="grass"] {
   --type: #439837;
+  --glow: #ffd45e;
 }
 [data-type="electric"] {
   --type: #dfbc28;
+  --glow: #ff9d5c;
 }
 [data-type="psychic"] {
   --type: #e96c8d;
+  --glow: #ffd1a6;
 }
 [data-type="ice"] {
   --type: #64cfcf;
+  --glow: #fff0b8;
 }
 [data-type="dragon"] {
   --type: #576fbc;
+  --glow: #ffab7a;
 }
 [data-type="dark"] {
   --type: #4f4747;
+  --glow: #d9c7a8;
 }
 [data-type="fairy"] {
   --type: #e291e2;
+  --glow: #ffe2a8;
 }
 [data-type="stellar"] {
   --type: #14b8a6;
+  --glow: #ffd98a;
 }
 
 /* Couleur de chaque statistique de base, posée par data-stat (repli : primary). */
@@ -249,35 +314,33 @@
 
 :root {
   color-scheme: light;
-  /* Direction « Nuthing » (docs/design.md) : papier gris tramé de points,
-     panneaux givrés crème, encre presque noire et un seul accent rouge. */
-  --background: oklch(0.925 0.006 95);
-  --foreground: oklch(0.18 0.005 95);
-  --card: oklch(0.985 0.014 95 / 82%);
-  --card-foreground: oklch(0.18 0.005 95);
-  --popover: oklch(0.985 0.014 95);
-  --popover-foreground: oklch(0.18 0.005 95);
-  --primary: oklch(0.18 0.005 95);
-  --primary-foreground: oklch(0.985 0.014 95);
-  --secondary: oklch(0.18 0.005 95 / 7%);
-  --secondary-foreground: oklch(0.18 0.005 95);
-  --muted: oklch(0.18 0.005 95 / 6%);
-  --muted-foreground: oklch(0.47 0.01 95);
+  /* Direction « Habitat » (docs/design.md) : panneaux blancs posés sur des paysages,
+     encre sapin, et la couleur vient du type des Pokémon. */
+  --background: oklch(0.966 0.007 165);
+  --foreground: oklch(0.23 0.025 178);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.23 0.025 178);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.23 0.025 178);
+  --primary: oklch(0.255 0.032 178);
+  --primary-foreground: oklch(0.99 0.004 165);
+  --secondary: oklch(0.23 0.025 178 / 7%);
+  --secondary-foreground: oklch(0.23 0.025 178);
+  --muted: oklch(0.23 0.025 178 / 5.5%);
+  --muted-foreground: oklch(0.475 0.02 178);
   /* Survol et appui d'une ligne. */
-  --accent: oklch(0.18 0.005 95 / 7%);
-  --accent-foreground: oklch(0.18 0.005 95);
-  /* Rouge signal : sélection, talent caché. Jamais en grand aplat. */
-  --signal: oklch(0.58 0.22 27);
-  --signal-foreground: oklch(0.985 0.014 95);
-  --destructive: oklch(0.56 0.22 27);
-  --success: oklch(0.55 0.15 152);
-  /* Filets et « rings » de 1 px : le contour d'un élément, jamais une ombre. */
-  --border: oklch(0.18 0.005 95 / 12%);
-  --border-strong: oklch(0.18 0.005 95 / 28%);
-  --input: oklch(0.18 0.005 95 / 14%);
-  --ring: oklch(0.18 0.005 95 / 40%);
-  /* Trame de points du fond. */
-  --dot: oklch(0.18 0.005 95 / 18%);
+  --accent: oklch(0.23 0.025 178 / 7%);
+  --accent-foreground: oklch(0.23 0.025 178);
+  /* Corail : sélection, talent caché, alerte douce. Jamais en grand aplat. */
+  --signal: oklch(0.57 0.19 32);
+  --signal-foreground: oklch(0.99 0.004 165);
+  --destructive: oklch(0.55 0.21 27);
+  /* Capturé, avantage, valeur en hausse. */
+  --success: oklch(0.52 0.125 158);
+  --border: oklch(0.23 0.025 178 / 11%);
+  --border-strong: oklch(0.23 0.025 178 / 26%);
+  --input: oklch(0.23 0.025 178 / 16%);
+  --ring: oklch(0.52 0.125 158 / 70%);
   --chart-1: oklch(0.61 0.19 29);
   --chart-2: oklch(0.68 0.15 62);
   --chart-3: oklch(0.59 0.12 165);
@@ -288,42 +351,44 @@
   --series-2: oklch(0.6 0.2 27);
   --series-3: oklch(0.68 0.135 80);
   --series-4: oklch(0.47 0.16 330);
-  --radius: 0.5rem;
-  --sidebar: oklch(0.985 0.014 95);
-  --sidebar-foreground: oklch(0.18 0.005 95);
-  --sidebar-primary: oklch(0.18 0.005 95);
-  --sidebar-primary-foreground: oklch(0.985 0.014 95);
-  --sidebar-accent: oklch(0.18 0.005 95 / 7%);
-  --sidebar-accent-foreground: oklch(0.18 0.005 95);
-  --sidebar-border: oklch(0.18 0.005 95 / 12%);
-  --sidebar-ring: oklch(0.18 0.005 95 / 40%);
+  /* Une seule ombre, large et teintée sapin : un panneau posé sur le paysage. */
+  --panel-shadow:
+    0 1px 2px oklch(0.23 0.025 178 / 5%), 0 8px 24px -12px oklch(0.23 0.025 178 / 14%);
+  --radius: 0.75rem;
+  --sidebar: oklch(1 0 0);
+  --sidebar-foreground: oklch(0.23 0.025 178);
+  --sidebar-primary: oklch(0.255 0.032 178);
+  --sidebar-primary-foreground: oklch(0.99 0.004 165);
+  --sidebar-accent: oklch(0.23 0.025 178 / 7%);
+  --sidebar-accent-foreground: oklch(0.23 0.025 178);
+  --sidebar-border: oklch(0.23 0.025 178 / 11%);
+  --sidebar-ring: oklch(0.52 0.125 158 / 70%);
 }
 
 .dark {
   color-scheme: dark;
-  --background: oklch(0.17 0.004 95);
-  --foreground: oklch(0.95 0.012 95);
-  --card: oklch(0.215 0.005 95 / 82%);
-  --card-foreground: oklch(0.95 0.012 95);
-  --popover: oklch(0.235 0.005 95);
-  --popover-foreground: oklch(0.95 0.012 95);
-  --primary: oklch(0.95 0.012 95);
-  --primary-foreground: oklch(0.18 0.005 95);
-  --secondary: oklch(0.95 0.012 95 / 12%);
-  --secondary-foreground: oklch(0.95 0.012 95);
-  --muted: oklch(0.95 0.012 95 / 8%);
-  --muted-foreground: oklch(0.68 0.01 95);
-  --accent: oklch(0.95 0.012 95 / 10%);
-  --accent-foreground: oklch(0.95 0.012 95);
-  --signal: oklch(0.66 0.21 27);
-  --signal-foreground: oklch(0.18 0.005 95);
-  --destructive: oklch(0.69 0.18 22);
-  --success: oklch(0.72 0.16 152);
-  --border: oklch(0.95 0.012 95 / 14%);
-  --border-strong: oklch(0.95 0.012 95 / 30%);
-  --input: oklch(0.95 0.012 95 / 16%);
-  --ring: oklch(0.95 0.012 95 / 50%);
-  --dot: oklch(0.95 0.012 95 / 14%);
+  --background: oklch(0.185 0.015 180);
+  --foreground: oklch(0.955 0.01 165);
+  --card: oklch(0.232 0.017 180);
+  --card-foreground: oklch(0.955 0.01 165);
+  --popover: oklch(0.26 0.018 180);
+  --popover-foreground: oklch(0.955 0.01 165);
+  --primary: oklch(0.955 0.012 165);
+  --primary-foreground: oklch(0.21 0.022 180);
+  --secondary: oklch(0.955 0.012 165 / 11%);
+  --secondary-foreground: oklch(0.955 0.01 165);
+  --muted: oklch(0.955 0.012 165 / 7%);
+  --muted-foreground: oklch(0.735 0.016 172);
+  --accent: oklch(0.955 0.012 165 / 10%);
+  --accent-foreground: oklch(0.955 0.01 165);
+  --signal: oklch(0.72 0.16 34);
+  --signal-foreground: oklch(0.21 0.022 180);
+  --destructive: oklch(0.7 0.17 22);
+  --success: oklch(0.77 0.14 158);
+  --border: oklch(0.955 0.012 165 / 12%);
+  --border-strong: oklch(0.955 0.012 165 / 28%);
+  --input: oklch(0.955 0.012 165 / 16%);
+  --ring: oklch(0.77 0.14 158 / 70%);
   --chart-1: oklch(0.76 0.15 31);
   --chart-2: oklch(0.78 0.14 69);
   --chart-3: oklch(0.74 0.12 160);
@@ -333,22 +398,28 @@
   --series-2: oklch(0.63 0.2 27);
   --series-3: oklch(0.7 0.13 85);
   --series-4: oklch(0.53 0.17 330);
-  --sidebar: oklch(0.215 0.005 95);
-  --sidebar-foreground: oklch(0.95 0.012 95);
-  --sidebar-primary: oklch(0.95 0.012 95);
-  --sidebar-primary-foreground: oklch(0.18 0.005 95);
-  --sidebar-accent: oklch(0.95 0.012 95 / 10%);
-  --sidebar-accent-foreground: oklch(0.95 0.012 95);
-  --sidebar-border: oklch(0.95 0.012 95 / 14%);
-  --sidebar-ring: oklch(0.95 0.012 95 / 50%);
+  --panel-shadow: 0 0 0 1px oklch(0.955 0.012 165 / 6%);
+  --sidebar: oklch(0.232 0.017 180);
+  --sidebar-foreground: oklch(0.955 0.01 165);
+  --sidebar-primary: oklch(0.955 0.012 165);
+  --sidebar-primary-foreground: oklch(0.21 0.022 180);
+  --sidebar-accent: oklch(0.955 0.012 165 / 10%);
+  --sidebar-accent-foreground: oklch(0.955 0.01 165);
+  --sidebar-border: oklch(0.955 0.012 165 / 12%);
+  --sidebar-ring: oklch(0.77 0.14 158 / 70%);
 }
 
 @theme inline {
-  --font-sans: "Geist", sans-serif;
-  --font-mono: "Geist Mono", ui-monospace, monospace;
-  --font-serif: "Newsreader", ui-serif, Georgia, serif;
-  --font-heading: var(--font-serif);
-  --font-dot: "Doto", "Geist Mono", ui-monospace, monospace;
+  --font-sans: "Figtree", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Gabarito", "Figtree", ui-sans-serif, sans-serif;
+  /* Pas de police à chasse fixe dans la charte : `font-mono` ne fait qu'aligner les chiffres. */
+  --font-mono: "Figtree", ui-sans-serif, system-ui, sans-serif;
+  --font-mono--font-feature-settings: "tnum";
+  /* Le plus petit texte du site fait 13 px, le texte courant 15 px. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: calc(1.125 / 0.8125);
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: calc(1.375 / 0.9375);
   --color-signal: var(--signal);
   /* Répartition des sexes (fiche Pokémon). */
   --color-male: oklch(0.68 0.14 237);
@@ -401,7 +472,7 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply font-sans bg-background bg-dot-grid bg-fixed text-foreground;
+    @apply bg-background font-sans text-foreground;
   }
   html {
     @apply font-sans antialiased;

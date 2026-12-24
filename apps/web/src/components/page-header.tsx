@@ -2,7 +2,7 @@ import { cn } from "@pokedata/ui/lib/utils";
 import type { ComponentProps, ReactNode } from "react";
 
 /**
- * En-tête d'une page de contenu : titre serif, note discrète, métadonnées.
+ * En-tête d'une page de contenu : titre, note discrète, métadonnées.
  *
  * ```tsx
  * <PageHeader>
@@ -21,7 +21,7 @@ export function PageTitle({ className, ...props }: ComponentProps<"h1">) {
   return (
     <h1
       className={cn(
-        "font-heading text-4xl font-medium tracking-tight text-balance wrap-anywhere @2xl:text-5xl",
+        "text-3xl leading-tight text-balance wrap-anywhere display @2xl:text-4xl",
         className,
       )}
       {...props}
@@ -34,7 +34,7 @@ export function PageTitleNote({ children }: { children: ReactNode }) {
   return <span className="text-muted-foreground">({children})</span>;
 }
 
-/** Ligne de métadonnées en mono capitales. */
+/** Ligne de métadonnées, sous le titre. */
 export function PageMeta({ className, ...props }: ComponentProps<"p">) {
-  return <p className={cn("label-mono text-muted-foreground", className)} {...props} />;
+  return <p className={cn("caption text-muted-foreground", className)} {...props} />;
 }

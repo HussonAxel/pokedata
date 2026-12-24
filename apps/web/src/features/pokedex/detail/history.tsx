@@ -37,7 +37,7 @@ export function HistorySection() {
           {pokemon.history.map((change) => (
             <li
               key={change.generationId}
-              className="grid gap-x-6 gap-y-2 border-b border-dashed py-3 first:pt-0 last:border-b-0 last:pb-0 @lg:grid-cols-[8rem_minmax(0,1fr)]"
+              className="grid gap-x-6 gap-y-2 border-b py-3 first:pt-0 last:border-b-0 last:pb-0 @lg:grid-cols-[8rem_minmax(0,1fr)]"
             >
               <div>
                 <Badge
@@ -71,10 +71,10 @@ export function HistorySection() {
                     key={stat.identifier}
                     label={STAT_LABELS[stat.identifier] ?? stat.identifier}
                   >
-                    <span className="font-mono tabular-nums">{stat.from}</span>
+                    <span className="tabular-nums">{stat.from}</span>
                     <Arrow />
-                    <span className="font-mono font-semibold tabular-nums">{stat.to}</span>
-                    <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                    <span className="font-semibold tabular-nums">{stat.to}</span>
+                    <span className="text-xs text-muted-foreground tabular-nums">
                       ({stat.to > stat.from ? "+" : "−"}
                       {Math.abs(stat.to - stat.from)})
                     </span>
@@ -99,7 +99,7 @@ export function HistorySection() {
 function ChangeLine({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <li className="flex flex-wrap items-center gap-x-2 gap-y-1">
-      <span className="w-32 shrink-0 label-mono text-muted-foreground">{label}</span>
+      <span className="w-32 shrink-0 caption text-muted-foreground">{label}</span>
       {children}
     </li>
   );

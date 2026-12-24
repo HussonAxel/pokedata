@@ -1,12 +1,19 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Link, createFileRoute, notFound } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 
 import { PageContainer } from "@/components/page-container";
-import { SectionEmpty } from "@/components/section";
-import { PokemonSprite } from "@/features/pokedex/pokemon-sprite";
-import { formatFormatName, formatShare } from "@/features/strategy/format";
+import {
+  Section,
+  SectionContent,
+  SectionDescription,
+  SectionEmpty,
+  SectionHeader,
+  SectionTitle,
+} from "@/components/section";
+import { formatFormatName } from "@/features/strategy/format";
 import { FormatHeader } from "@/features/strategy/format-header";
 import { formatUsageOptions } from "@/features/strategy/queries";
+import { DuoList } from "@/features/strategy/usage-list";
 
 export const Route = createFileRoute("/strategie/formats/$formatId/cores/")({
   loader: async ({ context, params }) => {
@@ -24,46 +31,28 @@ function Page() {
   const { formatId } = Route.useParams();
   const { data } = useSuspenseQuery(formatUsageOptions(formatId));
   if (!data) return null;
-  const byId = new Map(data.entries.map((entry) => [entry.id, entry]));
 
   return (
     <PageContainer className="max-w-5xl">
-      <FormatHeader format={data.format} title="Duos les plus joués" />
-      {data.duos.length ? (
-        <ol className="grid gap-3 @3xl:grid-cols-2">
-          {data.duos.map(({ members, share }) => (
-            <li
-              key={members.join("-")}
-              className="flex items-center justify-between gap-3 rounded-lg border p-3"
-            >
-              <div className="flex min-w-0 flex-col">
-                {members.map((id) => {
-                  const entry = byId.get(id);
-                  return entry ? (
-                    <Link
-                      key={id}
-                      to="/strategie/formats/$formatId/pokemon/$pokemonId"
-                      params={{ formatId, pokemonId: entry.identifier }}
-                      className="flex items-center gap-2 hover:underline [&_img]:size-10"
-                    >
-                      <PokemonSprite pokemonId={id} />
-                      <span className="truncate">{entry.name}</span>
-                    </Link>
-                  ) : null;
-                })}
-              </div>
-              <span
-                className="font-mono text-sm tabular-nums"
-                title="Part des équipes qui jouent les deux"
-              >
-                {formatShare(share)}
-              </span>
-            </li>
-          ))}
-        </ol>
-      ) : (
-        <SectionEmpty>Pas assez de données pour ce format.</SectionEmpty>
-      )}
+      <FormatHeader format={data.format} view="Duos" />
+      <Section id="duos">
+        <SectionHeader>
+          <SectionTitle>Duos les plus joués</SectionTitle>
+          <SectionDescription>Part des équipes qui jouent les deux.</SectionDescription>
+        </SectionHeader>
+        <SectionContent>
+          {data.duos.length ? (
+            <DuoList
+              formatId={formatId}
+              duos={data.duos}
+              entries={data.entries}
+              className="grid gap-x-10 @3xl:grid-cols-2"
+            />
+          ) : (
+            <SectionEmpty>Pas assez de données pour ce format.</SectionEmpty>
+          )}
+        </SectionContent>
+      </Section>
     </PageContainer>
   );
 }

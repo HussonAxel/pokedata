@@ -1,9 +1,9 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, notFound } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/motion/tabs";
 import { PageContainer } from "@/components/page-container";
-import { StickyTabsBar } from "@/components/sticky-tabs-bar";
+import { SectionLink, PageSections } from "@/components/page-sections";
 import {
   CustomDexAbilities,
   CustomDexEncounters,
@@ -16,7 +16,11 @@ import {
 } from "@/features/custom-dex/detail";
 import { customDexIndexOptions, customDexPokemonOptions } from "@/features/custom-dex/queries";
 import { CustomDexSprite } from "@/features/custom-dex/sprite";
-import { CUSTOM_DEX_TABS, customDexSearchSchema } from "@/features/custom-dex/search";
+import {
+  CUSTOM_DEX_TABS,
+  customDexSearchSchema,
+  type CustomDexTab,
+} from "@/features/custom-dex/search";
 
 export const Route = createFileRoute("/dex-custom/$dexId/$pokemonId/")({
   validateSearch: customDexSearchSchema,
@@ -44,62 +48,53 @@ export const Route = createFileRoute("/dex-custom/$dexId/$pokemonId/")({
 
 function Page() {
   const { dexId, pokemonId } = Route.useParams();
-  const { onglet = "apercu" } = Route.useSearch();
-  const navigate = Route.useNavigate();
+  const { onglet } = Route.useSearch();
   const { data } = useSuspenseQuery(customDexPokemonOptions(dexId, pokemonId));
   if (!data) return null;
 
-  const selectTab = (value: string) => {
-    const tab = CUSTOM_DEX_TABS.find(([id]) => id === value)?.[0];
-    if (!tab) return;
-    void navigate({
-      search: (previous) => ({ ...previous, onglet: tab }),
-      replace: true,
-      resetScroll: false,
-    });
+  const contents: Record<CustomDexTab, { content: ReactNode; deferred?: boolean }> = {
+    apercu: {
+      content: (
+        <>
+          <PowerFormNotice pokemon={data} />
+          <div className="grid items-start gap-4 @3xl/page:grid-cols-2 @5xl/page:grid-cols-3">
+            <CustomDexStats pokemon={data} />
+            <CustomDexAbilities pokemon={data} />
+            <CustomDexFacts pokemon={data} />
+          </div>
+        </>
+      ),
+    },
+    attaques: { content: <CustomDexMoves pokemon={data} />, deferred: true },
+    famille: { content: <CustomDexFamily pokemon={data} /> },
+    rencontres: { content: <CustomDexEncounters pokemon={data} />, deferred: true },
   };
 
   return (
-    <PageContainer>
+    <PageContainer data-type={data.types[0]}>
       <CustomDexHero pokemon={data} />
-      <Tabs value={onglet} onValueChange={selectTab} className="relative flex flex-col gap-2">
-        <StickyTabsBar
-          tab={onglet}
-          reminder={
-            <>
-              <span className="max-w-48 truncate @max-lg:hidden">{data.fullName}</span>
-              <span className="[&_img]:size-8">
-                <CustomDexSprite spriteId={data.spriteId} />
-              </span>
-            </>
-          }
-        >
-          <TabsList aria-label="Sections de la fiche">
-            {CUSTOM_DEX_TABS.map(([id, label]) => (
-              <TabsTrigger key={id} value={id}>
-                {label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </StickyTabsBar>
-        <TabsContent value="apercu" className="flex flex-col gap-6">
-          <PowerFormNotice pokemon={data} />
-          <CustomDexAbilities pokemon={data} />
-          <div className="grid items-start gap-6 @min-[48rem]:grid-cols-2">
-            <CustomDexStats pokemon={data} />
-            <CustomDexFacts pokemon={data} />
-          </div>
-        </TabsContent>
-        <TabsContent value="attaques" lazy className="flex flex-col gap-6">
-          <CustomDexMoves pokemon={data} />
-        </TabsContent>
-        <TabsContent value="famille" lazy className="flex flex-col gap-6">
-          <CustomDexFamily pokemon={data} />
-        </TabsContent>
-        <TabsContent value="rencontres" lazy className="flex flex-col gap-6">
-          <CustomDexEncounters pokemon={data} />
-        </TabsContent>
-      </Tabs>
+      <PageSections
+        label="Parties de la fiche"
+        target={onglet}
+        sections={CUSTOM_DEX_TABS.map(([id, label]) => ({ id, label, ...contents[id] }))}
+        link={(id) => (
+          <SectionLink
+            from={Route.fullPath}
+            to="."
+            search={(previous) => ({ ...previous, onglet: id })}
+            replace
+            resetScroll={false}
+          />
+        )}
+        reminder={
+          <>
+            <span className="[&_img]:size-8">
+              <CustomDexSprite spriteId={data.spriteId} />
+            </span>
+            <span className="max-w-48 truncate">{data.fullName}</span>
+          </>
+        }
+      />
     </PageContainer>
   );
 }

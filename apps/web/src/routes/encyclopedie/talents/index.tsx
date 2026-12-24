@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { ListPlaceholder } from "@/components/list-placeholder";
+import { ListHeader } from "@/components/list-header";
 import { talentListOptions } from "@/features/encyclopedia/queries";
 import { encyclopediaSearchSchema } from "@/features/encyclopedia/search";
 
@@ -19,8 +19,8 @@ export const Route = createFileRoute("/encyclopedie/talents/")({
 
 function Page() {
   return (
-    <ListPlaceholder title="Talents">
-      Choisissez un talent dans la liste pour afficher sa fiche.
-    </ListPlaceholder>
+    <ListHeader title="Talents" type="psychic">
+      L’effet de chaque talent, et les Pokémon qui peuvent l’avoir.
+    </ListHeader>
   );
 }

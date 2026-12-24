@@ -14,7 +14,7 @@ export function ThemeToggle() {
       aria-pressed={isDark}
       data-cuelume-toggle=""
       title={isDark ? "Passer au thème clair" : "Passer au thème sombre"}
-      className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-lg text-foreground ring-1 ring-border transition-colors hover:bg-accent active:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="inline-flex size-8.5 shrink-0 items-center justify-center rounded-full text-lg text-foreground transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring active:bg-accent pointer-coarse:size-10"
       onClick={() => setTheme(isDark ? "light" : "dark")}
     />
   );

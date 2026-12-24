@@ -1,9 +1,17 @@
 import { Button } from "@pokedata/ui/components/button";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@pokedata/ui/components/empty";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
+import { HeartIcon } from "lucide-react";
 
 import { CardGrid, CardGridItem } from "@/components/card-grid";
-import { ListPlaceholder } from "@/components/list-placeholder";
 import { PageContainer } from "@/components/page-container";
 import { PageHeader, PageTitle, PageTitleNote } from "@/components/page-header";
 import { favoritesOptions } from "@/features/member/queries";
@@ -23,10 +31,27 @@ function Page() {
 
   if (!data.length) {
     return (
-      <ListPlaceholder title="Mes favoris">
-        Aucun favori pour l’instant. Depuis la fiche d’un Pokémon, ajoutez-le à vos favoris.{" "}
-        <Link to="/pokedex">Ouvrir le Pokédex</Link>
-      </ListPlaceholder>
+      <PageContainer>
+        <PageHeader>
+          <PageTitle>Mes favoris</PageTitle>
+        </PageHeader>
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <HeartIcon />
+            </EmptyMedia>
+            <EmptyTitle>Aucun favori pour l’instant</EmptyTitle>
+            <EmptyDescription>
+              Le cœur, en haut de la fiche d’un Pokémon, l’ajoute ici.
+            </EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button nativeButton={false} render={<Link to="/pokedex" />}>
+              Ouvrir le Pokédex
+            </Button>
+          </EmptyContent>
+        </Empty>
+      </PageContainer>
     );
   }
 

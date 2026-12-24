@@ -3,7 +3,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { MapPinIcon } from "lucide-react";
 
-import { ListPlaceholder } from "@/components/list-placeholder";
+import { ListHeader } from "@/components/list-header";
 import { customDexIndexOptions } from "@/features/custom-dex/queries";
 import { customDexSearchSchema } from "@/features/custom-dex/search";
 
@@ -27,22 +27,23 @@ function Page() {
   if (!data) return null;
 
   return (
-    <ListPlaceholder title={data.title}>
-      <span className="flex flex-col items-center gap-4">
-        <span>
-          {data.counts.species} espèces, {data.counts.forms} formes
-          {data.counts.powerForms ? ` et ${data.counts.powerForms} formes de puissance` : ""}.
-          Choisissez un Pokémon dans la liste pour afficher sa fiche.
-        </span>
+    <ListHeader
+      title={data.title}
+      type="dragon"
+      action={
         <Button
           variant="outline"
+          size="sm"
           nativeButton={false}
           render={<Link to="/dex-custom/$dexId/lieux" params={{ dexId }} />}
         >
           <MapPinIcon data-icon="inline-start" />
           Lieux de capture ({data.counts.locations})
         </Button>
-      </span>
-    </ListPlaceholder>
+      }
+    >
+      {data.counts.species} espèces, {data.counts.forms} formes
+      {data.counts.powerForms ? ` et ${data.counts.powerForms} formes de puissance` : ""}.
+    </ListHeader>
   );
 }

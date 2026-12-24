@@ -229,10 +229,7 @@ function Row({ label, children }: { label: string; children: ReactNode[] }) {
 function StatValue({ value, best }: { value: number; best: boolean }) {
   return (
     <span
-      className={cn(
-        "inline-block w-8 font-mono tabular-nums",
-        best ? "font-bold" : "text-muted-foreground",
-      )}
+      className={cn("inline-block w-8 tabular-nums", best ? "font-bold" : "text-muted-foreground")}
     >
       {value}
       {best ? <span className="sr-only"> (meilleure valeur)</span> : null}

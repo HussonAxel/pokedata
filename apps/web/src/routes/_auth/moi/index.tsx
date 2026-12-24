@@ -26,7 +26,7 @@ function Page() {
   const { data } = useSuspenseQuery(memberSummaryOptions());
 
   return (
-    <PageContainer className="gap-10">
+    <PageContainer className="gap-8">
       <PageHeader>
         <PageTitle>Bonjour, {data.name}</PageTitle>
         <p className="text-muted-foreground">
@@ -35,7 +35,7 @@ function Page() {
       </PageHeader>
 
       <section aria-labelledby="resume-title" className="flex flex-col gap-4">
-        <h2 id="resume-title" className="label-mono text-muted-foreground">
+        <h2 id="resume-title" className="text-xl display">
           Votre aventure
         </h2>
         <CardGrid>
@@ -49,14 +49,14 @@ function Page() {
             <StatTile
               value={data.caught}
               label="Pokémon capturés"
-              link={<Link to="/moi/progression" />}
+              link={<Link to="/collection" />}
             />
           </CardGridItem>
         </CardGrid>
       </section>
 
       <section aria-labelledby="bientot-title" className="flex flex-col gap-4">
-        <h2 id="bientot-title" className="label-mono text-muted-foreground">
+        <h2 id="bientot-title" className="text-xl display">
           Bientôt dans votre espace
         </h2>
         <ul className="flex flex-wrap gap-1.5">

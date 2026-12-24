@@ -2,11 +2,12 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link, useSearch } from "@tanstack/react-router";
 import { useMemo } from "react";
 
+import type { ListLayout } from "@/components/columns-panel";
 import { CatalogColumn } from "@/features/encyclopedia/catalog-column";
 import { VERSION_GROUPS } from "@/features/pokedex/game-version";
 import { regionalDexListOptions } from "@/features/pokedex/queries";
 
-type ColumnProps = { mobile: boolean; className?: string; onSelect?: () => void };
+type ColumnProps = { layout: ListLayout };
 
 /** Pokédex régionaux, chacun avec les jeux qui l'utilisent. */
 export function RegionalDexColumn(props: ColumnProps) {
@@ -32,13 +33,12 @@ export function RegionalDexColumn(props: ColumnProps) {
       label="pokédex"
       entries={entries}
       showGeneration={false}
-      renderLink={(entry, onSelect) => (
+      renderLink={(entry) => (
         <Link
           to="/pokedex/regionaux/$pokedexId"
           params={{ pokedexId: entry.identifier }}
           search={{ q }}
           resetScroll={false}
-          onClick={onSelect}
         />
       )}
     />

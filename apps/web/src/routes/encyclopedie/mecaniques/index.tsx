@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { ListPlaceholder } from "@/components/list-placeholder";
+import { ListHeader } from "@/components/list-header";
 import { listSearchSchema } from "@/features/pokedex/search";
 
 export const Route = createFileRoute("/encyclopedie/mecaniques/")({
@@ -12,9 +12,8 @@ export const Route = createFileRoute("/encyclopedie/mecaniques/")({
 
 function Page() {
   return (
-    <ListPlaceholder title="Mécaniques">
-      Les règles du jeu expliquées : statistiques, dégâts, capture, reproduction… Choisissez une
-      mécanique dans la liste.
-    </ListPlaceholder>
+    <ListHeader title="Mécaniques" type="steel">
+      Les règles du jeu expliquées : statistiques, dégâts, capture, reproduction.
+    </ListHeader>
   );
 }

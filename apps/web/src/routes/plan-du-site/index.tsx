@@ -30,7 +30,7 @@ function Page() {
       </PageHeader>
       {sectionsOf(staticPages).map((section) => (
         <section key={section} aria-label={section} className="flex flex-col gap-4">
-          <h2 className="label-mono text-muted-foreground">{section}</h2>
+          <h2 className="caption text-muted-foreground">{section}</h2>
           <PageCards pages={staticPages.filter((page) => page.section === section)} />
         </section>
       ))}
@@ -43,7 +43,7 @@ function Page() {
           <div className="flex flex-col gap-4">
             {sectionsOf(staticPlannedPages).map((section) => (
               <div key={section} className="flex flex-col gap-2">
-                <h3 className="label-mono text-muted-foreground">{section}</h3>
+                <h3 className="caption text-muted-foreground">{section}</h3>
                 <ul className="flex flex-wrap gap-1.5">
                   {staticPlannedPages
                     .filter((page) => page.section === section)

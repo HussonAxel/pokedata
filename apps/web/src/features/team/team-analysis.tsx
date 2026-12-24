@@ -41,7 +41,7 @@ export function TeamAnalysis({
           <div className="flex flex-col gap-5">
             {shared.length ? (
               <div className="flex flex-wrap items-center gap-2">
-                <span className="label-mono text-muted-foreground">Menaces communes</span>
+                <span className="caption text-muted-foreground">Menaces communes</span>
                 {shared.map((row) => (
                   <Badge key={row.identifier} variant="signal">
                     {row.name} · {row.weak}/{members.length}
@@ -79,7 +79,7 @@ export function TeamAnalysis({
                       <TableCell key={members[index]?.id ?? index}>
                         <span
                           className={cn(
-                            "mx-auto grid h-6 w-10 place-items-center font-mono text-xs font-semibold",
+                            "mx-auto grid h-6 w-10 place-items-center rounded-md tabular-nums text-xs font-semibold",
                             MULTIPLIER_CLASSES[multiplier],
                           )}
                         >

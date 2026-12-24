@@ -1,4 +1,11 @@
-import { CompassIcon, SwordsIcon, WrenchIcon } from "lucide-react";
+import {
+  BookOpenIcon,
+  CircleDotIcon,
+  LibraryBigIcon,
+  SwordsIcon,
+  WrenchIcon,
+  type LucideIcon,
+} from "lucide-react";
 
 import type { FileRouteTypes } from "@/routeTree.gen";
 
@@ -33,131 +40,131 @@ export const pages = [
   },
   {
     path: "/explorer",
-    title: "Explorer",
-    section: "Explorer",
-    description: "Pokédex, attaques, talents, objets, lieux et types.",
+    title: "Encyclopédie",
+    section: "Encyclopédie",
+    description: "Attaques, talents, objets, lieux et types, à chaque génération.",
   },
   {
     path: "/pokedex",
     title: "Pokédex national",
-    section: "Explorer",
+    section: "Pokédex",
     description: "Toutes les espèces et leurs formes régionales, avec types et statistiques.",
   },
   {
     path: "/pokedex/$pokemonId",
     title: "Fiche Pokémon",
-    section: "Explorer",
+    section: "Pokédex",
     description: "Statistiques, faiblesses, talents, attaques, évolutions et lieux de rencontre.",
   },
   {
     path: "/pokedex/recherche",
     title: "Recherche avancée",
-    section: "Explorer",
+    section: "Pokédex",
     description:
       "Croiser types, statistiques, talent et attaques apprises pour trouver un Pokémon.",
   },
   {
     path: "/pokedex/regionaux",
     title: "Pokédex régionaux",
-    section: "Explorer",
+    section: "Pokédex",
     description: "Le Pokédex de chaque région, dans la numérotation de ses jeux.",
   },
   {
     path: "/pokedex/regionaux/$pokedexId",
     title: "Détail du Pokédex régional",
-    section: "Explorer",
+    section: "Pokédex",
     description: "Pokémon d’un Pokédex régional, dans son ordre.",
   },
   {
     path: "/encyclopedie/attaques",
     title: "Attaques",
-    section: "Explorer",
+    section: "Encyclopédie",
     description: "Puissance, précision, effet et Pokémon qui apprennent chaque attaque.",
   },
   {
     path: "/encyclopedie/attaques/$attaqueId",
     title: "Détail : Attaques",
-    section: "Explorer",
+    section: "Encyclopédie",
     description: "Effet, valeurs et Pokémon qui apprennent l’attaque.",
   },
   {
     path: "/encyclopedie/talents",
     title: "Talents",
-    section: "Explorer",
+    section: "Encyclopédie",
     description: "Effet de chaque talent et Pokémon qui peuvent l’avoir.",
   },
   {
     path: "/encyclopedie/talents/$talentId",
     title: "Détail : Talents",
-    section: "Explorer",
+    section: "Encyclopédie",
     description: "Effet du talent et Pokémon qui peuvent l’avoir.",
   },
   {
     path: "/encyclopedie/objets",
     title: "Objets",
-    section: "Explorer",
+    section: "Encyclopédie",
     description: "Objets, baies et machines, classés par catégorie.",
   },
   {
     path: "/encyclopedie/objets/$objetId",
     title: "Détail : Objets",
-    section: "Explorer",
+    section: "Encyclopédie",
     description: "Description et usages de l’objet.",
   },
   {
     path: "/encyclopedie/lieux",
     title: "Lieux",
-    section: "Explorer",
+    section: "Encyclopédie",
     description: "Pokémon sauvages de chaque lieu, avec niveaux et taux, jeu par jeu.",
   },
   {
     path: "/encyclopedie/lieux/$lieuId",
     title: "Détail : Lieux",
-    section: "Explorer",
+    section: "Encyclopédie",
     description: "Pokémon sauvages d’un lieu, jeu par jeu.",
   },
   {
     path: "/encyclopedie/types",
     title: "Table des types",
-    section: "Explorer",
+    section: "Encyclopédie",
     description:
       "Efficacité de chaque type d’attaque contre chaque type défenseur, par génération.",
   },
   {
     path: "/encyclopedie/types/$typeId",
     title: "Détail : Types",
-    section: "Explorer",
+    section: "Encyclopédie",
     description: "Forces, faiblesses, Pokémon et attaques d’un type.",
   },
   {
     path: "/dex-custom",
     title: "Dex custom",
-    section: "Explorer",
+    section: "Pokédex",
     description:
       "Pokédex de jeux modifiés : statistiques, attaques, évolutions et lieux de capture tirés de la ROM.",
   },
   {
     path: "/dex-custom/$dexId",
     title: "Pokédex du jeu",
-    section: "Explorer",
+    section: "Pokédex",
     description: "Espèces et formes d’un jeu modifié.",
   },
   {
     path: "/dex-custom/$dexId/$pokemonId",
     title: "Fiche du dex custom",
-    section: "Explorer",
+    section: "Pokédex",
     description: "Statistiques, attaques, famille et lieux de capture d’un Pokémon du jeu.",
   },
   {
     path: "/dex-custom/$dexId/lieux",
     title: "Lieux de capture",
-    section: "Explorer",
+    section: "Pokédex",
     description: "Lieux du jeu qui ont des Pokémon sauvages.",
   },
   {
     path: "/dex-custom/$dexId/lieux/$lieuId",
     title: "Détail du lieu",
-    section: "Explorer",
+    section: "Pokédex",
     description: "Pokémon sauvages d’un lieu, avec niveaux et taux de rencontre.",
   },
   {
@@ -189,6 +196,12 @@ export const pages = [
     title: "Duos et noyaux d’équipe",
     section: "Stratégie",
     description: "Duos les plus joués d’un format.",
+  },
+  {
+    path: "/collection",
+    title: "Collection",
+    section: "Collection",
+    description: "Les Pokémon capturés dans chaque jeu, et ceux qui manquent encore.",
   },
   {
     path: "/outils",
@@ -251,17 +264,17 @@ export const plannedPages = [
   {
     path: "/encyclopedie/mecaniques",
     title: "Mécaniques",
-    section: "Explorer",
+    section: "Encyclopédie",
     description: "Statistiques, dégâts, capture, reproduction : les règles du jeu expliquées.",
   },
-  { path: "/encyclopedie/mecaniques/$slug", title: "Détail : Mécaniques", section: "Explorer" },
-  { path: "/pokedex/$pokemonId/formes", title: "Formes et variétés", section: "Explorer" },
-  { path: "/pokedex/$pokemonId/evolutions", title: "Évolutions", section: "Explorer" },
-  { path: "/pokedex/$pokemonId/attaques", title: "Attaques apprises", section: "Explorer" },
-  { path: "/pokedex/$pokemonId/rencontres", title: "Rencontres", section: "Explorer" },
-  { path: "/pokedex/$pokemonId/reproduction", title: "Reproduction", section: "Explorer" },
-  { path: "/pokedex/$pokemonId/medias", title: "Images et cris", section: "Explorer" },
-  { path: "/pokedex/$pokemonId/historique", title: "Données par génération", section: "Explorer" },
+  { path: "/encyclopedie/mecaniques/$slug", title: "Détail : Mécaniques", section: "Encyclopédie" },
+  { path: "/pokedex/$pokemonId/formes", title: "Formes et variétés", section: "Pokédex" },
+  { path: "/pokedex/$pokemonId/evolutions", title: "Évolutions", section: "Pokédex" },
+  { path: "/pokedex/$pokemonId/attaques", title: "Attaques apprises", section: "Pokédex" },
+  { path: "/pokedex/$pokemonId/rencontres", title: "Rencontres", section: "Pokédex" },
+  { path: "/pokedex/$pokemonId/reproduction", title: "Reproduction", section: "Pokédex" },
+  { path: "/pokedex/$pokemonId/medias", title: "Images et cris", section: "Pokédex" },
+  { path: "/pokedex/$pokemonId/historique", title: "Données par génération", section: "Pokédex" },
   {
     path: "/strategie/formats/$formatId/archetypes",
     title: "Archétypes",
@@ -282,12 +295,6 @@ export const plannedPages = [
     title: "Gestionnaire de fichiers",
     section: "Outils",
     description: "Démonstration, avec des fichiers d’exemple.",
-  },
-  {
-    path: "/collection",
-    title: "Collection",
-    section: "Collection",
-    description: "Pokémon, cartes et suivi de collection.",
   },
   {
     path: "/collection/living-dex",
@@ -365,14 +372,16 @@ export const plannedPages = [
 ] as const satisfies readonly (Omit<PageDefinition, "description"> & { description?: string })[];
 
 /**
- * Sections du menu. Collection, Mini-jeux et Communauté n'ont que des pages prévues : elles
- * rejoindront ce tableau avec leur première page en ligne.
+ * Menu principal : l'en-tête sur ordinateur, la barre du bas sur mobile. Mini-jeux et Communauté
+ * n'ont que des pages prévues : elles rejoindront ce tableau avec leur première page en ligne.
  */
 export const sections = [
-  { title: "Explorer", path: "/explorer", icon: CompassIcon },
+  { title: "Pokédex", path: "/pokedex", icon: CircleDotIcon },
+  { title: "Encyclopédie", path: "/explorer", icon: BookOpenIcon },
   { title: "Stratégie", path: "/strategie", icon: SwordsIcon },
+  { title: "Collection", path: "/collection", icon: LibraryBigIcon },
   { title: "Outils", path: "/outils", icon: WrenchIcon },
-] as const;
+] as const satisfies readonly { title: string; path: RoutePath; icon: LucideIcon }[];
 
 /** Chemin sans paramètre dynamique : une page qu'on peut lister et ouvrir telle quelle. */
 type Openable<T extends { path: string }> = Exclude<T, { path: `${string}$${string}` }>;
@@ -381,7 +390,7 @@ const isOpenable = <T extends { path: string }>(page: T): page is Openable<T> =>
 
 export type StaticPage = Openable<(typeof pages)[number]>;
 
-/** Pages proposées dans la deuxième colonne et dans la recherche. */
+/** Pages proposées dans les onglets d'une section et dans la recherche. */
 export const staticPages: StaticPage[] = pages.filter((page) => isOpenable(page));
 
 /** Pages prévues qui ont une adresse fixe, pour le plan du site. */

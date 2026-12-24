@@ -65,7 +65,7 @@ export function ReturnsCalendarGrid({
         <div key={year} className="contents">
           <span
             className={cn(
-              "flex items-center justify-end pr-1.5 font-mono text-xs tabular-nums transition-colors duration-200",
+              "flex items-center justify-end pr-1.5 text-xs tabular-nums transition-colors duration-200",
               hot?.y === y ? "text-foreground" : "text-muted-foreground",
             )}
           >
@@ -108,7 +108,7 @@ export function ReturnsCalendarGrid({
                   whileTap={reduce ? undefined : { scale: 0.92, transition: SPRING_PRESS }}
                 >
                   <motion.span
-                    className="data-chart-cell-surface pointer-events-none absolute inset-0.5 grid place-items-center rounded-xs font-mono text-xs font-medium tabular-nums"
+                    className="data-chart-cell-surface pointer-events-none absolute inset-0.5 grid place-items-center rounded-xs text-xs font-medium tabular-nums"
                     style={
                       {
                         "--data-chart-background": tint(v, range, on),
@@ -196,7 +196,7 @@ export function ReturnsCalendarGrid({
             >
               <motion.span
                 className={cn(
-                  "data-chart-cell-content pointer-events-none absolute inset-0.5 grid place-items-center rounded-xs font-mono text-xs font-medium tabular-nums",
+                  "data-chart-cell-content pointer-events-none absolute inset-0.5 grid place-items-center rounded-xs text-xs font-medium tabular-nums",
                   same(hot, y, YEAR) ? "bg-background" : "bg-foreground/5",
                 )}
                 // a neutral cell under the colored number: the tint of the same hue ate its contrast

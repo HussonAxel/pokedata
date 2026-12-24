@@ -124,3 +124,22 @@ export function parseSpread(spread: string) {
   );
   return { nature: formatNature(nature), evs };
 }
+
+/** Formats mis en avant, faute de savoir ce que joue le visiteur : ils couvrent double et simple. */
+const FEATURED = 4;
+
+/** Formats de la dernière génération les plus récents, puis les plus joués. */
+export function featuredFormats<
+  T extends { id: string; generationId: number; battles: number; period: string | null },
+>(formats: T[]): T[] {
+  const generation = Math.max(...formats.map((format) => format.generationId));
+  const current = formats.filter((format) => format.generationId === generation);
+  const latest = current
+    .map((format) => format.period ?? "")
+    .sort()
+    .at(-1);
+  return current
+    .filter((format) => (format.period ?? "") === latest)
+    .sort((a, b) => b.battles - a.battles)
+    .slice(0, FEATURED);
+}

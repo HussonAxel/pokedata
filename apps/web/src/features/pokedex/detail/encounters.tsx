@@ -134,9 +134,7 @@ function Place({ areas, gen }: { areas: Encounter[]; gen: number }) {
           <span className="flex min-w-0 items-baseline gap-2">
             <span className="truncate font-medium">{first.location ?? "Lieu inconnu"}</span>
             {zoneCount > 1 ? (
-              <span className="shrink-0 font-mono text-xs text-muted-foreground">
-                {zoneCount} zones
-              </span>
+              <span className="shrink-0 text-xs text-muted-foreground">{zoneCount} zones</span>
             ) : null}
           </span>
           <ChevronDownIcon
@@ -146,15 +144,15 @@ function Place({ areas, gen }: { areas: Encounter[]; gen: number }) {
           <span className="col-span-full truncate text-sm text-muted-foreground @lg:col-span-1">
             {methods.join(" · ")}
           </span>
-          <span className="font-mono text-xs tabular-nums @lg:text-right">{placeRate}</span>
-          <span className="font-mono text-xs tabular-nums @lg:text-right">
+          <span className="text-xs tabular-nums @lg:text-right">{placeRate}</span>
+          <span className="text-xs tabular-nums @lg:text-right">
             {levels(
               Math.min(...areas.map((entry) => entry.minLevel)),
               Math.max(...areas.map((entry) => entry.maxLevel)),
             )}
           </span>
         </summary>
-        <ul className="flex flex-col gap-3 border-t border-dashed bg-muted/20 px-4 py-3">
+        <ul className="flex flex-col gap-3 border-t bg-muted/20 px-4 py-3">
           {areas.map((entry) => (
             <li
               key={`${entry.areaId}-${entry.method}`}
@@ -166,10 +164,10 @@ function Place({ areas, gen }: { areas: Encounter[]; gen: number }) {
                   <span className="text-xs text-muted-foreground">{entry.method}</span>
                 ) : null}
               </span>
-              <span className="font-mono text-xs tabular-nums @lg:text-right">
+              <span className="text-xs tabular-nums @lg:text-right">
                 {entry.rate !== null ? `${entry.rate} %` : "—"}
               </span>
-              <span className="font-mono text-xs tabular-nums @lg:text-right">
+              <span className="text-xs tabular-nums @lg:text-right">
                 {levels(entry.minLevel, entry.maxLevel)}
               </span>
               {entry.conditions.length ? (

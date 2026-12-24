@@ -90,7 +90,9 @@ else
 /encyclopedie/talents/static >Statik<
 /encyclopedie/attaques/thunderbolt >Tonnerre<
 /encyclopedie/types/fire >Feu<
-/explorer Explorer</h1>
+/explorer Encyclopédie</h1>
+/strategie Les plus joués</h2>
+/collection Pokédex national</h1>
 /recherche?q=pika Pikachu
 /login Se connecter
 PAGES

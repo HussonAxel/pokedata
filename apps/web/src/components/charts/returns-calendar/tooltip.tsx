@@ -46,7 +46,7 @@ export function ReturnsCalendarTooltip({
               <>
                 <span className="text-muted-foreground">{tipLabel}</span>
                 <span
-                  className="data-chart-tooltip-value inline-flex items-center font-mono tabular-nums"
+                  className="data-chart-tooltip-value inline-flex items-center tabular-nums"
                   style={
                     {
                       "--data-chart-tooltip-color": ink(tipValue >= 0 ? UP : DOWN),

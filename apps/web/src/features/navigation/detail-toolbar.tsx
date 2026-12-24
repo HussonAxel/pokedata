@@ -1,91 +1,71 @@
 import { Button } from "@pokedata/ui/components/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@pokedata/ui/components/dialog";
-import { PanelLeftCloseIcon, PanelLeftOpenIcon } from "lucide-react";
-import { Suspense, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { ArrowLeftIcon, PanelLeftCloseIcon, PanelLeftOpenIcon } from "lucide-react";
+import { Suspense, type ComponentProps } from "react";
 
-import { ColumnSkeleton } from "@/features/navigation/column-skeleton";
-import { ITEMS_COLUMNS, type ItemsColumnId } from "@/features/navigation/items-columns";
+import {
+  ITEMS_COLUMNS,
+  listStartsOpen,
+  type ItemsColumnId,
+} from "@/features/navigation/items-columns";
 import { useShellLayout } from "@/features/navigation/shell-layout";
 
+/** La liste garde ses filtres ; ce qui ne concerne que la fiche n'y revient pas. */
+const listLink = (to: string) => ({
+  to,
+  search: (previous: object) => ({ ...previous, onglet: undefined, jeu: undefined }),
+});
+
 /**
- * Au-dessus d'une fiche : masquer la liste à côté (à partir de `xl`) ou, en
- * dessous, choisir un autre élément de la liste dans une fenêtre.
+ * Au-dessus d'une fiche : revenir à la liste, l'ouvrir à côté (à partir de `xl`), et passer à la
+ * fiche voisine quand la liste a un ordre.
  */
 export function DetailToolbar({ column }: { column: ItemsColumnId }) {
   const {
-    state: { listHidden },
-    actions: { toggleList },
+    state,
+    actions: { setListOpen },
   } = useShellLayout();
-  const [pickerOpen, setPickerOpen] = useState(false);
   const entry = ITEMS_COLUMNS[column];
-  const { Column, label, pickLabel } = entry;
-  // Avec un pager, les boutons de liste se réduisent à leur icône pour lui laisser la place.
   const Pager = "Pager" in entry ? entry.Pager : undefined;
-  const listLabel = listHidden ? "Afficher la liste" : "Masquer la liste";
+  const open = state.listOpen ?? listStartsOpen(column);
+  const label = open ? "Fermer la liste" : "Ouvrir la liste à côté";
 
   return (
-    <div className="flex min-h-12 items-center justify-between gap-2 border-b border-dashed px-3 py-1 @lg:min-h-14.25 @lg:px-5">
-      <Button
-        variant="ghost"
-        size={Pager ? "icon-sm" : "sm"}
-        className="hidden xl:inline-flex"
-        aria-label={Pager ? listLabel : undefined}
-        title={Pager ? listLabel : undefined}
-        aria-expanded={!listHidden}
-        aria-controls="items-list"
-        data-cuelume-tap={listHidden ? "open" : "close"}
-        onClick={toggleList}
-      >
-        {listHidden ? (
-          <PanelLeftOpenIcon data-icon="inline-start" />
-        ) : (
-          <PanelLeftCloseIcon data-icon="inline-start" />
-        )}
-        {Pager ? null : listLabel}
-      </Button>
-      <Dialog open={pickerOpen} onOpenChange={setPickerOpen}>
-        <DialogTrigger
+    <div className="flex min-h-11 items-center justify-between gap-2 px-3 pb-1 sm:px-5">
+      <div className="flex shrink-0 items-center gap-1">
+        <Button
+          variant="ghost"
+          size="sm"
+          nativeButton={false}
           render={
-            <Button
-              variant="secondary"
-              size={Pager ? "icon-sm" : "sm"}
-              className="xl:hidden"
-              aria-label={Pager ? pickLabel : undefined}
-              title={Pager ? pickLabel : undefined}
+            <Link
+              // L'adresse vient d'un tableau : ses paramètres sont ceux de la fiche ouverte.
+              {...(listLink(entry.to) as ComponentProps<typeof Link>)}
             />
           }
         >
-          <PanelLeftOpenIcon data-icon={Pager ? undefined : "inline-start"} />
-          {Pager ? null : pickLabel}
-        </DialogTrigger>
-        <DialogContent className="h-[80svh]">
-          <DialogHeader>
-            <DialogTitle>{pickLabel}</DialogTitle>
-            <DialogDescription>Recherchez dans la liste : {label}.</DialogDescription>
-          </DialogHeader>
-          <Suspense fallback={<ColumnSkeleton />}>
-            <Column
-              mobile
-              className="w-full flex-1 border-r-0 xl:basis-auto"
-              onSelect={() => setPickerOpen(false)}
-            />
-          </Suspense>
-        </DialogContent>
-      </Dialog>
+          <ArrowLeftIcon data-icon="inline-start" />
+          <span className={Pager ? "@max-lg:sr-only" : undefined}>{entry.label}</span>
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="hidden xl:inline-flex"
+          aria-label={label}
+          title={label}
+          aria-expanded={open}
+          aria-controls="items-list"
+          data-cuelume-tap={open ? "close" : "open"}
+          onClick={() => setListOpen(!open)}
+        >
+          {open ? <PanelLeftCloseIcon /> : <PanelLeftOpenIcon />}
+        </Button>
+      </div>
       {Pager ? (
         <Suspense fallback={null}>
           <Pager />
         </Suspense>
-      ) : (
-        <span className="label-mono text-muted-foreground">{label}</span>
-      )}
+      ) : null}
     </div>
   );
 }
