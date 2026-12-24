@@ -11,12 +11,11 @@ import {
 } from "@pokedata/ui/components/dropdown-menu";
 import { useNavigate, useRouter, useSearch } from "@tanstack/react-router";
 import { Gamepad2Icon } from "lucide-react";
-import { useState } from "react";
 
 import {
   PLAYABLE_GAMES,
   defaultGeneration,
-  readPlayedGame,
+  usePlayedGame,
   writePlayedGame,
 } from "@/features/played-game/played-game";
 import { VERSION_GROUPS } from "@/features/pokedex/game-version";
@@ -32,12 +31,12 @@ export function PlayedGameMenu() {
   const router = useRouter();
   const navigate = useNavigate();
   const { gen } = useSearch({ strict: false });
-  const [selected, setSelected] = useState(() => readPlayedGame()?.id ?? NO_GAME);
+  const played = usePlayedGame();
+  const selected = played?.id ?? NO_GAME;
   const game = VERSION_GROUPS[selected];
 
   const select = async (id: number) => {
     writePlayedGame(id === NO_GAME ? null : id);
-    setSelected(id);
     // La page ouverte suit le choix si elle dépend d'une génération.
     if (gen !== undefined) {
       await navigate({

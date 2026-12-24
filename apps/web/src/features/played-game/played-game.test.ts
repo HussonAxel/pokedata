@@ -1,8 +1,20 @@
-import { describe, expect, it } from "vite-plus/test";
+import { act, cleanup, renderHook } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { VERSION_GROUPS } from "@/features/pokedex/game-version";
 
-import { PLAYABLE_GAMES, cookieValue, parsePlayedGame } from "./played-game";
+import {
+  PLAYABLE_GAMES,
+  cookieValue,
+  parsePlayedGame,
+  usePlayedGame,
+  writePlayedGame,
+} from "./played-game";
+
+afterEach(() => {
+  cleanup();
+  writePlayedGame(null);
+});
 
 describe("parsePlayedGame", () => {
   it("rattache un jeu à sa génération", () => {
@@ -27,4 +39,15 @@ it("ne propose que des jeux qui ont un nom", () => {
   for (const id of PLAYABLE_GAMES.flatMap((entry) => entry.games)) {
     expect(VERSION_GROUPS[id]).toBeDefined();
   }
+});
+
+it("synchronise tous les lecteurs de « Ma partie » quand le jeu change", () => {
+  const { result } = renderHook(() => usePlayedGame());
+  expect(result.current).toBeNull();
+
+  act(() => writePlayedGame(6));
+  expect(result.current).toEqual({ id: 6, generation: 3 });
+
+  act(() => writePlayedGame(null));
+  expect(result.current).toBeNull();
 });
