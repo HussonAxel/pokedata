@@ -8,7 +8,7 @@ import {
 import { Link } from "@tanstack/react-router";
 import { Fragment } from "react";
 
-import { Section, SectionContent, SectionHeader, SectionTitle } from "@/components/section";
+import { SectionContent, SectionPanel } from "@/components/section";
 import {
   evolutionConditionParts,
   formatEvolutionCondition,
@@ -24,7 +24,7 @@ import { PokemonSprite } from "@/features/pokedex/pokemon-sprite";
  * générations précédentes. Sans ligne propre au jeu (données absentes), on garde tout.
  */
 function conditionsForGame(
-  conditions: PokemonDetail["evolutionFamily"][number]["conditions"],
+  conditions: PokemonDetail["evolution"]["stages"][number]["conditions"],
   gen: number,
   game: number | null,
 ) {
@@ -35,16 +35,23 @@ function conditionsForGame(
   return own.length ? own : conditions;
 }
 
+/** Évolutions au même niveau que rien d'autre que le jeu ne départage. */
+const EXCLUSIVE_EVOLUTIONS: Record<string, string> = {
+  solgaleo: "Soleil, Ultra-Soleil, Épée ou Écarlate",
+  lunala: "Lune, Ultra-Lune, Bouclier ou Violet",
+};
+
 function evolutionStages(pokemon: PokemonDetail, gen: number, game: number | null) {
-  return pokemon.evolutionFamily.map((stage) => ({
+  return pokemon.evolution.stages.map((stage) => ({
     speciesId: stage.speciesId,
     pokemonId: stage.pokemonId,
     identifier: stage.identifier,
     name: stage.name,
-    evolvesFromSpeciesId: stage.evolvesFromSpeciesId,
+    evolvesFromPokemonId: stage.evolvesFromPokemonId,
     // Plusieurs lignes du catalogue donnent parfois le même texte (lieu ou capacité non détaillés).
-    condition: stage.conditions.length
-      ? [
+    condition: stage.conditions.length ? (
+      <>
+        {[
           ...new Map(
             conditionsForGame(stage.conditions, gen, game).map((entry) => [
               formatEvolutionCondition(entry),
@@ -56,8 +63,12 @@ function evolutionStages(pokemon: PokemonDetail, gen: number, game: number | nul
             {index > 0 ? " ou " : null}
             <EvolutionConditionLabel condition={entry} gen={gen} />
           </Fragment>
-        ))
-      : null,
+        ))}
+        {EXCLUSIVE_EVOLUTIONS[stage.identifier]
+          ? `, dans ${EXCLUSIVE_EVOLUTIONS[stage.identifier]}`
+          : null}
+      </>
+    ) : null,
   }));
 }
 
@@ -107,12 +118,10 @@ export function EvolutionSection() {
   const { pokemon, gen, game } = usePokemonDetail();
 
   return (
-    <Section id="evolutions">
-      <SectionHeader>
-        <SectionTitle>Lignée et formes</SectionTitle>
-      </SectionHeader>
+    <SectionPanel>
       <SectionContent>
         <div className="flex flex-col gap-6">
+          <LineageNote />
           <EvolutionTree
             stages={evolutionStages(pokemon, gen, game)}
             currentPokemonId={pokemon.id}
@@ -121,7 +130,30 @@ export function EvolutionSection() {
           <OtherForms />
         </div>
       </SectionContent>
-    </Section>
+    </SectionPanel>
+  );
+}
+
+/** Forme sans lignée à elle : dit de quel Pokémon on montre les évolutions. */
+function LineageNote() {
+  const { pokemon, gen } = usePokemonDetail();
+  const { base } = pokemon.evolution;
+  if (!base) return null;
+
+  return (
+    <p className="text-center text-muted-foreground">
+      {pokemon.isDefault ? `${pokemon.name} n’évolue pas. Seule une autre forme évolue : ` : null}
+      {pokemon.isDefault ? null : "Lignée de "}
+      <Link
+        to="/pokedex/$pokemonId"
+        params={{ pokemonId: base.identifier }}
+        search={{ gen }}
+        className="font-medium text-foreground underline underline-offset-4"
+      >
+        {base.name}
+      </Link>
+      .
+    </p>
   );
 }
 
@@ -131,7 +163,10 @@ export function EvolutionSection() {
  */
 function OtherForms() {
   const { pokemon, gen } = usePokemonDetail();
-  const familyPokemonIds = new Set(pokemon.evolutionFamily.map((stage) => stage.pokemonId));
+  const familyPokemonIds = new Set([
+    pokemon.id,
+    ...pokemon.evolution.stages.map((stage) => stage.pokemonId),
+  ]);
   const varieties = pokemon.varieties.filter((entry) => !familyPokemonIds.has(entry.id));
   const forms = pokemon.forms.filter((form) => !form.isDefault);
 

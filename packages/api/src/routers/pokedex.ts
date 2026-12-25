@@ -22,6 +22,7 @@ import {
   pokemonName,
   pokemonStat,
   pokemonType,
+  regionName,
   species,
   speciesName,
   speciesFlavorText,
@@ -41,8 +42,9 @@ import { abilityDescription } from "../ability-description";
 import { moveDescription } from "../flavor-text";
 import { detailInput, generationId, locale, pokemonNameIn } from "../catalog-input";
 import {
-  conditionsForForm,
   conditionsForGeneration,
+  describeLinks,
+  evolutionHappiness,
   formSuffix,
   isRegionalForm,
   resolveEvolutionFamily,
@@ -50,6 +52,7 @@ import {
 import { selectEncounters } from "../encounter-queries";
 import { publicProcedure } from "../index";
 import { selectHistory } from "../pokemon-history";
+import { varietyGenderRate } from "../variety-gender";
 import { matching, varieties } from "./varieties";
 
 export { LATEST_GENERATION } from "../catalog-input";
@@ -298,15 +301,11 @@ const detail = publicProcedure.input(detailInput).handler(async ({ context, inpu
       .where(eq(pokemon.speciesId, entry.speciesId))
       .orderBy(asc(pokemon.order), asc(pokemon.id)),
     // Toutes les variétés typées à cette génération, pas seulement celles par défaut :
-    // `resolveEvolutionFamily` choisit ensuite celle qui suit la forme consultée.
+    // `resolveEvolutionFamily` garde ensuite la branche de la forme consultée.
     context.db
       .select({
         speciesId: species.id,
-        speciesIdentifier: species.identifier,
-        speciesGeneration: species.generationId,
-        speciesOrder: species.order,
         name: pokemonName.name,
-        evolvesFromSpeciesId: species.evolvesFromSpeciesId,
         pokemonId: pokemon.id,
         identifier: pokemon.identifier,
         isDefault: pokemon.isDefault,
@@ -466,8 +465,15 @@ const detail = publicProcedure.input(detailInput).handler(async ({ context, inpu
     context.db
       .select({
         evolvedSpeciesId: pokemonEvolution.evolvedSpeciesId,
+        fromPokemonId: pokemonEvolution.fromPokemonId,
+        toPokemonId: pokemonEvolution.toPokemonId,
+        requiredFormId: pokemonEvolution.requiredFormId,
+        requiredForm: pokemonFormName.name,
+        regionId: pokemonEvolution.regionId,
+        region: regionName.name,
+        dependsOnNature: pokemonEvolution.dependsOnNature,
+        percentageChance: pokemonEvolution.percentageChance,
         triggerId: pokemonEvolution.triggerId,
-        hasTriggerItem: sql<boolean>`${pokemonEvolution.triggerItemId} is not null`,
         triggerItem: triggerItemName.name,
         triggerItemIdentifier: triggerItem.identifier,
         heldItem: heldItemName.name,
@@ -499,6 +505,20 @@ const detail = publicProcedure.input(detailInput).handler(async ({ context, inpu
       })
       .from(pokemonEvolution)
       .innerJoin(versionGroup, eq(versionGroup.id, pokemonEvolution.versionGroupId))
+      .leftJoin(
+        pokemonFormName,
+        and(
+          eq(pokemonFormName.formId, pokemonEvolution.requiredFormId),
+          eq(pokemonFormName.language, input.locale),
+        ),
+      )
+      .leftJoin(
+        regionName,
+        and(
+          eq(regionName.regionId, pokemonEvolution.regionId),
+          eq(regionName.language, input.locale),
+        ),
+      )
       .leftJoin(
         locationName,
         and(
@@ -628,34 +648,32 @@ const detail = publicProcedure.input(detailInput).handler(async ({ context, inpu
   }
 
   // Chaque stade porte les conditions qui y mènent, pour tracer l'arbre d'évolution.
-  const evolutionFamily = resolveEvolutionFamily(familyCandidates, entry).map((stage) => {
-    const suffix = formSuffix(stage);
-
-    return {
-      speciesId: stage.speciesId,
-      pokemonId: stage.pokemonId,
-      identifier: stage.identifier,
-      name: stage.name,
-      evolvesFromSpeciesId: stage.evolvesFromSpeciesId,
-      introducedIn: stage.speciesGeneration,
-      conditions: conditionsForForm(
-        conditionsForGeneration(
-          evolutionConditions.filter((condition) => condition.evolvedSpeciesId === stage.speciesId),
-          input.generationId,
-        ),
-        suffix,
-        familyCandidates.some(
-          (candidate) =>
-            candidate.speciesId === stage.speciesId && isRegionalForm(formSuffix(candidate)),
-        ),
-      ),
-    };
-  });
+  const family = resolveEvolutionFamily(
+    familyCandidates,
+    describeLinks(evolutionConditions.filter((link) => link.generationId <= input.generationId)),
+    { pokemonId: entry.id, speciesId: entry.speciesId, identifier: entry.identifier },
+  );
+  const evolution = {
+    /** Variété dont la lignée est montrée, quand ce n'est pas celle consultée. */
+    base:
+      family.base && family.base.pokemonId !== entry.id
+        ? { identifier: family.base.identifier, name: family.base.name }
+        : null,
+    stages: family.stages.map(({ links, ...stage }) => ({
+      ...stage,
+      conditions: conditionsForGeneration(links, input.generationId).map((condition) => ({
+        ...condition,
+        minimumHappiness:
+          condition.minimumHappiness === null ? null : evolutionHappiness(input.generationId),
+      })),
+    })),
+  };
 
   return {
     ...entry,
+    genderRate: varietyGenderRate(entry),
     varieties,
-    evolutionFamily,
+    evolution,
     matchups: [...matchups.values()],
     offensiveMatchups: [...offensiveMatchups.values()],
     availableGenerations,

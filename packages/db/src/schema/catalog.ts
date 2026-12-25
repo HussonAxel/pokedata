@@ -485,6 +485,16 @@ export const pokemonEvolution = pgTable("pokemon_evolution", {
   evolvedSpeciesId: integer("evolved_species_id")
     .notNull()
     .references(() => species.id),
+  /**
+   * Variété qui évolue et variété obtenue : Miaouss de Galar → Berserkatt, Osselait →
+   * Ossatueur d'Alola. La source ne les précise que si ce ne sont pas celles par défaut.
+   */
+  fromPokemonId: integer("from_pokemon_id").references(() => pokemon.id),
+  toPokemonId: integer("to_pokemon_id").references(() => pokemon.id),
+  /** Forme exigée au départ, quand elle décide du résultat (Cape Sable de Cheniti). */
+  requiredFormId: integer("required_form_id"),
+  /** Région où l'évolution a lieu (Osselait en Alola), `null` partout ailleurs. */
+  regionId: integer("region_id"),
   triggerId: integer("trigger_id"),
   versionGroupId: integer("version_group_id").references(() => versionGroup.id),
   minimumLevel: integer("minimum_level"),
@@ -511,6 +521,10 @@ export const pokemonEvolution = pgTable("pokemon_evolution", {
   minimumMoveCount: integer("minimum_move_count"),
   minimumSteps: integer("minimum_steps"),
   minimumDamageTaken: integer("minimum_damage_taken"),
+  /** Le résultat dépend de la nature (Salarsen). */
+  dependsOnNature: boolean("depends_on_nature").notNull().default(false),
+  /** Chances d'obtenir cette évolution plutôt qu'une autre (Chenipotte, Famignol). */
+  percentageChance: integer("percentage_chance"),
 });
 
 export const evolutionTriggerName = pgTable(

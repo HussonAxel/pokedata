@@ -123,10 +123,34 @@ D'autres règles sont encodées dans la transformation :
 - Une attaque apprise à plusieurs niveaux garde une ligne par niveau dans
   `pokemon_move`.
 
-Limites de la source, à ne pas corriger à la main : elle ne suit pas les changements
-de catégorie après la quatrième génération (Sheauriken était physique en sixième), ni
-les valeurs propres à Légendes : Arceus, Légendes : Z-A et Champions. Quelques formes
-n'y ont ni talent ni attaque, dont les Gigamax pour les attaques.
+## Évolutions par forme
+
+Une évolution relie deux **variétés**, pas deux espèces (`pokemon_evolution.from_pokemon_id` et
+`to_pokemon_id`) : Miaouss de Galar évolue en Berserkatt, Osselait en Ossatueur d'Alola. La source
+ne nomme les formes que si ce ne sont pas celles par défaut ; l'import complète avec ces dernières.
+`region_id`, `required_form_id`, `depends_on_nature` et `percentage_chance` disent ce qui départage
+deux évolutions d'un même Pokémon.
+
+`packages/api/src/evolution-family.ts` en tire la famille à afficher : la branche de la forme
+ouverte, à la génération demandée. Une évolution propre à une région d'un autre jeu n'y apparaît pas
+comme possible.
+
+## Corrections des erreurs de la source
+
+`packages/ingest/src/corrections.ts` corrige, à la fin de chaque import, les erreurs connues de
+PokéAPI : valeurs d'attaques, CT manquantes ou prêtées à une autre forme, noms d'objets et de
+talents absents, statistiques d'Hexagel, catégorie de Sheauriken en sixième génération, etc.
+
+- Jamais de correction à la main dans la base : un nouvel import la ferait disparaître.
+- **Deux sources d'accord** avant d'en ajouter une. L'écart se repère en comparant avec Pokémon
+  Showdown, puis se confirme ailleurs (Serebii, Pokémon Database, Poképédia) : Showdown se trompe
+  aussi.
+- Une correction qui ne trouve plus rien à changer n'échoue pas : la source l'a reprise, et elle
+  peut être retirée.
+
+Limites restantes, à dire à l'écran plutôt qu'à combler : la source n'a pas les valeurs propres à
+Légendes : Arceus, Légendes : Z-A et Champions. Quelques formes n'y ont ni talent ni attaque, dont
+les Gigamax pour les attaques.
 
 ## Noms, effets et lieux
 
@@ -138,6 +162,8 @@ n'y ont ni talent ni attaque, dont les Gigamax pour les attaques.
   français. Il décrit les jeux récents, pas chaque génération : l'interface le précise.
 - Quelques coquilles françaises de la source sont corrigées à l'import
   (`FORM_NAME_TYPOS`), pas à la main dans la base : un nouvel import les ramènerait.
+- Les textes des jeux gardent dans la source les fins de ligne de l'écran et des mots coupés :
+  `gameText` les remet sur une ligne.
 - Un lieu, une méthode ou une condition sans nom français reprend le nom anglais. Les
   antres Dynamax et les conditions « En échange de… » ou « Dans le Sac : … » sont
   recomposés à partir de noms déjà traduits.
@@ -179,6 +205,13 @@ select count(distinct pa.ability_id), count(distinct pm.move_id) from pokemon p
 select n.name, count(*), count(rarity) from encounter e
   join encounter_method_name n on n.method_id = e.method_id and n.language = 'fr'
  where e.version_id in (31, 32) group by 1;
+-- Formes régionales : chacune sa branche (Miaouss, Miaouss d'Alola et de Galar ; Osselait)
+select a.identifier, b.identifier, e.region_id from pokemon_evolution e
+  join pokemon a on a.id = e.from_pokemon_id join pokemon b on b.id = e.to_pokemon_id
+ where a.identifier like 'meowth%' or a.identifier = 'cubone' order by 1, 2;
+-- Aucune évolution sans départ ni arrivée, aucun texte avec une fin de ligne écrite : 0 et 0
+select (select count(*) from pokemon_evolution where to_pokemon_id is null or from_pokemon_id is null),
+       (select count(*) from ability_flavor_text where position(chr(92) in flavor_text) > 0);
 -- Aucune attaque apprise sans valeurs dans son jeu : 0
 select count(*) from pokemon_move pm
   left join move_stat ms using (move_id, version_group_id) where ms.move_id is null;
