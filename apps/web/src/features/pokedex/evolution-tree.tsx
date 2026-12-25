@@ -11,7 +11,7 @@ export type EvolutionStage = {
   pokemonId: number;
   identifier: string;
   name: string;
-  evolvesFromSpeciesId: number | null;
+  evolvesFromPokemonId: number | null;
   /** Ce qui mène à ce stade depuis le précédent, déjà formulé. */
   condition: ReactNode;
 };
@@ -27,10 +27,7 @@ type EvolutionTreeProps = {
  * haut en bas sinon. Les branches (Évoli) partent du même stade.
  */
 export function EvolutionTree({ stages, currentPokemonId, gen }: EvolutionTreeProps) {
-  const speciesIds = new Set(stages.map((stage) => stage.speciesId));
-  const roots = stages.filter(
-    (stage) => stage.evolvesFromSpeciesId === null || !speciesIds.has(stage.evolvesFromSpeciesId),
-  );
+  const roots = stages.filter((stage) => stage.evolvesFromPokemonId === null);
 
   return (
     <div className="@container overflow-x-auto">
@@ -60,7 +57,7 @@ function Branch({
   currentPokemonId,
   gen,
 }: EvolutionTreeProps & { stage: EvolutionStage }) {
-  const next = stages.filter((entry) => entry.evolvesFromSpeciesId === stage.speciesId);
+  const next = stages.filter((entry) => entry.evolvesFromPokemonId === stage.pokemonId);
 
   return (
     <div className="flex flex-col items-center gap-3 @3xl:flex-row">

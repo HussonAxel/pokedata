@@ -78,9 +78,19 @@ const TIME_OF_DAY_LABELS: Record<string, string> = {
   day: "de jour",
   night: "de nuit",
   dusk: "au crépuscule",
+  "full-moon": "une nuit de pleine lune",
 };
 
+/** Déclencheurs dont le nom ne fait que redire la condition qui les accompagne. */
+const USE_MOVE_TRIGGERS: Record<number, string> = {
+  11: " en style agile (Légendes : Arceus)",
+  12: " en style puissant (Légendes : Arceus)",
+  14: "",
+};
+const LEVEL_UP_IN_BATTLE = 10;
+
 type EvolutionCondition = {
+  triggerId: number | null;
   triggerName: string | null;
   triggerItem: string | null;
   triggerItemIdentifier: string | null;
@@ -107,7 +117,18 @@ type EvolutionCondition = {
   minimumMoveCount: number | null;
   minimumSteps: number | null;
   minimumDamageTaken: number | null;
+  /** Région où l'évolution a lieu, ou celle qui donnerait une autre forme. */
+  region: string | null;
+  outsideRegion: string | null;
+  /** Forme de départ, quand elle décide du résultat. */
+  requiredForm: string | null;
+  dependsOnNature: boolean;
+  percentageChance: number | null;
 };
+
+/** « à Alola », « hors d’Alola » : noms de région sans article. */
+const outside = (region: string) =>
+  /^[AEIOUYÉ]/.test(region) ? `hors d’${region}` : `hors de ${region}`;
 
 /** Comparaison Attaque / Défense de Debugant (`relative_physical_stats`). */
 const PHYSICAL_STATS_LABELS: Record<number, string> = {
@@ -126,26 +147,28 @@ export function evolutionConditionParts<T>(
   level: (value: number) => T | string = (value) => `Niveau ${value}`,
 ) {
   return [
+    condition.requiredForm,
     condition.triggerItem
       ? item("Objet :", condition.triggerItem, condition.triggerItemIdentifier)
       : // Un niveau minimum suppose déjà une montée de niveau : inutile de le redire.
-        condition.minimumLevel !== null
+        condition.minimumLevel !== null || condition.usedMove !== null
         ? null
         : condition.triggerName,
     condition.heldItem ? item("en tenant", condition.heldItem, condition.heldItemIdentifier) : null,
     condition.minimumLevel !== null ? level(condition.minimumLevel) : null,
+    condition.triggerId === LEVEL_UP_IN_BATTLE ? "en combat" : null,
     condition.minimumHappiness !== null ? `bonheur ≥ ${condition.minimumHappiness}` : null,
     condition.minimumBeauty !== null ? `beauté ≥ ${condition.minimumBeauty}` : null,
     condition.minimumAffection !== null ? `affection ≥ ${condition.minimumAffection}` : null,
     condition.timeOfDay ? (TIME_OF_DAY_LABELS[condition.timeOfDay] ?? condition.timeOfDay) : null,
     condition.genderId === 1 ? "femelle" : condition.genderId === 2 ? "mâle" : null,
-    condition.location ? `à ${condition.location}` : null,
-    condition.nearSpecialRock ? "près du rocher" : null,
+    condition.location ? `lieu : ${condition.location}` : null,
+    condition.nearSpecialRock ? "près du rocher recouvert de mousse ou de glace" : null,
     condition.minimumSteps !== null
       ? `après ${formatNumber(condition.minimumSteps)} pas avec la fonction En avant !`
       : null,
     condition.usedMove
-      ? `après avoir utilisé ${condition.usedMove}${condition.minimumMoveCount ? ` ${condition.minimumMoveCount} fois` : ""}`
+      ? `après avoir utilisé ${condition.usedMove}${condition.minimumMoveCount ? ` ${condition.minimumMoveCount} fois` : ""}${USE_MOVE_TRIGGERS[condition.triggerId ?? 0] ?? ""}`
       : null,
     condition.minimumDamageTaken !== null
       ? `après avoir perdu ${condition.minimumDamageTaken} PV ou plus`
@@ -163,6 +186,10 @@ export function evolutionConditionParts<T>(
       : null,
     condition.needsOverworldRain ? "sous la pluie" : null,
     condition.turnUpsideDown ? "console retournée" : null,
+    condition.dependsOnNature ? "selon la nature" : null,
+    condition.region ? `à ${condition.region}` : null,
+    condition.outsideRegion ? outside(condition.outsideRegion) : null,
+    condition.percentageChance !== null ? `${condition.percentageChance} % de chances` : null,
   ].filter((part) => part !== null);
 }
 

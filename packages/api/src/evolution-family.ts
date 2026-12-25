@@ -1,25 +1,12 @@
-/** Une variété candidate d'une espèce de la lignée, avec les liens d'évolution de son espèce. */
-export type FamilyCandidate = {
-  speciesId: number;
-  speciesIdentifier: string;
-  speciesGeneration: number;
-  evolvesFromSpeciesId: number | null;
-  pokemonId: number;
-  identifier: string;
-  isDefault: boolean;
-};
-
-/**
- * Génération d'introduction de chaque région : une espèce apparue la même
- * génération que la forme régionale de son parent en est l'évolution propre
- * (Fort-Ivoire pour Canarticho de Galar, Terraiju pour Ptitard de Paldea).
- */
-const REGION_GENERATIONS: Record<string, number> = { alola: 7, galar: 8, hisui: 8, paldea: 9 };
+/** Régions dont les formes ont leur propre ligne dans les listes : Raichu d'Alola. */
+const REGIONAL_FORMS = new Set(["alola", "galar", "hisui", "paldea"]);
 
 /** Suffixe de forme d'une variété (`galar` pour `slowbro-galar`), vide pour la variété par défaut. */
-export function formSuffix(
-  variety: Pick<FamilyCandidate, "identifier" | "isDefault" | "speciesIdentifier">,
-) {
+export function formSuffix(variety: {
+  identifier: string;
+  isDefault: boolean;
+  speciesIdentifier: string;
+}) {
   const prefix = `${variety.speciesIdentifier}-`;
 
   return !variety.isDefault && variety.identifier.startsWith(prefix)
@@ -27,125 +14,176 @@ export function formSuffix(
     : "";
 }
 
-/**
- * Famille d'évolution vue depuis une variété : pour chaque espèce de la lignée,
- * la variété qui porte la même forme que `current` (Ramoloss de Galar → Flagadoss
- * de Galar), sinon la variété par défaut. Les espèces qui n'appartiennent pas à
- * cette forme sont écartées, avec leurs descendants : Persian pour Miaouss de
- * Galar, Fort-Ivoire pour Canarticho ordinaire.
- *
- * Le catalogue ne relie pas une forme à son évolution : l'heuristique s'appuie
- * sur les identifiants (`espèce-forme`) et la génération d'apparition.
- */
-export function resolveEvolutionFamily<T extends FamilyCandidate>(
-  candidates: T[],
-  current: Pick<FamilyCandidate, "identifier" | "isDefault" | "speciesIdentifier">,
-): T[] {
-  const suffix = formSuffix(current);
-
-  const speciesIds = [...new Set(candidates.map((entry) => entry.speciesId))];
-  const varietiesOf = (speciesId: number) =>
-    candidates.filter((entry) => entry.speciesId === speciesId);
-  const species = (speciesId: number) => varietiesOf(speciesId)[0];
-  const hasForm = (speciesId: number, form: string) =>
-    varietiesOf(speciesId).some((entry) => formSuffix(entry) === form);
-
-  /** Région dont cette espèce est l'évolution exclusive, ou `undefined`. */
-  const exclusiveRegion = (speciesId: number) => {
-    const entry = species(speciesId);
-    if (!entry || entry.evolvesFromSpeciesId === null) return undefined;
-    const parentId = entry.evolvesFromSpeciesId;
-
-    return Object.keys(REGION_GENERATIONS).find(
-      (region) =>
-        REGION_GENERATIONS[region] === entry.speciesGeneration &&
-        !hasForm(speciesId, region) &&
-        hasForm(parentId, region),
-    );
-  };
-
-  const isIncluded = (speciesId: number): boolean => {
-    const entry = species(speciesId);
-    if (!entry) return false;
-
-    const parentId = entry.evolvesFromSpeciesId;
-    if (parentId !== null && speciesIds.includes(parentId) && !isIncluded(parentId)) return false;
-
-    const region = exclusiveRegion(speciesId);
-    if (region) return region === suffix;
-    if (!suffix || hasForm(speciesId, suffix) || !(suffix in REGION_GENERATIONS)) return true;
-
-    // Une espèce sans forme régionale reste dans la lignée, sauf si une espèce
-    // sœur est l'évolution propre de cette région.
-    return !speciesIds.some(
-      (sibling) =>
-        sibling !== speciesId &&
-        species(sibling)?.evolvesFromSpeciesId === parentId &&
-        exclusiveRegion(sibling) === suffix,
-    );
-  };
-
-  return speciesIds.filter(isIncluded).map((speciesId) => {
-    const varieties = varietiesOf(speciesId);
-    const chosen =
-      (suffix ? varieties.find((entry) => formSuffix(entry) === suffix) : undefined) ??
-      varieties.find((entry) => entry.isDefault) ??
-      varieties[0]!;
-
-    return chosen;
-  });
-}
-
 export function isRegionalForm(suffix: string) {
-  return suffix in REGION_GENERATIONS;
+  return REGIONAL_FORMS.has(suffix);
 }
 
-/**
- * Conditions qui mènent à une variété. Le catalogue les rattache à l'espèce, pas
- * à la forme : quand l'espèce a une forme régionale et des conditions de deux
- * sortes, la forme régionale évolue par objet (Galarica) et la variété ordinaire
- * par niveau ou échange.
- */
-export function conditionsForForm<T extends { hasTriggerItem: boolean }>(
-  conditions: T[],
-  suffix: string,
-  hasRegionalForm: boolean,
-) {
-  if (
-    !hasRegionalForm ||
-    !conditions.some((entry) => entry.hasTriggerItem) ||
-    conditions.every((entry) => entry.hasTriggerItem)
-  ) {
-    return conditions;
-  }
+/** Une variété d'une espèce de la lignée. */
+export type FamilyCandidate = {
+  speciesId: number;
+  pokemonId: number;
+  identifier: string;
+  isDefault: boolean;
+};
 
-  return conditions.filter((entry) => entry.hasTriggerItem === isRegionalForm(suffix));
+/** Une façon d'évoluer, d'une variété à une autre : Miaouss de Galar → Berserkatt. */
+export type EvolutionLink = { fromPokemonId: number | null; toPokemonId: number | null };
+
+/** Dominants que leur identifiant ne rattache pas à leur forme : celui d'Ossatueur est d'Alola. */
+const BASE_VARIETIES: Record<string, string> = { "marowak-totem": "marowak-alola" };
+
+const segments = (identifier: string) => identifier.split("-");
+
+/**
+ * Lignée d'évolution d'une variété, dans l'ordre des stades, d'après les liens entre variétés
+ * de la source. Chaque forme suit sa propre branche : Persian pour Miaouss, Berserkatt pour
+ * Miaouss de Galar. Une évolution qui dépend du lieu garde ses deux issues (Osselait → Ossatueur
+ * et Ossatueur d'Alola).
+ *
+ * Méga-Évolutions, Gigamax et formes spéciales n'évoluent pas elles-mêmes : leur lignée est celle
+ * de la variété dont elles sont proches, rendue dans `base`.
+ */
+export function resolveEvolutionFamily<T extends FamilyCandidate, L extends EvolutionLink>(
+  candidates: T[],
+  links: L[],
+  current: Pick<FamilyCandidate, "pokemonId" | "speciesId" | "identifier">,
+) {
+  const varieties = new Map(candidates.map((entry) => [entry.pokemonId, entry]));
+  // Une variété absente de la génération consultée coupe la lignée (Pichu en première).
+  const known = links.flatMap((link) => {
+    const { fromPokemonId: from, toPokemonId: to } = link;
+    return from !== null && to !== null && varieties.has(from) && varieties.has(to)
+      ? [{ link, from, to }]
+      : [];
+  });
+  const linked = new Set(known.flatMap(({ from, to }) => [from, to]));
+
+  const base = baseVariety(candidates, linked, current);
+  if (!base) return { base: null, stages: [] };
+
+  const parentOf = (id: number) => known.find(({ to }) => to === id)?.from;
+  let root = base.pokemonId;
+  for (let parent = parentOf(root); parent !== undefined; parent = parentOf(root)) root = parent;
+
+  const stages: (T & { evolvesFromPokemonId: number | null; links: L[] })[] = [];
+  const visit = (id: number, parent: number | null) => {
+    const variety = varieties.get(id);
+    if (!variety || stages.some((stage) => stage.pokemonId === id)) return;
+    stages.push({
+      ...variety,
+      evolvesFromPokemonId: parent,
+      links: known.flatMap(({ link, from, to }) => (from === parent && to === id ? [link] : [])),
+    });
+    // Ordre des candidats, donc du Pokédex : Aquali avant Voltali.
+    for (const { pokemonId } of candidates) {
+      if (known.some(({ from, to }) => from === id && to === pokemonId)) visit(pokemonId, id);
+    }
+  };
+  visit(root, null);
+
+  return { base, stages };
+}
+
+/** Variété dont on suit la lignée : la variété consultée, ou la plus proche qui en a une. */
+function baseVariety<T extends FamilyCandidate>(
+  candidates: T[],
+  linked: Set<number>,
+  current: Pick<FamilyCandidate, "pokemonId" | "speciesId" | "identifier">,
+) {
+  const sameSpecies = candidates.filter((entry) => entry.speciesId === current.speciesId);
+  const own = sameSpecies.find((entry) => entry.pokemonId === current.pokemonId);
+  if (linked.has(current.pokemonId)) return own;
+
+  const evolving = sameSpecies.filter((entry) => linked.has(entry.pokemonId));
+  const words = segments(BASE_VARIETIES[current.identifier] ?? current.identifier);
+  const likeness = (entry: T) =>
+    segments(entry.identifier).filter((word) => words.includes(word)).length;
+
+  // À égalité, la variété par défaut : Méga-Dracaufeu X suit Dracaufeu.
+  const [closest] = [...evolving].sort(
+    (a, b) => likeness(b) - likeness(a) || Number(b.isDefault) - Number(a.isDefault),
+  );
+  return closest ?? own;
 }
 
 type GenerationCondition = {
   generationId: number;
   triggerId: number | null;
+  regionId: number | null;
   location: string | null;
+  minimumBeauty: number | null;
 };
+
+/** Générations dont un jeu a des Concours, seuls à mesurer la Beauté (Barpau). */
+const CONTEST_GENERATIONS = new Set([3, 4, 6, 8]);
+
+/** Déclencheurs propres à un jeu : tours d'Isolarmure, styles de Légendes : Arceus. */
+const GAME_TRIGGERS = new Set([6, 7, 11, 12]);
+
+/** Bonheur à atteindre pour évoluer. La source ne garde que la valeur récente. */
+export const evolutionHappiness = (generationId: number) => (generationId < 8 ? 220 : 160);
 
 /**
  * Conditions valables à la génération consultée. Un lieu n'existe que dans les jeux
  * de sa génération (Forêt Vestigion : 4e et Diamant Étincelant). Les autres conditions
  * restent valables ensuite, sauf si une génération plus récente redéfinit le même
- * déclencheur (Nymphali : affection en 6e, bonheur en 8e).
+ * déclencheur au même endroit (Nymphali : affection en 6e, bonheur en 8e).
+ *
+ * Quand la génération n'en a aucune à elle, les plus récentes d'avant servent de repère.
  */
 export function conditionsForGeneration<T extends GenerationCondition>(
   conditions: T[],
   generationId: number,
 ) {
-  const general = conditions.filter(
-    (entry) => entry.location === null && entry.generationId <= generationId,
-  );
-  return conditions.filter((entry) => {
+  const past = conditions.filter((entry) => entry.generationId <= generationId);
+  const general = past.filter((entry) => entry.location === null);
+  const valid = past.filter((entry) => {
     if (entry.location !== null) return entry.generationId === generationId;
-    if (entry.generationId > generationId) return false;
+    if (entry.minimumBeauty !== null && !CONTEST_GENERATIONS.has(generationId)) return false;
+    if (GAME_TRIGGERS.has(entry.triggerId ?? 0) && entry.generationId < generationId) return false;
     return !general.some(
-      (other) => other.triggerId === entry.triggerId && other.generationId > entry.generationId,
+      (other) =>
+        other.triggerId === entry.triggerId &&
+        other.regionId === entry.regionId &&
+        other.generationId > entry.generationId,
     );
+  });
+  if (valid.length) return valid;
+
+  const latest = Math.max(...past.map((entry) => entry.generationId));
+  return past.filter((entry) => entry.generationId === latest);
+}
+
+type LocatedLink = EvolutionLink & {
+  evolvedSpeciesId: number;
+  region: string | null;
+  requiredFormId: number | null;
+  requiredForm: string | null;
+  triggerItem: string | null;
+};
+
+/**
+ * Précise ce qui départage deux issues : la région à éviter pour obtenir la forme ordinaire
+ * (Osselait devient Ossatueur hors d'Alola), et la forme de départ quand elle décide du
+ * résultat (Cheniti Cape Sable) ou de l'objet (Théffroi Forme Authentique).
+ */
+export function describeLinks<L extends LocatedLink>(links: L[]) {
+  return links.map((link) => {
+    const siblings = links.filter(
+      (other) =>
+        other.fromPokemonId === link.fromPokemonId &&
+        other.evolvedSpeciesId === link.evolvedSpeciesId,
+    );
+    const outcomes = new Set(siblings.map((entry) => `${entry.toPokemonId}:${entry.triggerItem}`));
+    const forms = new Set(siblings.map((entry) => entry.requiredFormId));
+    const elsewhere = siblings.find(
+      (other) => other.region !== null && other.toPokemonId !== link.toPokemonId,
+    );
+
+    return {
+      ...link,
+      outsideRegion: link.region === null ? (elsewhere?.region ?? null) : null,
+      requiredForm: outcomes.size > 1 && forms.size > 1 ? link.requiredForm : null,
+    };
   });
 }

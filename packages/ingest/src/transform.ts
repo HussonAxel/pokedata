@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import type { Client } from "pg";
 
 import { META_SCHEMA, type SourceInfo, sourceFile } from "./config.ts";
+import { CORRECTIONS } from "./corrections.ts";
 import { createClient, quoteIdent } from "./db.ts";
 
 /** Langues remontées dans le modèle métier. Voir staging.languages. */
@@ -108,6 +109,27 @@ const proseWithFallback = (
     left join staging.${prose} p
       on p.${proseOwner} = en.${proseOwner} and p.local_language_id::int = l.id
     where en.local_language_id = '9' and en.name <> ''`;
+
+/** Mots que la source laisse coupés par une fin de ligne des jeux. */
+const SPLIT_WORDS = [
+  ["der-nier", "dernier"],
+  ["forte-ment", "fortement"],
+  ["électro-magnétiques", "électromagnétiques"],
+] as const;
+
+/**
+ * Texte d'un jeu sur une seule ligne. La source garde les fins de ligne de l'écran, parfois écrites
+ * « \n » en toutes lettres, avec des traits d'union conditionnels au milieu des mots.
+ */
+const gameText = (column: string) => {
+  const joined = `regexp_replace(trim(replace(${column}, '\\n', ' ')), '\u00ad[[:space:]]*', '', 'g')`;
+  // « Fire- or Water-type » garde son espace : le trait d'union y attend la suite.
+  const hyphens = `regexp_replace(${joined}, '([[:alnum:]])-[[:space:]]+(?!(?:or|and|to|et|ou)\\M)([[:alpha:]])', '\\1-\\2', 'g')`;
+  return SPLIT_WORDS.reduce(
+    (sql, [split, whole]) => `replace(${sql}, '${split}', '${whole}')`,
+    `regexp_replace(${hyphens}, '[[:space:]]+', ' ', 'g')`,
+  );
+};
 
 /** Coquilles de la source dans les noms français de formes. */
 const FORM_NAME_TYPOS = [
@@ -258,8 +280,8 @@ const STEPS: { label: string; sql: string }[] = [
   },
   {
     // Une variété porte le nom de sa forme par défaut, sauf la variété principale de
-    // l'espèce : « Deoxys » et non « Deoxys Forme Normale ». Sans nom dans la source, les
-    // montures de Koraidon et Miraidon gardent leur identifiant entre parenthèses.
+    // l'espèce : « Deoxys » et non « Deoxys Forme Normale ». Sans nom complet dans la source,
+    // celui de la forme suit celui de l'espèce : « Koraidon Forme de Nage ».
     label: "pokemon_name",
     sql: `
       insert into pokemon_name (pokemon_id, language, name)
@@ -275,11 +297,16 @@ const STEPS: { label: string; sql: string }[] = [
         join species_name sn on sn.species_id = p.species_id
         join (values ${LANGUAGES}) l(id, code) on l.code = sn.language
         left join lateral (
-          select case when l.code = 'fr' then ${withoutTypos("pokemon_name")} else n.pokemon_name end as name
+          select case
+                   when n.pokemon_name = '' then sn.name || ' ' || n.form_name
+                   when l.code = 'fr' then ${withoutTypos("pokemon_name")}
+                   else n.pokemon_name
+                 end as name
             from staging.pokemon_forms f
             join staging.pokemon_form_names n
               on n.pokemon_form_id = f.id and n.local_language_id::int = l.id
-           where f.pokemon_id::int = p.id and f.is_default = '1' and n.pokemon_name <> ''
+           where f.pokemon_id::int = p.id and f.is_default = '1'
+             and (n.pokemon_name <> '' or n.form_name <> '')
            limit 1
         ) form on true
     `,
@@ -343,7 +370,7 @@ const STEPS: { label: string; sql: string }[] = [
     label: "ability_flavor_text",
     sql: `insert into ability_flavor_text (ability_id, language, version_group_id, flavor_text)
       select f.ability_id::int, l.code, f.version_group_id::int,
-        regexp_replace(trim(f.flavor_text), '[[:space:]]+', ' ', 'g')
+        ${gameText("f.flavor_text")}
       from staging.ability_flavor_text f
       join (values ${LANGUAGES}) l(id, code) on l.id = f.language_id::int
       where f.ability_id::int < 10000 and nullif(trim(f.flavor_text), '') is not null`,
@@ -426,7 +453,7 @@ const STEPS: { label: string; sql: string }[] = [
     label: "move_flavor_text",
     sql: `insert into move_flavor_text (move_id, language, version_group_id, flavor_text)
       select f.move_id::int, l.code, f.version_group_id::int,
-        regexp_replace(trim(f.flavor_text), '[[:space:]]+', ' ', 'g')
+        ${gameText("f.flavor_text")}
       from staging.move_flavor_text f
       join (values ${LANGUAGES}) l(id, code) on l.id = f.language_id::int
       join move m on m.id = f.move_id::int
@@ -470,7 +497,8 @@ const STEPS: { label: string; sql: string }[] = [
   {
     label: "species_flavor_text",
     sql: `insert into species_flavor_text (species_id, version_id, language, flavor_text)
-      select distinct on (f.species_id, f.version_id, l.code) f.species_id::int, f.version_id::int, l.code, f.flavor_text
+      select distinct on (f.species_id, f.version_id, l.code) f.species_id::int, f.version_id::int, l.code,
+        ${gameText("f.flavor_text")}
       from staging.pokemon_species_flavor_text f join (values (5, 'fr'), (9, 'en')) l(id, code)
         on l.id = f.language_id::int where f.species_id::int < 10000 order by f.species_id, f.version_id, l.code`,
   },
@@ -507,7 +535,7 @@ const STEPS: { label: string; sql: string }[] = [
     label: "item_flavor_text",
     sql: `insert into item_flavor_text (item_id, language, version_group_id, flavor_text)
       select f.item_id::int, l.code, f.version_group_id::int,
-        regexp_replace(trim(f.flavor_text), '[[:space:]]+', ' ', 'g')
+        ${gameText("f.flavor_text")}
       from staging.item_flavor_text f
       join (values ${LANGUAGES}) l(id, code) on l.id = f.language_id::int
       where nullif(trim(f.flavor_text), '') is not null`,
@@ -541,8 +569,9 @@ const STEPS: { label: string; sql: string }[] = [
       known_move_id, known_move_type_id, trade_species_id, relative_physical_stats,
       needs_overworld_rain, turn_upside_down, gender_id, party_species_id, party_type_id,
       needs_multiplayer, near_special_rock, used_move_id, minimum_move_count, minimum_steps,
-      minimum_damage_taken
-    ) select id::int, evolved_species_id::int, nullif(evolution_trigger_id, '')::int,
+      minimum_damage_taken, from_pokemon_id, to_pokemon_id, required_form_id, region_id,
+      depends_on_nature, percentage_chance
+    ) select e.id::int, evolved_species_id::int, nullif(evolution_trigger_id, '')::int,
       nullif(version_group_id, '')::int, nullif(minimum_level, '')::int, nullif(minimum_happiness, '')::int,
       nullif(minimum_beauty, '')::int, nullif(minimum_affection, '')::int, nullif(time_of_day, ''),
       nullif(location_id, '')::int, nullif(trigger_item_id, '')::int, nullif(held_item_id, '')::int,
@@ -551,8 +580,17 @@ const STEPS: { label: string; sql: string }[] = [
       nullif(gender_id, '')::int, nullif(party_species_id, '')::int, nullif(party_type_id, '')::int,
       needs_multiplayer = '1', near_special_rock = '1', nullif(used_move_id, '')::int,
       nullif(minimum_move_count, '')::int, nullif(minimum_steps, '')::int,
-      nullif(minimum_damage_taken, '')::int
-      from staging.pokemon_evolution where evolved_species_id::int < 10000`,
+      nullif(minimum_damage_taken, '')::int,
+      coalesce(required_form.pokemon_id::int, parent.id),
+      coalesce(evolved_form.pokemon_id::int, evolved.id),
+      required_form.id::int, nullif(region_id, '')::int, nullif(nature_bitmask, '') is not null,
+      nullif(percentage_chance, '')::int
+      from staging.pokemon_evolution e
+      join species s on s.id = e.evolved_species_id::int
+      left join pokemon parent on parent.species_id = s.evolves_from_species_id and parent.is_default
+      left join pokemon evolved on evolved.species_id = s.id and evolved.is_default
+      left join staging.pokemon_forms required_form on required_form.id = e.required_pokemon_form_id
+      left join staging.pokemon_forms evolved_form on evolved_form.id = e.evolved_pokemon_form_id`,
   },
   {
     label: "machine",
@@ -914,11 +952,11 @@ export async function runTransform() {
 
       const rowCounts: Record<string, number> = {};
 
-      for (const step of STEPS) {
+      for (const step of [...STEPS, ...CORRECTIONS]) {
         const result = await client.query(step.sql);
         rowCounts[step.label] = result.rowCount ?? 0;
         console.log(
-          `  ${step.label.padEnd(20)} ${String(rowCounts[step.label]).padStart(9)} lignes`,
+          `  ${step.label.padEnd(36)} ${String(rowCounts[step.label]).padStart(9)} lignes`,
         );
       }
 

@@ -2,105 +2,160 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   conditionsForGeneration,
+  describeLinks,
   resolveEvolutionFamily,
   type FamilyCandidate,
 } from "./evolution-family";
 
-let nextId = 1;
-const variety = (
-  speciesId: number,
-  speciesIdentifier: string,
-  speciesGeneration: number,
-  evolvesFromSpeciesId: number | null,
-  form?: string,
-): FamilyCandidate => ({
-  speciesId,
-  speciesIdentifier,
-  speciesGeneration,
-  evolvesFromSpeciesId,
-  pokemonId: nextId++,
-  identifier: form ? `${speciesIdentifier}-${form}` : speciesIdentifier,
-  isDefault: !form,
-});
+/** Lignée décrite par ses variétés (`*` : par défaut) et ses liens « départ > arrivée ». */
+function family(species: Record<string, string[]>, evolutions: string[]) {
+  const candidates: FamilyCandidate[] = [];
+  Object.values(species).forEach((varieties, index) => {
+    for (const name of varieties) {
+      candidates.push({
+        speciesId: index + 1,
+        pokemonId: candidates.length + 1,
+        identifier: name.replace("*", ""),
+        isDefault: name.endsWith("*"),
+      });
+    }
+  });
+  const byName = (name: string) => candidates.find((entry) => entry.identifier === name)!;
+  const links = evolutions.map((evolution) => {
+    const [from, to] = evolution.split(" > ");
+    return { fromPokemonId: byName(from!).pokemonId, toPokemonId: byName(to!).pokemonId };
+  });
 
-const slowpoke = [
-  variety(79, "slowpoke", 1, null),
-  variety(79, "slowpoke", 1, null, "galar"),
-  variety(80, "slowbro", 1, 79),
-  variety(80, "slowbro", 1, 79, "mega"),
-  variety(80, "slowbro", 1, 79, "galar"),
-  variety(199, "slowking", 2, 79),
-  variety(199, "slowking", 2, 79, "galar"),
-];
+  return (current: string) => {
+    const { base, stages } = resolveEvolutionFamily(candidates, links, byName(current));
+    return { base: base?.identifier, stages: stages.map((stage) => stage.identifier) };
+  };
+}
 
-const meowth = [
-  variety(52, "meowth", 1, null),
-  variety(52, "meowth", 1, null, "galar"),
-  variety(53, "persian", 1, 52),
-  variety(53, "persian", 1, 52, "alola"),
-  variety(863, "perrserker", 8, 52),
-];
+const meowth = family(
+  {
+    meowth: ["meowth*", "meowth-alola", "meowth-galar", "meowth-gmax"],
+    persian: ["persian*", "persian-alola"],
+    perrserker: ["perrserker*"],
+  },
+  ["meowth > persian", "meowth-alola > persian-alola", "meowth-galar > perrserker"],
+);
 
-const identifiers = (family: FamilyCandidate[]) => family.map((entry) => entry.identifier);
+const cubone = family(
+  {
+    cubone: ["cubone*"],
+    marowak: ["marowak*", "marowak-alola", "marowak-totem"],
+  },
+  ["cubone > marowak", "cubone > marowak-alola"],
+);
+
+const mime = family(
+  { "mr-mime": ["mr-mime*", "mr-mime-galar"], "mime-jr": ["mime-jr*"], "mr-rime": ["mr-rime*"] },
+  ["mime-jr > mr-mime", "mime-jr > mr-mime-galar", "mr-mime-galar > mr-rime"],
+);
 
 describe("resolveEvolutionFamily", () => {
-  it("suit la forme de Galar à chaque stade quand elle existe", () => {
-    const current = slowpoke[1]!;
-
-    expect(identifiers(resolveEvolutionFamily(slowpoke, current))).toEqual([
-      "slowpoke-galar",
-      "slowbro-galar",
-      "slowking-galar",
-    ]);
+  it("suit la branche de chaque forme régionale", () => {
+    expect(meowth("meowth").stages).toEqual(["meowth", "persian"]);
+    expect(meowth("meowth-alola").stages).toEqual(["meowth-alola", "persian-alola"]);
+    expect(meowth("meowth-galar").stages).toEqual(["meowth-galar", "perrserker"]);
+    expect(meowth("perrserker").stages).toEqual(["meowth-galar", "perrserker"]);
   });
 
-  it("garde les variétés par défaut depuis la forme par défaut", () => {
-    const current = slowpoke[0]!;
+  it("garde les deux issues d'une évolution qui dépend de la région", () => {
+    const stages = ["cubone", "marowak", "marowak-alola"];
 
-    expect(identifiers(resolveEvolutionFamily(slowpoke, current))).toEqual([
-      "slowpoke",
-      "slowbro",
-      "slowking",
-    ]);
+    expect(cubone("cubone").stages).toEqual(stages);
+    expect(cubone("marowak").stages).toEqual(stages);
+    expect(cubone("marowak-alola").stages).toEqual(stages);
   });
 
-  it("retombe sur la variété par défaut pour une forme sans équivalent", () => {
-    const current = slowpoke[3]!;
+  it("n'attribue l'évolution propre à une région qu'à sa forme", () => {
+    const stages = ["mime-jr", "mr-mime", "mr-mime-galar", "mr-rime"];
 
-    expect(identifiers(resolveEvolutionFamily(slowpoke, current))).toEqual([
-      "slowpoke",
-      "slowbro-mega",
-      "slowking",
-    ]);
+    expect(mime("mr-rime").stages).toEqual(stages);
+    expect(mime("mr-mime").stages).toEqual(stages);
   });
 
-  it("remplace l'évolution ordinaire par l'évolution propre à la région", () => {
-    expect(identifiers(resolveEvolutionFamily(meowth, meowth[1]!))).toEqual([
-      "meowth-galar",
-      "perrserker",
-    ]);
-    expect(identifiers(resolveEvolutionFamily(meowth, meowth[0]!))).toEqual(["meowth", "persian"]);
+  it("donne aux formes qui n'évoluent pas la lignée de la variété la plus proche", () => {
+    expect(meowth("meowth-gmax")).toEqual({ base: "meowth", stages: ["meowth", "persian"] });
+    expect(cubone("marowak-totem").base).toBe("marowak-alola");
   });
 
-  it("écarte l'évolution propre à une autre région", () => {
-    const alola = variety(52, "meowth", 1, null, "alola");
-    const family = [...meowth, alola];
+  it("renvoie à la forme qui évolue quand la forme ordinaire n'évolue pas", () => {
+    const farfetchd = family(
+      { farfetchd: ["farfetchd*", "farfetchd-galar"], sirfetchd: ["sirfetchd*"] },
+      ["farfetchd-galar > sirfetchd"],
+    );
 
-    expect(identifiers(resolveEvolutionFamily(family, alola))).toEqual([
-      "meowth-alola",
-      "persian-alola",
+    expect(farfetchd("farfetchd")).toEqual({
+      base: "farfetchd-galar",
+      stages: ["farfetchd-galar", "sirfetchd"],
+    });
+  });
+
+  it("laisse seule une espèce sans évolution", () => {
+    const tauros = family({ tauros: ["tauros*", "tauros-paldea-combat-breed"] }, []);
+
+    expect(tauros("tauros-paldea-combat-breed")).toEqual({
+      base: "tauros-paldea-combat-breed",
+      stages: ["tauros-paldea-combat-breed"],
+    });
+  });
+});
+
+describe("describeLinks", () => {
+  const link = {
+    evolvedSpeciesId: 105,
+    fromPokemonId: 104,
+    region: null as string | null,
+    requiredFormId: null as number | null,
+    requiredForm: null as string | null,
+    triggerItem: null as string | null,
+  };
+
+  it("dit quelle région éviter pour obtenir la forme ordinaire", () => {
+    const [ordinary, alola] = describeLinks([
+      { ...link, toPokemonId: 105 },
+      { ...link, toPokemonId: 10115, region: "Alola" },
     ]);
+
+    expect(ordinary!.outsideRegion).toBe("Alola");
+    expect(alola!.outsideRegion).toBeNull();
+  });
+
+  it("ne nomme la forme de départ que si elle change le résultat", () => {
+    const sandy = { ...link, requiredFormId: 2, requiredForm: "Cape Sable" };
+    const plant = { ...link, requiredFormId: 1, requiredForm: "Cape Plante" };
+
+    const burmy = describeLinks([
+      { ...plant, toPokemonId: 413 },
+      { ...sandy, toPokemonId: 10004 },
+    ]);
+    expect(burmy.map((entry) => entry.requiredForm)).toEqual(["Cape Plante", "Cape Sable"]);
+
+    const shellos = describeLinks([
+      { ...plant, toPokemonId: 423 },
+      { ...sandy, toPokemonId: 423 },
+    ]);
+    expect(shellos.map((entry) => entry.requiredForm)).toEqual([null, null]);
   });
 });
 
 describe("conditionsForGeneration", () => {
   const LEVEL_UP = 1;
   const USE_ITEM = 3;
+  const condition = {
+    triggerId: LEVEL_UP,
+    regionId: null as number | null,
+    location: null as string | null,
+    minimumBeauty: null as number | null,
+  };
   const leafeon = [
-    { generationId: 4, triggerId: LEVEL_UP, location: "Forêt Vestigion" },
-    { generationId: 7, triggerId: LEVEL_UP, location: "Jungle Sombrefeuille" },
-    { generationId: 8, triggerId: USE_ITEM, location: null },
-    { generationId: 8, triggerId: LEVEL_UP, location: "Forêt Vestigion" },
+    { ...condition, generationId: 4, location: "Forêt Vestigion" },
+    { ...condition, generationId: 7, location: "Jungle Sombrefeuille" },
+    { ...condition, generationId: 8, triggerId: USE_ITEM },
+    { ...condition, generationId: 8, location: "Forêt Vestigion" },
   ];
 
   it("ne garde un lieu que dans sa génération", () => {
@@ -111,18 +166,31 @@ describe("conditionsForGeneration", () => {
 
   it("remplace une condition par sa version plus récente au même déclencheur", () => {
     const sylveon = [
-      { generationId: 6, triggerId: LEVEL_UP, location: null },
-      { generationId: 8, triggerId: LEVEL_UP, location: null },
+      { ...condition, generationId: 6 },
+      { ...condition, generationId: 8 },
     ];
     expect(conditionsForGeneration(sylveon, 7)).toEqual([sylveon[0]]);
     expect(conditionsForGeneration(sylveon, 9)).toEqual([sylveon[1]]);
   });
 
-  it("garde les déclencheurs différents (Sablaireau : niveau et Pierre Glace)", () => {
-    const sandslash = [
-      { generationId: 1, triggerId: LEVEL_UP, location: null },
-      { generationId: 7, triggerId: USE_ITEM, location: null },
+  it("garde le niveau ordinaire à côté de celui d'une région (Héricendre à Hisui)", () => {
+    const quilava = [
+      { ...condition, generationId: 2 },
+      { ...condition, generationId: 8, regionId: 9 },
     ];
-    expect(conditionsForGeneration(sandslash, 7)).toEqual(sandslash);
+    expect(conditionsForGeneration(quilava, 9)).toEqual(quilava);
+  });
+
+  it("réserve la Beauté aux générations qui ont des Concours (Barpau)", () => {
+    const milotic = [
+      { ...condition, generationId: 3, minimumBeauty: 170 },
+      { ...condition, generationId: 5, triggerId: 2 },
+    ];
+    expect(conditionsForGeneration(milotic, 4)).toEqual([milotic[0]]);
+    expect(conditionsForGeneration(milotic, 9)).toEqual([milotic[1]]);
+  });
+
+  it("reprend la dernière condition connue plutôt que rien", () => {
+    expect(conditionsForGeneration([leafeon[0]!], 6)).toEqual([leafeon[0]]);
   });
 });
