@@ -124,6 +124,8 @@ type EvolutionCondition = {
   requiredForm: string | null;
   dependsOnNature: boolean;
   percentageChance: number | null;
+  /** Méthode propre à Légendes : Arceus, quand les autres jeux en ont une autre. */
+  onlyInArceus: boolean;
 };
 
 /** « à Alola », « hors d’Alola » : noms de région sans article. */
@@ -190,6 +192,8 @@ export function evolutionConditionParts<T>(
     condition.region ? `à ${condition.region}` : null,
     condition.outsideRegion ? outside(condition.outsideRegion) : null,
     condition.percentageChance !== null ? `${condition.percentageChance} % de chances` : null,
+    // « à Hisui » nomme déjà ce jeu.
+    condition.onlyInArceus && !condition.region ? "dans Légendes : Arceus" : null,
   ].filter((part) => part !== null);
 }
 

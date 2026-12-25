@@ -133,13 +133,18 @@ deux évolutions d'un même Pokémon.
 
 `packages/api/src/evolution-family.ts` en tire la famille à afficher : la branche de la forme
 ouverte, à la génération demandée. Une évolution propre à une région d'un autre jeu n'y apparaît pas
-comme possible.
+comme possible. Légendes : Arceus remplace les échanges par des objets à utiliser : ces méthodes
+restent dans sa génération et nomment leur jeu (`onlyInArceus`).
+
+Après un import, relire les lignées de quelques générations : la source ajoute des lignes d'un mois
+à l'autre, et une seule erreur d'objet ou de lieu se voit sur la fiche.
 
 ## Corrections des erreurs de la source
 
 `packages/ingest/src/corrections.ts` corrige, à la fin de chaque import, les erreurs connues de
 PokéAPI : valeurs d'attaques, CT manquantes ou prêtées à une autre forme, noms d'objets et de
-talents absents, statistiques d'Hexagel, catégorie de Sheauriken en sixième génération, etc.
+talents et de lieux absents, statistiques d'Hexagel,
+objet de l'évolution de Barpau, catégorie de Sheauriken en sixième génération, etc.
 
 - Jamais de correction à la main dans la base : un nouvel import la ferait disparaître.
 - **Deux sources d'accord** avant d'en ajouter une. L'écart se repère en comparant avec Pokémon

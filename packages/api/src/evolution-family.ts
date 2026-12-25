@@ -108,6 +108,7 @@ function baseVariety<T extends FamilyCandidate>(
 
 type GenerationCondition = {
   generationId: number;
+  versionGroupId: number | null;
   triggerId: number | null;
   regionId: number | null;
   location: string | null;
@@ -120,6 +121,12 @@ const CONTEST_GENERATIONS = new Set([3, 4, 6, 8]);
 /** Déclencheurs propres à un jeu : tours d'Isolarmure, styles de Légendes : Arceus. */
 const GAME_TRIGGERS = new Set([6, 7, 11, 12]);
 
+/**
+ * Légendes : Arceus remplace les échanges et les objets tenus par des objets à utiliser. Aucun
+ * autre jeu ne le permet, pas même Légendes : Z-A.
+ */
+const LEGENDS_ARCEUS = 24;
+
 /** Bonheur à atteindre pour évoluer. La source ne garde que la valeur récente. */
 export const evolutionHappiness = (generationId: number) => (generationId < 8 ? 220 : 160);
 
@@ -130,6 +137,8 @@ export const evolutionHappiness = (generationId: number) => (generationId < 8 ? 
  * déclencheur au même endroit (Nymphali : affection en 6e, bonheur en 8e).
  *
  * Quand la génération n'en a aucune à elle, les plus récentes d'avant servent de repère.
+ *
+ * `onlyInArceus` signale une méthode de Légendes : Arceus à côté de celles des autres jeux.
  */
 export function conditionsForGeneration<T extends GenerationCondition>(
   conditions: T[],
@@ -148,10 +157,20 @@ export function conditionsForGeneration<T extends GenerationCondition>(
         other.generationId > entry.generationId,
     );
   });
-  if (valid.length) return valid;
-
+  const elsewhere = valid.filter((entry) => entry.versionGroupId !== LEGENDS_ARCEUS);
   const latest = Math.max(...past.map((entry) => entry.generationId));
-  return past.filter((entry) => entry.generationId === latest);
+  const kept = !valid.length
+    ? past.filter((entry) => entry.generationId === latest)
+    : elsewhere.length
+      ? valid.filter(
+          (entry) => entry.versionGroupId !== LEGENDS_ARCEUS || entry.generationId === generationId,
+        )
+      : valid;
+
+  return kept.map((entry) => ({
+    ...entry,
+    onlyInArceus: elsewhere.length > 0 && entry.versionGroupId === LEGENDS_ARCEUS,
+  }));
 }
 
 type LocatedLink = EvolutionLink & {
