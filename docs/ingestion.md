@@ -142,9 +142,9 @@ Après un import, relire les lignées de quelques générations : la source ajou
 ## Corrections des erreurs de la source
 
 `packages/ingest/src/corrections.ts` corrige, à la fin de chaque import, les erreurs connues de
-PokéAPI : valeurs d'attaques, CT manquantes ou prêtées à une autre forme, noms d'objets et de
-talents et de lieux absents, statistiques d'Hexagel,
-objet de l'évolution de Barpau, catégorie de Sheauriken en sixième génération, etc.
+PokéAPI : valeurs d'attaques, CT manquantes ou prêtées à une autre forme, noms d'objets, de talents
+et de lieux absents, statistiques d'Hexagel, objet de l'évolution de Barpau, catégorie de Sheauriken
+en sixième génération, etc.
 
 - Jamais de correction à la main dans la base : un nouvel import la ferait disparaître.
 - **Deux sources d'accord** avant d'en ajouter une. L'écart se repère en comparant avec Pokémon
