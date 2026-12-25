@@ -131,11 +131,24 @@ const ITEM_NAMES: Record<string, string> = {
   "roseli-berry": "Baie Selro",
 };
 
-/** Talents apparus dans Champions, encore sans nom français dans la source. */
+/** Talents récents, encore sans nom français dans la source. */
 const ABILITY_NAMES: Record<string, string> = {
   eelevate: "Lévitaboost",
   "fire-mane": "Crinière de Feu",
   "aura-guard": "Aura Protectrice",
+  "special-order": "Saveur Spéciale",
+};
+
+/** Lieux que la source ne nomme dans aucune langue. */
+const LOCATION_NAMES: Record<string, string> = {
+  "hoenn-pokecenter": "Centre Pokémon de Hoenn",
+  "hoenn-pokemart": "Boutique Pokémon de Hoenn",
+  "johto-pokemart": "Boutique Pokémon de Johto",
+  "kalos-berry-fields": "Champ de Baies",
+  "kanto-pokecenter": "Centre Pokémon de Kanto",
+  "kanto-pokemart": "Boutique Pokémon de Kanto",
+  "mirage-island": "Île Mirage",
+  "sinnoh-pokemart": "Boutique Pokémon de Sinnoh",
 };
 
 /** Noms français actuels, quand la source garde celui d'un ancien jeu. */
@@ -213,6 +226,12 @@ const nameUpdate = (
     from (values ${pairs(names)}) as fixed(identifier, name)
     join ${owner} owner on owner.identifier = fixed.identifier
   on conflict (${ownerColumn}, language) do update set name = excluded.name`;
+
+/** Sans nom français, une entrée disparaîtrait des listes : elle garde son nom anglais. */
+const englishFallback = (target: string, ownerColumn: string) => `
+  insert into ${target} (${ownerColumn}, language, name)
+  select ${ownerColumn}, 'fr', name from ${target} where language = 'en'
+  on conflict (${ownerColumn}, language) do nothing`;
 
 export const CORRECTIONS: { label: string; sql: string }[] = [
   ...(["power", "pp", "accuracy", "priority"] as const).map((column) => ({
@@ -316,9 +335,15 @@ export const CORRECTIONS: { label: string; sql: string }[] = [
       ...RENAMED_ABILITIES,
     }),
   },
+  { label: "correction : talents sans nom", sql: englishFallback("ability_name", "ability_id") },
   {
     label: "correction : noms d'attaques",
     sql: nameUpdate("move_name", "move", "move_id", RENAMED_MOVES),
+  },
+  { label: "correction : attaques sans nom", sql: englishFallback("move_name", "move_id") },
+  {
+    label: "correction : noms de lieux",
+    sql: nameUpdate("location_name", "location", "location_id", LOCATION_NAMES),
   },
   {
     label: "correction : déclencheurs d'évolution",
@@ -335,6 +360,28 @@ export const CORRECTIONS: { label: string; sql: string }[] = [
       where p.identifier = 'probopass' and e.to_pokemon_id = p.id
         and i.identifier = 'thunder-stone' and e.trigger_item_id = i.id
         and vg.identifier = 'legends-arceus'`,
+  },
+  {
+    // Diamant Étincelant et Perle Scintillante : la source écrit le numéro d'un autre objet.
+    label: "correction : évolution de Barpau",
+    sql: `update pokemon_evolution e set held_item_id = scale.id
+      from species s, item scale, item meteorite
+      where s.identifier = 'milotic' and e.evolved_species_id = s.id
+        and scale.identifier = 'prism-scale' and meteorite.identifier = 'meteorite'
+        and e.held_item_id = meteorite.id`,
+  },
+  {
+    // Une ligne par parfum et par décor (63) : le nom du déclencheur dit déjà tout ce qui
+    // compte pour évoluer, l'objet et l'heure ne changent que l'apparence.
+    label: "correction : évolution de Crèmy",
+    sql: `delete from pokemon_evolution e using species s
+      where s.identifier = 'alcremie' and e.evolved_species_id = s.id
+        and e.id > (select min(id) from pokemon_evolution where evolved_species_id = s.id)`,
+  },
+  {
+    label: "correction : conditions de Crèmy",
+    sql: `update pokemon_evolution e set held_item_id = null, time_of_day = null
+      from species s where s.identifier = 'alcremie' and e.evolved_species_id = s.id`,
   },
   {
     label: "correction : noms de variétés",

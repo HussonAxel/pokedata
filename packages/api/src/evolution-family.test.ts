@@ -145,8 +145,10 @@ describe("describeLinks", () => {
 describe("conditionsForGeneration", () => {
   const LEVEL_UP = 1;
   const USE_ITEM = 3;
+  const LEGENDS_ARCEUS = 24;
   const condition = {
     triggerId: LEVEL_UP,
+    versionGroupId: 1,
     regionId: null as number | null,
     location: null as string | null,
     minimumBeauty: null as number | null,
@@ -159,9 +161,9 @@ describe("conditionsForGeneration", () => {
   ];
 
   it("ne garde un lieu que dans sa génération", () => {
-    expect(conditionsForGeneration(leafeon, 4)).toEqual([leafeon[0]]);
-    expect(conditionsForGeneration(leafeon, 8)).toEqual([leafeon[2], leafeon[3]]);
-    expect(conditionsForGeneration(leafeon, 9)).toEqual([leafeon[2]]);
+    expect(conditionsForGeneration(leafeon, 4)).toMatchObject([leafeon[0]]);
+    expect(conditionsForGeneration(leafeon, 8)).toMatchObject([leafeon[2], leafeon[3]]);
+    expect(conditionsForGeneration(leafeon, 9)).toMatchObject([leafeon[2]]);
   });
 
   it("remplace une condition par sa version plus récente au même déclencheur", () => {
@@ -169,8 +171,8 @@ describe("conditionsForGeneration", () => {
       { ...condition, generationId: 6 },
       { ...condition, generationId: 8 },
     ];
-    expect(conditionsForGeneration(sylveon, 7)).toEqual([sylveon[0]]);
-    expect(conditionsForGeneration(sylveon, 9)).toEqual([sylveon[1]]);
+    expect(conditionsForGeneration(sylveon, 7)).toMatchObject([sylveon[0]]);
+    expect(conditionsForGeneration(sylveon, 9)).toMatchObject([sylveon[1]]);
   });
 
   it("garde le niveau ordinaire à côté de celui d'une région (Héricendre à Hisui)", () => {
@@ -178,7 +180,7 @@ describe("conditionsForGeneration", () => {
       { ...condition, generationId: 2 },
       { ...condition, generationId: 8, regionId: 9 },
     ];
-    expect(conditionsForGeneration(quilava, 9)).toEqual(quilava);
+    expect(conditionsForGeneration(quilava, 9)).toMatchObject(quilava);
   });
 
   it("réserve la Beauté aux générations qui ont des Concours (Barpau)", () => {
@@ -186,11 +188,28 @@ describe("conditionsForGeneration", () => {
       { ...condition, generationId: 3, minimumBeauty: 170 },
       { ...condition, generationId: 5, triggerId: 2 },
     ];
-    expect(conditionsForGeneration(milotic, 4)).toEqual([milotic[0]]);
-    expect(conditionsForGeneration(milotic, 9)).toEqual([milotic[1]]);
+    expect(conditionsForGeneration(milotic, 4)).toMatchObject([milotic[0]]);
+    expect(conditionsForGeneration(milotic, 9)).toMatchObject([milotic[1]]);
+  });
+
+  it("garde pour sa génération ce que seul Légendes : Arceus permet (Spectrum)", () => {
+    const TRADE = 2;
+    const gengar = [
+      { ...condition, generationId: 1, triggerId: TRADE },
+      { ...condition, generationId: 8, triggerId: USE_ITEM, versionGroupId: LEGENDS_ARCEUS },
+    ];
+    expect(conditionsForGeneration(gengar, 8)).toEqual([
+      { ...gengar[0], onlyInArceus: false },
+      { ...gengar[1], onlyInArceus: true },
+    ]);
+    expect(conditionsForGeneration(gengar, 9)).toEqual([{ ...gengar[0], onlyInArceus: false }]);
+    // Hachécateur n'évolue que dans ce jeu : la méthode reste, faute d'une autre.
+    expect(conditionsForGeneration([gengar[1]!], 9)).toEqual([
+      { ...gengar[1], onlyInArceus: false },
+    ]);
   });
 
   it("reprend la dernière condition connue plutôt que rien", () => {
-    expect(conditionsForGeneration([leafeon[0]!], 6)).toEqual([leafeon[0]]);
+    expect(conditionsForGeneration([leafeon[0]!], 6)).toMatchObject([leafeon[0]]);
   });
 });
