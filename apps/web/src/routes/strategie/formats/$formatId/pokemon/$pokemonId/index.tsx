@@ -31,7 +31,7 @@ function Page() {
   if (!data?.pokemon) return null;
 
   return (
-    <PageContainer className="max-w-5xl">
+    <PageContainer>
       <div className="flex items-center gap-4">
         <PokemonArtwork
           pokemonId={data.pokemon.id}

@@ -22,7 +22,7 @@ function Page() {
   const { title } = Route.useLoaderData();
 
   return (
-    <ListHeader title="Lieux de capture" type="ground">
+    <ListHeader title="Lieux de capture">
       Les Pokémon sauvages de {title}, lieu par lieu, avec leurs niveaux et leurs taux.
     </ListHeader>
   );

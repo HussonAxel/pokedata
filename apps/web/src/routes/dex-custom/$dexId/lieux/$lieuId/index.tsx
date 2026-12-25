@@ -52,7 +52,7 @@ function Page() {
   if (!data) return null;
 
   return (
-    <PageContainer className="max-w-5xl">
+    <PageContainer>
       <PageHeader>
         <PageTitle>{data.name}</PageTitle>
         <PageMeta>Taux : probabilité qu’une rencontre de ce mode soit ce Pokémon</PageMeta>

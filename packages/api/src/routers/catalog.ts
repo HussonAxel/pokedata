@@ -1,7 +1,8 @@
 import {
   ability,
-  berry,
   item,
+  itemCategory,
+  itemName,
   move,
   pokemon,
   pokemonName,
@@ -22,14 +23,26 @@ import { z } from "zod";
 import { pokemonNameIn, scopeInput } from "../catalog-input";
 import { pickFeaturedIndex } from "../featured-pokemon";
 import { publicProcedure } from "../index";
+import { obtainableItem } from "../obtainable-item";
 
-/** Taille du catalogue à une génération : les chiffres de l'accueil. */
+/**
+ * Taille du catalogue à une génération : les chiffres de l'accueil. Chacun compte ce que montre
+ * la page vers laquelle il mène : les espèces, sans leurs formes, et les objets qu'on peut obtenir.
+ */
 const stats = publicProcedure.input(scopeInput).handler(async ({ context, input }) => {
-  const [[pokemonCount], [abilities], [moves], [items], [berries], [types]] = await Promise.all([
+  const [[speciesCount], [abilities], [moves], [items], [types]] = await Promise.all([
     context.db
       .select({ value: count() })
-      .from(pokemonType)
-      .where(and(eq(pokemonType.generationId, input.generationId), eq(pokemonType.slot, 1))),
+      .from(pokemon)
+      .innerJoin(
+        pokemonType,
+        and(
+          eq(pokemonType.pokemonId, pokemon.id),
+          eq(pokemonType.generationId, input.generationId),
+          eq(pokemonType.slot, 1),
+        ),
+      )
+      .where(eq(pokemon.isDefault, true)),
     context.db
       .select({ value: count() })
       .from(ability)
@@ -38,8 +51,12 @@ const stats = publicProcedure.input(scopeInput).handler(async ({ context, input 
       .select({ value: count() })
       .from(move)
       .where(lte(move.generationId, input.generationId)),
-    context.db.select({ value: count() }).from(item),
-    context.db.select({ value: count() }).from(berry),
+    context.db
+      .select({ value: count() })
+      .from(item)
+      .innerJoin(itemName, and(eq(itemName.itemId, item.id), eq(itemName.language, input.locale)))
+      .leftJoin(itemCategory, eq(itemCategory.id, item.categoryId))
+      .where(obtainableItem),
     context.db
       .select({ value: count() })
       .from(type)
@@ -48,11 +65,10 @@ const stats = publicProcedure.input(scopeInput).handler(async ({ context, input 
 
   return {
     generationId: input.generationId,
-    pokemon: pokemonCount?.value ?? 0,
+    species: speciesCount?.value ?? 0,
     abilities: abilities?.value ?? 0,
     moves: moves?.value ?? 0,
     items: items?.value ?? 0,
-    berries: berries?.value ?? 0,
     types: types?.value ?? 0,
   };
 });

@@ -8,6 +8,7 @@ import {
   SectionContent,
   SectionEmpty,
   SectionHeader,
+  SectionPanel,
   SectionTitle,
 } from "@/components/section";
 import { usePokemonDetail } from "@/features/pokedex/detail/context";
@@ -85,14 +86,11 @@ export function StrategyTab() {
 
   if (!format) {
     return (
-      <Section id="strategie">
-        <SectionHeader>
-          <SectionTitle>En combat</SectionTitle>
-        </SectionHeader>
+      <SectionPanel>
         <SectionContent>
           <SectionEmpty>{emptyMessage(gen)}</SectionEmpty>
         </SectionContent>
-      </Section>
+      </SectionPanel>
     );
   }
 

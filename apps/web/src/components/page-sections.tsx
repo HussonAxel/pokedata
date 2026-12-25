@@ -12,10 +12,14 @@ import {
 } from "react";
 
 import { Deferred } from "@/components/deferred";
+import { SubSections } from "@/components/section";
 
 export type PageSection<Id extends string = string> = {
   id: Id;
+  /** Nom court, sur la barre de raccourcis. */
   label: string;
+  /** Titre de la partie dans la page ; le nom court à défaut. */
+  title?: string;
   content: ReactNode;
   /** Contenu lourd, construit à l'approche de l'écran. */
   deferred?: boolean;
@@ -158,10 +162,10 @@ export function PageSections<Id extends string>({
   }, [ids]);
 
   return (
-    <div ref={root} className="flex flex-col gap-4">
+    <div ref={root} className="flex flex-col gap-3">
       <div
         data-stuck={stuck || undefined}
-        className="sticky top-0 z-20 -mx-3 flex items-center gap-3 bg-background/92 px-3 py-2 backdrop-blur-md data-stuck:border-b"
+        className="sticky top-0 z-20 -mx-3 flex items-center gap-3 border-b border-transparent bg-background/92 px-3 py-2 backdrop-blur-md data-stuck:border-border"
       >
         <SectionLinks label={label} sections={sections} active={active} link={link} goTo={goTo} />
         {stuck ? (
@@ -173,22 +177,33 @@ export function PageSections<Id extends string>({
           </div>
         ) : null}
       </div>
-      {sections.map(({ id, label: name, content, deferred }) => (
-        <section
-          key={id}
-          id={sectionId(id)}
-          aria-label={name}
-          className="flex min-w-0 scroll-mt-16 flex-col gap-4"
-        >
-          {deferred ? (
-            <Deferred force={complete} className="min-h-96">
-              {content}
-            </Deferred>
-          ) : (
-            content
-          )}
-        </section>
-      ))}
+      <div className="flex flex-col gap-10 @2xl:gap-14">
+        {sections.map(({ id, label: name, title = name, content, deferred }, index) => (
+          <section
+            key={id}
+            id={sectionId(id)}
+            aria-labelledby={`${sectionId(id)}-titre`}
+            className="flex min-w-0 scroll-mt-16 flex-col gap-4"
+          >
+            {/* La première partie suit sa barre de raccourcis, qui la nomme déjà. */}
+            <h2
+              id={`${sectionId(id)}-titre`}
+              className={index === 0 ? "sr-only" : "text-2xl leading-tight display @2xl:text-3xl"}
+            >
+              {title}
+            </h2>
+            <SubSections>
+              {deferred ? (
+                <Deferred force={complete} className="min-h-96">
+                  {content}
+                </Deferred>
+              ) : (
+                content
+              )}
+            </SubSections>
+          </section>
+        ))}
+      </div>
     </div>
   );
 }
@@ -227,7 +242,7 @@ function SectionLinks<Id extends string>({
         return (
           <Button
             key={section.id}
-            variant={current ? "default" : "ghost"}
+            variant={current ? "secondary" : "ghost"}
             size="sm"
             nativeButton={false}
             aria-current={current ? "location" : undefined}

@@ -9,7 +9,6 @@ import {
   PreviewCardPanel,
   PreviewCardTrigger,
 } from "@pokedata/ui/components/preview-card";
-import { Habitat } from "@/components/habitat";
 import { pokedexPreviewOptions } from "@/features/pokedex/queries";
 import { illustrationUrl, preloadImage } from "@/features/pokedex/sprites";
 import { TypeBadgeLink } from "@/features/pokedex/type-badge";
@@ -73,19 +72,16 @@ export function PokemonPreview({ identifier, gen }: { identifier: string; gen: n
 
   return (
     <div className="flex flex-col">
-      {/* L'habitat de son type principal, comme en tête de sa fiche. */}
-      <Habitat type={data.types[0]?.identifier} className="h-20" />
-
-      <div className="relative -mt-12 flex items-end gap-3 px-4">
+      <div className="flex items-center gap-3 px-4 pt-4">
         <img
           src={illustrationUrl(data.id)}
           alt=""
           width={96}
           height={96}
           decoding="async"
-          className="size-24 shrink-0 object-contain drop-shadow-md"
+          className="size-24 shrink-0 object-contain"
         />
-        <div className="flex min-w-0 flex-col pb-1">
+        <div className="flex min-w-0 flex-col">
           <span className="truncate text-lg leading-tight display">{data.name}</span>
           <span className="truncate text-xs text-muted-foreground">
             {formatDexNumber(data.dexNumber)}

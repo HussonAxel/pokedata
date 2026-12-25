@@ -30,6 +30,7 @@ import {
   SectionDescription,
   SectionEmpty,
   SectionHeader,
+  SectionPanel,
   SectionTitle,
 } from "@/components/section";
 import { CustomDexSprite } from "@/features/custom-dex/sprite";
@@ -90,7 +91,6 @@ function PokemonRefLink({
 export function CustomDexHero({ pokemon }: { pokemon: CustomDexPokemon }) {
   return (
     <EntryHero
-      type={pokemon.types[0]}
       artwork={
         pokemon.spriteId !== null ? (
           <PokemonArtwork
@@ -436,14 +436,11 @@ export function CustomDexFamily({ pokemon }: { pokemon: CustomDexPokemon }) {
 
   if (!groups.length) {
     return (
-      <Section id="famille">
-        <SectionHeader>
-          <SectionTitle>Famille</SectionTitle>
-        </SectionHeader>
+      <SectionPanel>
         <SectionContent>
           <SectionEmpty>Ce Pokémon n’évolue pas et n’a pas d’autre forme.</SectionEmpty>
         </SectionContent>
-      </Section>
+      </SectionPanel>
     );
   }
 
@@ -478,15 +475,15 @@ export function CustomDexEncounters({ pokemon }: { pokemon: CustomDexPokemon }) 
   const total = new Set(pokemon.encounters.map((entry) => entry.location.identifier)).size;
 
   return (
-    <Section id="rencontres">
-      <SectionHeader>
-        <SectionTitle>Lieux de capture</SectionTitle>
-        <SectionDescription>
-          {total
-            ? `Rencontre à l’état sauvage dans ${total} lieu${total > 1 ? "x" : ""}. Le taux est la probabilité qu’une rencontre de ce mode soit ce Pokémon.`
-            : null}
-        </SectionDescription>
-      </SectionHeader>
+    <SectionPanel>
+      {total ? (
+        <SectionHeader>
+          <SectionDescription>
+            Rencontre à l’état sauvage dans {total} lieu{total > 1 ? "x" : ""}. Le taux est la
+            probabilité qu’une rencontre de ce mode soit ce Pokémon.
+          </SectionDescription>
+        </SectionHeader>
+      ) : null}
       <SectionContent className="overflow-x-auto">
         {pokemon.encounters.length ? (
           <Table className="min-w-[40rem]">
@@ -533,6 +530,6 @@ export function CustomDexEncounters({ pokemon }: { pokemon: CustomDexPokemon }) 
           </SectionEmpty>
         )}
       </SectionContent>
-    </Section>
+    </SectionPanel>
   );
 }

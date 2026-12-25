@@ -12,7 +12,7 @@ export const Route = createFileRoute("/encyclopedie/mecaniques/")({
 
 function Page() {
   return (
-    <ListHeader title="Mécaniques" type="steel">
+    <ListHeader title="Mécaniques">
       Les règles du jeu expliquées : statistiques, dégâts, capture, reproduction.
     </ListHeader>
   );

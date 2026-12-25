@@ -21,7 +21,7 @@ export function PageTitle({ className, ...props }: ComponentProps<"h1">) {
   return (
     <h1
       className={cn(
-        "text-3xl leading-tight text-balance wrap-anywhere display @2xl:text-4xl",
+        "text-3xl leading-tight text-balance wrap-anywhere display @2xl:text-5xl",
         className,
       )}
       {...props}

@@ -55,8 +55,8 @@ function Page() {
   const hiddenCount = data.pokemon.filter((entry) => entry.isHidden).length;
 
   return (
-    <PageContainer className="max-w-5xl">
-      <EntryBanner type="psychic">
+    <PageContainer>
+      <EntryBanner>
         <PageTitle>
           {data.name} <PageTitleNote>Gen {gen}</PageTitleNote>
         </PageTitle>

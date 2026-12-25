@@ -19,7 +19,7 @@ export const Route = createFileRoute("/encyclopedie/objets/")({
 
 function Page() {
   return (
-    <ListHeader title="Objets" type="electric">
+    <ListHeader title="Objets">
       Objets, baies et machines, avec leur effet et leur catégorie.
     </ListHeader>
   );

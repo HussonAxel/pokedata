@@ -9,6 +9,14 @@ import {
 import { cn } from "@pokedata/ui/lib/utils";
 import { createContext, use, useId, type ComponentProps, type ReactNode } from "react";
 
+/** Niveau des titres d'encart : 2 sur une page simple, 3 dans une partie de fiche déjà titrée. */
+const SectionLevelContext = createContext<2 | 3>(2);
+
+/** Encarts placés sous un titre de partie : leur propre titre descend d'un niveau. */
+export function SubSections({ children }: { children: ReactNode }) {
+  return <SectionLevelContext value={3}>{children}</SectionLevelContext>;
+}
+
 /** Identifiant du titre, pour que la région soit nommée par lui (`aria-labelledby`). */
 const SectionContext = createContext<string | null>(null);
 
@@ -44,14 +52,26 @@ export function Section({ id, className, children, ...props }: ComponentProps<"s
   );
 }
 
+/** Encart sans titre à lui : le seul d'une partie, que le titre de la partie nomme déjà. */
+export function SectionPanel(props: ComponentProps<typeof Card>) {
+  return <Card {...props} />;
+}
+
 export function SectionHeader(props: ComponentProps<typeof CardHeader>) {
   return <CardHeader {...props} />;
 }
 
 export function SectionTitle({ children }: { children: ReactNode }) {
+  const id = useSectionTitleId();
   return (
     <CardTitle>
-      <h2 id={useSectionTitleId()}>{children}</h2>
+      {use(SectionLevelContext) === 2 ? (
+        <h2 id={id}>{children}</h2>
+      ) : (
+        <h3 id={id} className="text-lg/snug">
+          {children}
+        </h3>
+      )}
     </CardTitle>
   );
 }

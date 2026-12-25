@@ -6,12 +6,11 @@ import { ChevronDownIcon } from "lucide-react";
 import { useState } from "react";
 
 import {
-  Section,
   SectionContent,
   SectionDescription,
   SectionEmpty,
   SectionHeader,
-  SectionTitle,
+  SectionPanel,
 } from "@/components/section";
 import { usePokemonDetail } from "@/features/pokedex/detail/context";
 import { GAME_VERSIONS, VERSION_GROUPS } from "@/features/pokedex/game-version";
@@ -47,9 +46,8 @@ export function EncountersSection() {
   ];
 
   return (
-    <Section id="rencontres">
+    <SectionPanel>
       <SectionHeader>
-        <SectionTitle>Lieux de rencontre</SectionTitle>
         <SectionDescription>
           {places.length
             ? `${places.length} lieu${places.length > 1 ? "x" : ""} dans cette version. Déplier un lieu pour le détail de ses zones.`
@@ -78,7 +76,7 @@ export function EncountersSection() {
           <NoEncounters />
         )}
       </SectionContent>
-    </Section>
+    </SectionPanel>
   );
 }
 

@@ -11,14 +11,13 @@ import {
   typeName,
   versionGroup,
 } from "@pokedata/db/schema/catalog";
-import { and, asc, eq, isNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import { detailInput, scopeInput } from "../catalog-input";
 import { itemDescription } from "../flavor-text";
 import { publicProcedure } from "../index";
-
-const UNUSED_CATEGORY = "unused";
+import { obtainableItem } from "../obtainable-item";
 
 /** Nom anglais, pour que la recherche le trouve aussi. */
 const englishItemName = alias(itemName, "english_item_name");
@@ -57,8 +56,7 @@ const list = publicProcedure.input(scopeInput).handler(async ({ context, input }
         eq(itemCategoryName.language, input.locale),
       ),
     )
-    // Données présentes dans les fichiers des jeux mais jamais obtenables.
-    .where(or(isNull(itemCategory.identifier), ne(itemCategory.identifier, UNUSED_CATEGORY)))
+    .where(obtainableItem)
     .orderBy(asc(itemName.name));
 
   return { generationId: input.generationId, entries };

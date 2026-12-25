@@ -25,7 +25,7 @@ export const Route = createFileRoute("/pokedex/")({
 /** En-tête de la page ; la liste elle-même est posée par la coquille (`PokemonColumn`). */
 function Page() {
   return (
-    <ListHeader title="Pokédex national" type="grass">
+    <ListHeader title="Pokédex national">
       Toutes les espèces et leurs formes régionales. Filtrez par type ou par génération, puis ouvrez
       une fiche.
     </ListHeader>

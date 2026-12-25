@@ -48,8 +48,8 @@ function Page() {
   if (!data) return null;
 
   return (
-    <PageContainer className="max-w-5xl">
-      <EntryBanner type="bug">
+    <PageContainer>
+      <EntryBanner>
         <PageTitle>
           {data.name} <PageTitleNote>Gen {gen}</PageTitleNote>
         </PageTitle>

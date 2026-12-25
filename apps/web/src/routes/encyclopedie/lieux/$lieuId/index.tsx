@@ -81,8 +81,8 @@ function Page() {
   ).size;
 
   return (
-    <PageContainer className="max-w-5xl">
-      <EntryBanner type="water">
+    <PageContainer>
+      <EntryBanner>
         <PageTitle>
           {data.name} <PageTitleNote>Gen {gen}</PageTitleNote>
         </PageTitle>

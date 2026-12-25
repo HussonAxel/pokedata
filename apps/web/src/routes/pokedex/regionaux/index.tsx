@@ -14,7 +14,7 @@ export const Route = createFileRoute("/pokedex/regionaux/")({
 
 function Page() {
   return (
-    <ListHeader title="Pokédex régionaux" type="dragon">
+    <ListHeader title="Pokédex régionaux">
       Le Pokédex de chaque région, dans la numérotation de ses jeux.
     </ListHeader>
   );

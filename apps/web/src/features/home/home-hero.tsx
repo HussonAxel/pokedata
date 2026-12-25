@@ -11,7 +11,7 @@ import { HomeSearch } from "@/features/home/home-search";
 import { PokemonArtwork } from "@/features/pokedex/pokemon-artwork";
 import { TypeBadge } from "@/features/pokedex/type-badge";
 
-/** En-tête de l'accueil : la recherche, dans l'habitat du Pokémon du jour. */
+/** En-tête de l'accueil : la recherche, à côté du Pokémon du jour. */
 export function HomeHero({ generationId }: { generationId: number }) {
   const [selection, setSelection] = useState({ generationId, offset: 0 });
   const offset = selection.generationId === generationId ? selection.offset : 0;
@@ -22,7 +22,6 @@ export function HomeHero({ generationId }: { generationId: number }) {
 
   return (
     <EntryHero
-      type={pokemon?.types[0]?.identifier}
       artwork={
         pokemon ? (
           <PokemonArtwork
@@ -35,7 +34,7 @@ export function HomeHero({ generationId }: { generationId: number }) {
       }
       settings={
         pokemon ? (
-          <div className="flex items-center gap-1 rounded-full bg-card py-1 pr-1 pl-2 elevated">
+          <div className="flex items-center gap-1 rounded-full border py-1 pr-1 pl-2">
             <Link
               to="/pokedex/$pokemonId"
               params={{ pokemonId: pokemon.identifier }}
