@@ -152,7 +152,7 @@ export function PokemonAnalysis({ data }: { data: PokemonAnalysisData }) {
                       </Fact>
                     ) : null}
                     {set.evs ? (
-                      <Fact label={evLabel}>
+                      <Fact label={isChampions(format) ? "Points de stats" : evLabel}>
                         {[set.evs].flat().map((evs, index) => (
                           <span key={index} className="flex flex-wrap items-center gap-x-2">
                             {index > 0 ? <span className="text-muted-foreground">ou</span> : null}

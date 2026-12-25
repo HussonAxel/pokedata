@@ -29,7 +29,6 @@ function Page() {
   return (
     <ListHeader
       title={data.title}
-      type="dragon"
       action={
         <Button
           variant="outline"

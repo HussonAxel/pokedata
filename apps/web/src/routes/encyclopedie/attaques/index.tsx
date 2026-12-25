@@ -19,7 +19,7 @@ export const Route = createFileRoute("/encyclopedie/attaques/")({
 
 function Page() {
   return (
-    <ListHeader title="Attaques" type="fire">
+    <ListHeader title="Attaques">
       Puissance, précision et effet de chaque attaque, et les Pokémon qui l’apprennent.
     </ListHeader>
   );

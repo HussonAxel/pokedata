@@ -19,7 +19,7 @@ export const Route = createFileRoute("/encyclopedie/talents/")({
 
 function Page() {
   return (
-    <ListHeader title="Talents" type="psychic">
+    <ListHeader title="Talents">
       L’effet de chaque talent, et les Pokémon qui peuvent l’avoir.
     </ListHeader>
   );

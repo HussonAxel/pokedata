@@ -5,10 +5,9 @@ import { EntryHero } from "./entry-hero";
 
 afterEach(cleanup);
 
-it("pose l'identité et les réglages devant le paysage du type", () => {
-  const { container } = render(
+it("pose l'identité, l'illustration et les réglages sur un même panneau", () => {
+  render(
     <EntryHero
-      type="dragon"
       artwork={<span>illustration</span>}
       settings={<button type="button">réglages</button>}
     >
@@ -16,19 +15,18 @@ it("pose l'identité et les réglages devant le paysage du type", () => {
     </EntryHero>,
   );
 
-  expect(container.querySelector("[data-type='dragon'] svg")?.getAttribute("aria-hidden")).toBe(
-    "true",
-  );
   expect(screen.getByRole("heading", { name: "Carchacrok" })).toBeTruthy();
+  expect(screen.getByText("illustration")).toBeTruthy();
   expect(screen.getByRole("button", { name: "réglages" })).toBeTruthy();
 });
 
-it("garde un paysage quand le type ou l'illustration manque", () => {
-  const { container } = render(
+it("se passe d'illustration et de réglages", () => {
+  render(
     <EntryHero>
       <h1>MissingNo</h1>
     </EntryHero>,
   );
 
-  expect(container.querySelector("svg path")).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "MissingNo" })).toBeTruthy();
+  expect(screen.queryByRole("button")).toBeNull();
 });

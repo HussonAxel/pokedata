@@ -27,7 +27,7 @@ function Page() {
   const { data } = useSuspenseQuery(customDexListOptions());
 
   return (
-    <PageContainer className="max-w-5xl">
+    <PageContainer>
       <PageHeader>
         <PageTitle>
           Dex custom <PageTitleNote>{data.length}</PageTitleNote>

@@ -61,10 +61,7 @@ function Page() {
 
   return (
     <PageContainer data-type={data.identifier}>
-      <EntryBanner
-        type={data.identifier}
-        media={<TypeBadge identifier={data.identifier} label={data.name} />}
-      >
+      <EntryBanner media={<TypeBadge identifier={data.identifier} label={data.name} />}>
         <PageTitle>
           {data.name} <PageTitleNote>Gen {gen}</PageTitleNote>
         </PageTitle>

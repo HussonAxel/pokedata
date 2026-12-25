@@ -1,8 +1,8 @@
 # Pokedata — design.md
 
-Direction visuelle « Habitat ». Chaque page est un lieu : un paysage dessiné, peint avec le type
-du Pokémon ou du sujet, et devant lui des panneaux blancs où tout se lit. Le site doit ressembler
-à un guide de terrain contemporain, pas à un tableau de bord.
+Direction visuelle : un guide de terrain contemporain. De l'encre vert sapin sur du blanc, des
+titres ronds et gras, les illustrations officielles, et rien qui les concurrence. Le site ne doit
+pas ressembler à un tableau de bord.
 
 Ce fichier fait référence pour les agents : toute nouvelle interface s'y conforme, et les valeurs
 vivent dans `packages/ui/src/styles/globals.css`.
@@ -11,25 +11,30 @@ vivent dans `packages/ui/src/styles/globals.css`.
 
 - **La réponse d'abord.** Une page s'ouvre sur ce qu'on vient chercher ; le détail suit sur la même
   page, avec des raccourcis pour y aller. Rien d'important derrière un onglet.
-- **Pas d'écran vide.** Une liste seule prend toute la largeur ; l'accueil d'une section montre de
-  vraies données ou ses pages en images.
+- **Une hiérarchie qu'on lit de loin.** Un titre de page, des titres de partie, des titres
+  d'encart : trois tailles franches, et une seule chose en grand par écran.
 - **« Ma partie » partout.** Le jeu choisi une fois donne la génération, les lieux et la collection.
-- **La couleur vient du type.** L'interface est en encre et blanc ; les paysages, les barres et les
-  pastilles prennent la teinte du sujet.
+- **La couleur vient du type.** L'interface est en encre et blanc ; les barres, les pastilles et les
+  vignettes du Pokédex prennent la teinte du sujet.
+- **Pas de décor.** Aucun paysage, motif ou image de fond dans une carte ou un bandeau : essayés
+  deux fois, ils brouillaient la lecture. L'image d'une page est celle de son sujet.
 
-## Habitat
+## Hiérarchie
 
-`Habitat` (`components/habitat.tsx`) peint un des huit lieux de `habitat-scenes.ts` : prairie, mer,
-neige, volcan, désert, sommets, ville, forêt. `TYPE_BIOMES` associe chaque type à son lieu.
+| Niveau          | Composant                             | Taille                                    |
+| --------------- | ------------------------------------- | ----------------------------------------- |
+| Page (`h1`)     | `PageTitle`                           | 30 px, 48 px dès que la place le permet   |
+| Partie (`h2`)   | titre de `PageSections`, de l'accueil | posé sur le fond, au-dessus de ses cartes |
+| Encart (`h2`)   | `SectionTitle`                        | dans la carte ; `h3` sous une partie      |
+| Encart sans nom | `SectionPanel`                        | seul de sa partie, elle le nomme déjà     |
 
-- L'utilitaire `habitat` calcule ses six couleurs (`--habitat-sky`, `-sun`, `-far`, `-mid`, `-near`,
-  `-veil`) depuis `--type` et `--glow`, posés par `data-type`. En sombre, le soleil devient une lune.
-- `aside` : bandeau bas, le paysage à droite et fondu du côté du texte.
-- `progress` : le soleil monte avec une progression (page Collection).
-- Le texte ne se pose jamais sur le relief : dans un panneau blanc, ou sur le ciel d'un bandeau.
+- Une information commune à toute une liste (le jeu, la méthode) s'écrit une fois, sous le titre.
+- En-tête, onglets, fil d'Ariane et contenu partagent les mêmes bords (`max-w-7xl`) ; seules les
+  pages de lecture (crédits, recherche, mécaniques) sont plus étroites.
 
-Trois formes, pas plus : `EntryHero` (grand en-tête, illustration et panneau), `EntryBanner` et
-`ListHeader` (bandeaux de titre), et la vignette d'une carte de page (`PageCards`, accueil).
+Trois en-têtes, pas plus, tous sans image de fond : `EntryHero` (fiche Pokémon et accueil : texte à
+gauche, illustration à droite, dans un panneau), `EntryBanner` (fiche : icône et titre sur le fond)
+et `ListHeader` (liste : titre et une phrase).
 
 ## Couleurs
 
@@ -75,14 +80,21 @@ prennent `tabular-nums`.
 
 ## Navigation
 
-- **En-tête** (`SiteHeader`) : menu, champ de recherche et « Ma partie », toujours visibles.
+- **En-tête** (`SiteHeader`) : une barre blanche, toujours visible, avec le menu, la recherche et
+  « Ma partie ». La section ouverte porte un trait corail.
+- **Menu** (`MainMenu`), à partir de `lg` : les sections ; au survol ou à la flèche du bas, un
+  panneau montre les pages de chacune, avec une ligne d'explication. Un clic ouvre la section.
+- **Onglets de section** (`SectionTabs`) : les pages de la section, sous l'en-tête. Une fiche les
+  remplace par son fil d'Ariane (`DetailToolbar`), l'ouverture de la liste à côté à partir de `xl`,
+  et la fiche voisine.
 - **Barre du bas** (`MobileNav`), sous `lg` : trois sections, la recherche au centre, le menu.
-- **Onglets de section** (`SectionTabs`) : les pages de la section ouverte, toujours les mêmes.
-- **Liste et fiche** (`site-shell.tsx`) : une liste seule est la page (`layout="page"`) ; depuis une
-  fiche, `DetailToolbar` y ramène, l'ouvre à côté à partir de `xl`, et passe à la fiche voisine.
+- **Liste** (`site-shell.tsx`) : seule, elle est la page (`layout="page"`).
 - **Parties d'une fiche** (`PageSections`) : tout se suit, la barre collée montre où l'on en est et
   `?onglet=` ouvre à la bonne hauteur. Les parties lourdes attendent d'approcher (`Deferred`).
   Passer au Pokémon suivant garde la partie lue.
+
+Une route nouvelle se déclare dans `features/navigation/pages.ts` : c'est ce qui lui donne sa
+section, ses onglets et sa place dans le menu.
 
 ## Composants
 
@@ -99,6 +111,9 @@ utilitaire de `globals.css`, pas une classe ajoutée à l'usage.
   plus hautes.
 - **Faiblesses** (`TypeRelations`) : « Craint », « Résiste à », « Insensible à » ; un type absent
   est neutre.
+- **Attaques d'une fiche** : une carte par façon de les apprendre, le niveau en premier.
+- **Évolutions** (`EvolutionTree`) : la branche de la forme affichée ; une forme régionale a la
+  sienne, avec son lieu ou son objet.
 - **Pokédex** : vignettes à la teinte du type, filtres toujours visibles, à gauche sur grand écran.
 - **Collection** : boîtes de trente, comme dans les jeux. Toucher une case la coche, le nom ouvre
   la fiche, une action en lot s'annule. Sans compte, tout reste dans le navigateur puis rejoint le
@@ -120,7 +135,7 @@ par sa fonction, d'après le tableau « Which cue? » ; un seul son par action.
 
 | Élément                                         | Son                   | Où                                               |
 | ----------------------------------------------- | --------------------- | ------------------------------------------------ |
-| Ligne d'une liste, menu, onglet de section      | `navigate`            | `ColumnItem`, `SiteHeader`, `SectionTabs`        |
+| Ligne d'une liste, menu, onglet de section      | `navigate`            | `ColumnItem`, `MainMenu`, `SectionTabs`          |
 | Pokémon précédent / suivant                     | `navigate` (± `back`) | `PokemonPager`, `play()`                         |
 | Partie d'une fiche, option de menu ou de liste  | `select`              | `PageSections`, `DropdownMenuItem`, `SelectItem` |
 | Favori, capturé, filtre, thème, son             | `toggle`              | `data-cuelume-toggle`                            |
@@ -135,6 +150,7 @@ une nouvelle fenêtre, un nouvel onglet ou un nouveau menu sonnent sans rien ajo
 
 ## À éviter
 
-- Du texte posé sur le relief d'un paysage, ou deux paysages qui se touchent.
+- Une image de fond, un paysage, un motif ou une illustration décorative.
+- Répéter sur chaque ligne ce que le titre dit déjà.
 - Une teinte de type qui ne dit pas le type, un vert qui ne dit pas « fait ».
 - Un cadre dans un cadre, un dégradé, une deuxième ombre, un emoji.

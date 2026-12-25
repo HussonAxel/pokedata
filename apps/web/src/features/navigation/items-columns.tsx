@@ -15,7 +15,7 @@ import { RegionalDexColumn } from "@/features/pokedex/regional-dex-column";
 
 type ItemsColumn = {
   Column: ComponentType<{ layout: ListLayout }>;
-  /** Nom de la liste, sur le lien qui y ramène depuis une fiche. */
+  /** Nom de la liste, dans le fil d'Ariane d'une fiche. */
   label: string;
   /** Adresse de la liste ; ses paramètres sont ceux de la fiche ouverte. */
   to: string;
@@ -32,7 +32,7 @@ type ItemsColumn = {
 export const ITEMS_COLUMNS = {
   pokemon: {
     Column: PokemonColumn,
-    label: "Pokédex",
+    label: "Pokédex national",
     to: "/pokedex",
     Pager: PokemonPager,
     startsClosed: true,

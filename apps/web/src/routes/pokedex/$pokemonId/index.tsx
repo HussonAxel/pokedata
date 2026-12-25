@@ -64,7 +64,7 @@ export const Route = createFileRoute("/pokedex/$pokemonId/")({
 });
 
 /** Contenu de chaque partie ; les plus lourdes attendent d'approcher de l'écran. */
-const SECTIONS: Record<PokemonTab, { content: ReactNode; deferred?: boolean }> = {
+const SECTIONS: Record<PokemonTab, { title?: string; content: ReactNode; deferred?: boolean }> = {
   apercu: {
     content: (
       <div className="grid items-start gap-4 @3xl/page:grid-cols-2 @5xl/page:grid-cols-3">
@@ -77,8 +77,8 @@ const SECTIONS: Record<PokemonTab, { content: ReactNode; deferred?: boolean }> =
       </div>
     ),
   },
-  famille: { content: <EvolutionSection /> },
-  attaques: { content: <MovesSection />, deferred: true },
+  famille: { title: "Évolutions et formes", content: <EvolutionSection /> },
+  attaques: { title: "Attaques apprises", content: <MovesSection />, deferred: true },
   strategie: {
     content: (
       <Suspense fallback={<Loader />}>

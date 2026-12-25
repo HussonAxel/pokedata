@@ -19,7 +19,7 @@ export const Route = createFileRoute("/encyclopedie/lieux/")({
 
 function Page() {
   return (
-    <ListHeader title="Lieux" type="ground">
+    <ListHeader title="Lieux">
       Les Pokémon sauvages de chaque lieu, avec leurs niveaux et leurs taux, jeu par jeu.
     </ListHeader>
   );

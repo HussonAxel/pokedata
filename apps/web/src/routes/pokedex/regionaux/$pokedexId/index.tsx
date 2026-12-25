@@ -45,7 +45,7 @@ function Page() {
   if (!data) return null;
 
   return (
-    <PageContainer className="max-w-5xl">
+    <PageContainer>
       <PageHeader>
         <PageTitle>
           {data.name} <PageTitleNote>{data.entries.length}</PageTitleNote>

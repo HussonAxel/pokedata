@@ -114,7 +114,6 @@ function FormatOverview({ formatId, children }: { formatId: string; children: Re
   return (
     <>
       <EntryHero
-        type="fighting"
         artwork={
           // Le trio de tête, dans l'ordre d'un podium.
           <div aria-hidden="true" className="flex items-end">

@@ -57,11 +57,8 @@ function Page() {
   if (!data) return null;
 
   return (
-    <PageContainer className="max-w-4xl">
-      <EntryBanner
-        type="electric"
-        media={<ItemSprite identifier={data.identifier} className="size-12" />}
-      >
+    <PageContainer>
+      <EntryBanner media={<ItemSprite identifier={data.identifier} className="size-12" />}>
         <PageTitle>{data.name}</PageTitle>
       </EntryBanner>
 

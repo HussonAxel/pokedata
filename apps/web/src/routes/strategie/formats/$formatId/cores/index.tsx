@@ -33,7 +33,7 @@ function Page() {
   if (!data) return null;
 
   return (
-    <PageContainer className="max-w-5xl">
+    <PageContainer>
       <FormatHeader format={data.format} view="Duos" />
       <Section id="duos">
         <SectionHeader>

@@ -23,40 +23,6 @@
   letter-spacing: -0.02em;
 }
 
-/*
- * Habitat : le paysage d'une page, peint avec le type (`data-type`) et sa lumière. Chaque plan
- * se remplit avec `fill-(--habitat-…)` (voir components/habitat.tsx).
- */
-@utility habitat {
-  --habitat-hue: var(--type, #439837);
-  --habitat-light: var(--glow, #ffd45e);
-  --habitat-sky: color-mix(
-    in oklab,
-    color-mix(in oklab, var(--habitat-light) 62%, var(--habitat-hue)) 26%,
-    #fff
-  );
-  --habitat-sun: color-mix(in oklab, var(--habitat-light) 88%, #fff);
-  --habitat-far: color-mix(
-    in oklab,
-    color-mix(in oklab, var(--habitat-hue) 84%, var(--habitat-light)) 46%,
-    #fff
-  );
-  --habitat-mid: color-mix(in oklab, var(--habitat-hue) 76%, #fff);
-  --habitat-near: color-mix(in oklab, var(--habitat-hue) 74%, #10302a);
-  --habitat-veil: rgb(255 255 255 / 62%);
-
-  background-color: var(--habitat-sky);
-
-  @variant dark {
-    --habitat-sky: color-mix(in oklab, var(--habitat-hue) 34%, #0c1413);
-    --habitat-sun: color-mix(in oklab, var(--habitat-light) 82%, #fff);
-    --habitat-far: color-mix(in oklab, var(--habitat-hue) 52%, #0c1413);
-    --habitat-mid: color-mix(in oklab, var(--habitat-hue) 24%, #0c1413);
-    --habitat-near: color-mix(in oklab, var(--habitat-hue) 11%, #0c1413);
-    --habitat-veil: rgb(255 255 255 / 20%);
-  }
-}
-
 /* Pastille de type : aplat léger de la teinte, encre foncée de la même famille. */
 @utility type-pill {
   border-color: transparent;
@@ -93,82 +59,63 @@
   background-color: var(--game, var(--muted-foreground));
 }
 
-/* `--type` : teinte de l'icône (public/pokemon-types). `--glow` : lumière de son habitat. */
+/* `--type` : teinte de l'icône (public/pokemon-types). */
 [data-type="normal"] {
   --type: #828282;
-  --glow: #f2c879;
 }
 [data-type="fighting"] {
   --type: #ce4069;
-  --glow: #ffb27a;
 }
 [data-type="flying"] {
   --type: #74aad0;
-  --glow: #ffd98a;
 }
 [data-type="poison"] {
   --type: #9354cb;
-  --glow: #f0a8d8;
 }
 [data-type="ground"] {
   --type: #a4733c;
-  --glow: #ffce6b;
 }
 [data-type="rock"] {
   --type: #a9a481;
-  --glow: #f7b678;
 }
 [data-type="bug"] {
   --type: #9f9f28;
-  --glow: #ffe07a;
 }
 [data-type="ghost"] {
   --type: #785279;
-  --glow: #c9b8ff;
 }
 [data-type="steel"] {
   --type: #74b0cb;
-  --glow: #ffd08a;
 }
 [data-type="fire"] {
   --type: #e4613e;
-  --glow: #ffc24d;
 }
 [data-type="water"] {
   --type: #3099e1;
-  --glow: #ffd36e;
 }
 [data-type="grass"] {
   --type: #439837;
-  --glow: #ffd45e;
 }
 [data-type="electric"] {
   --type: #dfbc28;
-  --glow: #ff9d5c;
 }
 [data-type="psychic"] {
   --type: #e96c8d;
-  --glow: #ffd1a6;
 }
 [data-type="ice"] {
   --type: #64cfcf;
-  --glow: #fff0b8;
 }
 [data-type="dragon"] {
   --type: #576fbc;
-  --glow: #ffab7a;
 }
 [data-type="dark"] {
   --type: #4f4747;
-  --glow: #d9c7a8;
 }
 [data-type="fairy"] {
   --type: #e291e2;
-  --glow: #ffe2a8;
 }
 [data-type="stellar"] {
   --type: #14b8a6;
-  --glow: #ffd98a;
 }
 
 /* Couleur de chaque statistique de base, posée par data-stat (repli : primary). */
@@ -314,7 +261,7 @@
 
 :root {
   color-scheme: light;
-  /* Direction « Habitat » (docs/design.md) : panneaux blancs posés sur des paysages,
+  /* Direction visuelle (docs/design.md) : panneaux blancs unis sur un fond à peine teinté,
      encre sapin, et la couleur vient du type des Pokémon. */
   --background: oklch(0.966 0.007 165);
   --foreground: oklch(0.23 0.025 178);
@@ -351,7 +298,7 @@
   --series-2: oklch(0.6 0.2 27);
   --series-3: oklch(0.68 0.135 80);
   --series-4: oklch(0.47 0.16 330);
-  /* Une seule ombre, large et teintée sapin : un panneau posé sur le paysage. */
+  /* Une seule ombre, large et teintée sapin : un panneau posé sur le fond. */
   --panel-shadow:
     0 1px 2px oklch(0.23 0.025 178 / 5%), 0 8px 24px -12px oklch(0.23 0.025 178 / 14%);
   --radius: 0.75rem;

@@ -137,6 +137,12 @@ export const pages = [
     description: "Forces, faiblesses, Pokémon et attaques d’un type.",
   },
   {
+    path: "/encyclopedie/groupes-oeufs/$groupeId",
+    title: "Détail : Groupes d’œufs",
+    section: "Encyclopédie",
+    description: "Pokémon d’un groupe d’œufs, qui peuvent se reproduire entre eux.",
+  },
+  {
     path: "/dex-custom",
     title: "Dex custom",
     section: "Pokédex",
@@ -392,6 +398,20 @@ export type StaticPage = Openable<(typeof pages)[number]>;
 
 /** Pages proposées dans les onglets d'une section et dans la recherche. */
 export const staticPages: StaticPage[] = pages.filter((page) => isOpenable(page));
+
+/** Pages d'une section, dans l'ordre du menu : son accueil d'abord, puis le reste. */
+export const sectionPages = (title: string) => {
+  const section = sections.find((entry) => entry.title === title);
+  return staticPages
+    .filter((page) => page.section === title)
+    .map((page) => ({
+      ...page,
+      /** Dans la section même, son accueil ne répète pas son nom. */
+      label:
+        page.path === section?.path && page.title === section.title ? "Vue d’ensemble" : page.title,
+    }))
+    .sort((a, b) => Number(b.path === section?.path) - Number(a.path === section?.path));
+};
 
 /** Pages prévues qui ont une adresse fixe, pour le plan du site. */
 export const staticPlannedPages = plannedPages.filter((page) => isOpenable(page));

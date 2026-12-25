@@ -7,7 +7,6 @@ import { useDeferredValue, useMemo, useState, type CSSProperties } from "react";
 import { toast } from "sonner";
 
 import { Deferred } from "@/components/deferred";
-import { Habitat } from "@/components/habitat";
 import { PageTitle } from "@/components/page-header";
 import { SectionEmpty } from "@/components/section";
 import {
@@ -123,58 +122,51 @@ function DexCollection({
 
   return (
     <div className="flex flex-col gap-5">
-      <Habitat
-        type="grass"
-        aside
-        progress={ready ? progress : 0}
-        className="rounded-3xl px-5 pt-6 pb-20 sm:px-8 sm:py-8"
-      >
-        <div className="flex max-w-md flex-col gap-3">
-          <PageTitle className="text-xl @2xl:text-2xl">{gameName}</PageTitle>
-          <p className="flex items-baseline gap-2">
-            <span className="text-6xl leading-none display tabular-nums">
-              {ready ? count.toLocaleString("fr-FR") : "…"}
-            </span>
-            <span className="text-xl font-semibold">
-              / {slots.length.toLocaleString("fr-FR")} capturés
-            </span>
-          </p>
+      <div className="flex min-w-0 flex-col gap-3 rounded-3xl bg-card p-5 elevated @2xl:p-8">
+        <PageTitle className="text-xl @2xl:text-2xl">{gameName}</PageTitle>
+        <p className="flex items-baseline gap-2">
+          <span className="text-6xl leading-none display tabular-nums">
+            {ready ? count.toLocaleString("fr-FR") : "…"}
+          </span>
+          <span className="text-xl font-semibold">
+            / {slots.length.toLocaleString("fr-FR")} capturés
+          </span>
+        </p>
+        <div
+          role="progressbar"
+          aria-label="Pokédex complété"
+          aria-valuemin={0}
+          aria-valuemax={slots.length}
+          aria-valuenow={count}
+          className="h-3 overflow-hidden rounded-full bg-muted"
+        >
           <div
-            role="progressbar"
-            aria-label="Pokédex complété"
-            aria-valuemin={0}
-            aria-valuemax={slots.length}
-            aria-valuenow={count}
-            className="h-3 overflow-hidden rounded-full bg-card"
-          >
-            <div
-              className="h-full w-(--progress) rounded-full bg-success transition-all duration-500 motion-reduce:transition-none"
-              style={{ "--progress": `${progress * 100}%` } as CSSProperties}
-            />
-          </div>
-          <p className="text-sm">
-            {!ready
-              ? "Chargement de votre collection…"
-              : missing === 0
-                ? "Pokédex complet. Bravo !"
-                : `Encore ${missing.toLocaleString("fr-FR")} à trouver.`}
-            {ready && !member ? (
-              <>
-                {" "}
-                Gardé dans ce navigateur ;{" "}
-                <Link
-                  to="/login"
-                  search={{ redirect: "/collection" }}
-                  className="font-semibold underline underline-offset-4"
-                >
-                  connectez-vous
-                </Link>{" "}
-                pour le retrouver partout.
-              </>
-            ) : null}
-          </p>
+            className="h-full w-(--progress) rounded-full bg-success transition-all duration-500 motion-reduce:transition-none"
+            style={{ "--progress": `${progress * 100}%` } as CSSProperties}
+          />
         </div>
-      </Habitat>
+        <p className="text-sm">
+          {!ready
+            ? "Chargement de votre collection…"
+            : missing === 0
+              ? "Pokédex complet. Bravo !"
+              : `Encore ${missing.toLocaleString("fr-FR")} à trouver.`}
+          {ready && !member ? (
+            <>
+              {" "}
+              Gardé dans ce navigateur ;{" "}
+              <Link
+                to="/login"
+                search={{ redirect: "/collection" }}
+                className="font-semibold underline underline-offset-4"
+              >
+                connectez-vous
+              </Link>{" "}
+              pour le retrouver partout.
+            </>
+          ) : null}
+        </p>
+      </div>
 
       <div className="flex flex-wrap items-center gap-2">
         <InputGroup className="w-full @2xl:w-72">

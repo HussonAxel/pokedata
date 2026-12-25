@@ -129,7 +129,7 @@ function Page() {
     });
 
   return (
-    <PageContainer className="max-w-7xl">
+    <PageContainer>
       <div className="flex flex-wrap items-end justify-between gap-6">
         <PageHeader>
           <PageTitle>Recherche avancée</PageTitle>

@@ -27,7 +27,7 @@ import { TypeBadgeLink } from "@/features/pokedex/type-badge";
 const ROUTE = "/pokedex/$pokemonId/";
 
 /**
- * En-tête de la fiche : le Pokémon dans son habitat, et sur le panneau ce qu'on vient chercher en
+ * En-tête de la fiche : le Pokémon, et ce qu'on vient chercher en
  * premier — qui il est, ce qu'il craint, ses formes, et s'il est capturé.
  */
 export function PokemonHero() {
@@ -35,7 +35,6 @@ export function PokemonHero() {
 
   return (
     <EntryHero
-      type={pokemon.types[0]?.identifier}
       artwork={
         <PokemonArtwork
           pokemonId={pokemon.id}
