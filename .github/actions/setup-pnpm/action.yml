@@ -1,0 +1,49 @@
+name: Setup Node.js and pnpm
+description: Install Node.js 24, pnpm from packageManager, restore the pnpm store cache, and install dependencies.
+inputs:
+  save-cache:
+    description: Save the pnpm store cache on cache miss (set to false on concurrent jobs to avoid contention).
+    required: false
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      with:
+        node-version: "24"
+        package-manager-cache: false
+
+    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      with:
+        run_install: false
+
+    - name: Resolve pnpm store path
+      id: pnpm_store
+      shell: bash
+      run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore pnpm store
+      id: pnpm_cache
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.pnpm_store.outputs.path }}
+        key: pnpm-store-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml', 'package.json') }}
+        restore-keys: |
+          pnpm-store-v1-${{ runner.os }}-${{ runner.arch }}-
+
+    - name: Install dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile
+
+    # Only pushes to master write to the shared store cache so PR branches never
+    # evict main caches or waste time compressing stores only their own reruns can read.
+    - name: Save pnpm store
+      if: >-
+        inputs.save-cache == 'true' &&
+        github.event_name != 'pull_request' &&
+        steps.pnpm_cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.pnpm_store.outputs.path }}
+        key: ${{ steps.pnpm_cache.outputs.cache-primary-key }}

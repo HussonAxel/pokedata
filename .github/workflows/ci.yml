@@ -11,35 +11,120 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  validate:
+  checks:
+    name: Build, lint & types
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      - uses: ./.github/actions/setup-pnpm
         with:
-          node-version: "24"
-          package-manager-cache: false
-      - run: npm install --global pnpm@11.9.0
-      - run: pnpm install --frozen-lockfile
+          save-cache: "true"
       - name: Build application and generate router types
         run: pnpm build
         env:
           SKIP_ENV_VALIDATION: "1"
           BETTER_AUTH_SECRET: build-time-placeholder-secret-not-used-at-runtime
-      - run: pnpm check
-      - run: pnpm test
+      # Format/lint and workspace type checking read separate caches and write nothing;
+      # running them concurrently overlaps `vp check` with `apps/web` `tsc --noEmit`.
+      - name: Format, lint & type check
+        run: |
+          log_dir=$(mktemp -d)
+          pids=() titles=()
+          start() {
+            titles+=("$1")
+            shift
+            "$@" > "$log_dir/${#pids[@]}" 2>&1 &
+            pids+=($!)
+          }
+
+          start "Format & lint (vp check)" pnpm exec vp check
+          start "Type check (vp run -r --parallel check-types)" pnpm exec vp run -r --parallel check-types
+
+          failed=0
+          for i in "${!pids[@]}"; do
+            status=0
+            wait "${pids[$i]}" || status=$?
+            echo "::group::${titles[$i]} (exit $status)"
+            cat "$log_dir/$i"
+            echo "::endgroup::"
+            if [ "$status" -ne 0 ]; then
+              echo "::error::${titles[$i]} failed with exit code $status"
+              failed=1
+            fi
+          done
+          exit "$failed"
+
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-pnpm
+        with:
+          save-cache: "false"
+      - name: Run test suite
+        run: pnpm test
+
+  scripts:
+    name: Deployment scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
       - name: Validate deployment scripts
         run: |
           bash -n scripts/deploy-production.sh scripts/install-auto-deploy.sh scripts/refresh-data.sh
           shellcheck scripts/deploy-production.sh scripts/install-auto-deploy.sh scripts/refresh-data.sh
-          python3 scripts/test-deploy-production.py
-          python3 scripts/test-refresh-data.py
+
+          log_dir=$(mktemp -d)
+          python3 scripts/test-deploy-production.py > "$log_dir/deploy" 2>&1 &
+          pid_deploy=$!
+          python3 scripts/test-refresh-data.py > "$log_dir/refresh" 2>&1 &
+          pid_refresh=$!
+
+          failed=0
+          wait "$pid_deploy" || failed=1
+          echo "::group::test-deploy-production.py"
+          cat "$log_dir/deploy"
+          echo "::endgroup::"
+
+          wait "$pid_refresh" || failed=1
+          echo "::group::test-refresh-data.py"
+          cat "$log_dir/refresh"
+          echo "::endgroup::"
+
+          exit "$failed"
+
+  docker:
+    name: Production image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      # Verify the full multi-stage build without exporting/unpacking ~1 GB into
+      # the ephemeral runner daemon (`load: false`). Master pushes populate the
+      # BuildKit GHA cache; PRs restore-only to avoid cache eviction.
       - name: Build production image
-        run: docker build --tag pokedata-ci --file apps/web/Dockerfile .
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          push: false
+          load: false
+          cache-from: type=gha,scope=web
+          cache-to: ${{ github.event_name == 'push' && 'type=gha,mode=max,scope=web' || '' }}
