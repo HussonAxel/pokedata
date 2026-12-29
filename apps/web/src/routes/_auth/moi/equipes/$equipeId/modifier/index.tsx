@@ -22,10 +22,10 @@ import { PageContainer } from "@/components/page-container";
 import { PageHeader, PageTitle, PageTitleNote } from "@/components/page-header";
 import { memberKey, teamOptions } from "@/features/member/queries";
 import { pokedexIndexOptions, pokedexTypeChartOptions } from "@/features/pokedex/queries";
+import { sounds } from "@/features/sound/sounds";
 import { PokemonSlots } from "@/features/team/pokemon-slots";
 import { TeamAnalysis } from "@/features/team/team-analysis";
 import { orpc } from "@/utils/orpc";
-import { play } from "cuelume";
 
 const TEAM_SIZE = 6;
 
@@ -91,12 +91,12 @@ function TeamEditor({ team }: { team: Team }) {
   const save = useMutation(
     orpc.member.teams.update.mutationOptions({
       onSuccess: async () => {
-        play("success", { emphasis: "subtle" });
+        sounds.success();
         toast.success("Équipe enregistrée.");
         await onSuccess();
       },
       onError: () => {
-        play("error");
+        sounds.error();
         toast.error("L’équipe n’a pas pu être enregistrée.");
       },
     }),
@@ -186,13 +186,7 @@ function DeleteTeamButton({ onConfirm }: { onConfirm: () => void }) {
         </DialogHeader>
         <DialogFooter>
           <DialogClose render={<Button variant="outline" />}>Annuler</DialogClose>
-          {/* Action destructive : le seul son « fort » du site. */}
-          <Button
-            variant="destructive"
-            data-cuelume-close=""
-            data-cuelume-emphasis="strong"
-            onClick={onConfirm}
-          >
+          <Button variant="destructive" data-sound="tap" onClick={onConfirm}>
             Supprimer l’équipe
           </Button>
         </DialogFooter>

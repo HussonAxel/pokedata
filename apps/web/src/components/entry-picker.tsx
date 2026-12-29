@@ -154,7 +154,7 @@ export function EntryPicker<T extends PickerEntry>({
                     render={
                       <button
                         type="button"
-                        data-cuelume-select=""
+                        data-sound="select"
                         onClick={() => {
                           onPick(entry);
                           setOpen(false);

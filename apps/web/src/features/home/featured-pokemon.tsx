@@ -32,7 +32,7 @@ export function FeaturedPokemon({ generationId }: { generationId: number }) {
           size="icon-sm"
           aria-label="Afficher un autre Pokémon"
           title="Afficher un autre Pokémon"
-          data-cuelume-select=""
+          data-sound="select"
           disabled={isFetching}
           onClick={() => setOffset((value) => value + 1)}
         >

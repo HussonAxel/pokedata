@@ -1,5 +1,6 @@
 import { motion, useReducedMotion } from "motion/react";
 import { useId, useState, type ReactNode } from "react";
+import { cn } from "@pokedata/ui/lib/utils";
 
 import { SPRING_LAYOUT } from "@/lib/ease";
 
@@ -8,10 +9,12 @@ export function SharedLayoutBg<T extends { path: string }>({
   items,
   children,
   className,
+  highlightClassName,
 }: {
   items: readonly T[];
   children: (item: T) => ReactNode;
   className?: string;
+  highlightClassName?: string;
 }) {
   const id = useId();
   const reduce = useReducedMotion();
@@ -31,7 +34,10 @@ export function SharedLayoutBg<T extends { path: string }>({
           {(hovered ?? focused) === item.path && (
             <motion.span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 -z-10 rounded-xl bg-muted"
+              className={cn(
+                "pointer-events-none absolute inset-0 -z-10 rounded-xl bg-muted",
+                highlightClassName,
+              )}
               layoutId={reduce ? undefined : id}
               transition={SPRING_LAYOUT}
             />

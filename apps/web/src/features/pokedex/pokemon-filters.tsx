@@ -223,7 +223,7 @@ export function Chip({
       size="sm"
       variant={pressed ? "default" : "outline"}
       aria-pressed={pressed}
-      data-cuelume-toggle=""
+      data-sound="select"
       onClick={onClick}
     >
       {children}

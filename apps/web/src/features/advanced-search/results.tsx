@@ -71,7 +71,7 @@ export function VarietyTable({
                   variant={sort === stat ? "secondary" : "ghost"}
                   size="xs"
                   title={`Trier par ${STAT_LABELS[stat] ?? "total"}`}
-                  data-cuelume-toggle=""
+                  data-sound="select"
                   onClick={() => onSort(sort === stat ? undefined : stat)}
                 >
                   {COLUMN_LABELS[stat] ?? "Total"}

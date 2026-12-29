@@ -57,7 +57,7 @@ export function PokemonSlots({
                 variant="ghost"
                 size="icon-sm"
                 aria-label={`Retirer ${member.name}`}
-                data-cuelume-close=""
+                data-sound="tap"
                 onClick={() => onRemove(slot)}
               >
                 <XIcon />

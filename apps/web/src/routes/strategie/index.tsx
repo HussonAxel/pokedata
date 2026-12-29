@@ -84,7 +84,7 @@ function Page() {
               size="sm"
               nativeButton={false}
               aria-current={entry.id === format.id ? "page" : undefined}
-              data-cuelume-select=""
+              data-sound="select"
               render={
                 <Link to="/strategie" search={{ format: entry.id }} resetScroll={false} replace />
               }

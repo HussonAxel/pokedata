@@ -1,5 +1,5 @@
 import type { AppRouterOutputs } from "@pokedata/api/routers/index";
-import { createContext, use, type ReactNode } from "react";
+import { createContext, use, useMemo, type ReactNode } from "react";
 
 export type PokemonDetail = NonNullable<AppRouterOutputs["pokedex"]["detail"]>;
 
@@ -27,15 +27,18 @@ export function PokemonDetailProvider({
   game: number | undefined;
   children: ReactNode;
 }) {
-  const games = [...new Set(pokemon.moves.map((move) => move.versionGroupId))].sort(
-    (a, b) => a - b,
-  );
-  // Jeu absent de cette génération (lien ancien, changement de génération) : tous les jeux.
-  const game = requestedGame !== undefined && games.includes(requestedGame) ? requestedGame : null;
+  // Un changement d'onglet ne doit pas reconstruire les tableaux pendant le défilement.
+  const value = useMemo(() => {
+    const games = [...new Set(pokemon.moves.map((move) => move.versionGroupId))].sort(
+      (a, b) => a - b,
+    );
+    // Jeu absent de cette génération (lien ancien, changement de génération) : tous les jeux.
+    const game =
+      requestedGame !== undefined && games.includes(requestedGame) ? requestedGame : null;
+    return { pokemon, gen, games, game };
+  }, [pokemon, gen, requestedGame]);
 
-  return (
-    <PokemonDetailContext value={{ pokemon, gen, games, game }}>{children}</PokemonDetailContext>
-  );
+  return <PokemonDetailContext value={value}>{children}</PokemonDetailContext>;
 }
 
 export function usePokemonDetail() {

@@ -1,14 +1,12 @@
 import { Button } from "@pokedata/ui/components/button";
 import { Volume2Icon, VolumeXIcon } from "lucide-react";
+import { useSyncExternalStore } from "react";
 
-import { useSound } from "@/features/sound/sound-provider";
+import { sounds } from "./sounds";
 
 /** Couper ou rétablir les sons d'interface. */
 export function SoundToggle() {
-  const {
-    state: { enabled },
-    actions: { toggle },
-  } = useSound();
+  const enabled = useSyncExternalStore(sounds.subscribe, sounds.enabled, () => true);
   const label = enabled ? "Couper les sons" : "Activer les sons";
 
   return (
@@ -18,8 +16,7 @@ export function SoundToggle() {
       aria-label={label}
       title={label}
       aria-pressed={enabled}
-      data-cuelume-toggle=""
-      onClick={toggle}
+      onClick={sounds.toggle}
     >
       {enabled ? <Volume2Icon /> : <VolumeXIcon />}
     </Button>

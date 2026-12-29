@@ -192,7 +192,7 @@ function TypeIcon({ identifier }: { identifier: string }) {
 /** Critère choisi dans une fenêtre : un clic le retire. */
 function Criterion({ name, onRemove }: { name: string; onRemove: () => void }) {
   return (
-    <Button aria-label={`Retirer le critère ${name}`} data-cuelume-toggle="" onClick={onRemove}>
+    <Button aria-label={`Retirer le critère ${name}`} data-sound="select" onClick={onRemove}>
       {name}
       <XIcon data-icon="inline-end" />
     </Button>

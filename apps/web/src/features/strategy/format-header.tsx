@@ -37,7 +37,7 @@ export function FormatHeader({
             size="sm"
             nativeButton={false}
             aria-current={label === view ? "page" : undefined}
-            data-cuelume-select=""
+            data-sound="select"
             render={<Link to={to} params={{ formatId: format.id }} />}
           >
             {label}

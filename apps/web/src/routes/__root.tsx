@@ -10,7 +10,7 @@ import { ThemeProvider } from "next-themes";
 import type { orpc } from "@/utils/orpc";
 
 import { SiteShell } from "@/features/navigation/site-shell";
-import { SoundProvider } from "@/features/sound/sound-provider";
+import { useInterfaceSounds } from "@/features/sound/use-interface-sounds";
 
 import appCss from "../index.css?url";
 export interface RouterAppContext {
@@ -66,19 +66,18 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
 });
 
 function RootDocument() {
+  useInterfaceSounds();
+
   return (
     <html lang="fr" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
-      {/* Tous les sons sont discrets par défaut ; une action rare peut forcer `strong`. */}
-      <body data-cuelume-emphasis="subtle">
+      <body>
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-          <SoundProvider>
-            <SiteShell>
-              <Outlet />
-            </SiteShell>
-          </SoundProvider>
+          <SiteShell>
+            <Outlet />
+          </SiteShell>
           <Toaster richColors />
           {import.meta.env.DEV && <TanStackRouterDevtools position="bottom-left" />}
           {import.meta.env.DEV && (

@@ -41,7 +41,7 @@ export function CatalogueTiles({
           return (
             <Link
               to={path}
-              data-cuelume-navigate=""
+              data-sound="tap"
               className="group flex h-full items-center gap-3 rounded-xl px-2 py-4 outline-none focus-visible:ring-2 focus-visible:ring-ring @2xl/page:px-4 @5xl/page:gap-4 @5xl/page:py-5"
             >
               <Icon aria-hidden="true" strokeWidth={1.7} className="size-5 shrink-0" />

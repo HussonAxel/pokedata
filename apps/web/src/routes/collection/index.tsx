@@ -77,7 +77,7 @@ function Page() {
               size="sm"
               nativeButton={false}
               aria-current={tab.id === current ? "page" : undefined}
-              data-cuelume-select=""
+              data-sound="select"
               render={
                 <Link
                   to="/collection"

@@ -14,7 +14,7 @@ export function PageCards({ pages }: { pages: StaticPage[] }) {
       {(page) => (
         <Link
           to={page.path}
-          data-cuelume-navigate=""
+          data-sound="tap"
           className="group grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 rounded-xl px-3 py-5 outline-none focus-visible:ring-2 focus-visible:ring-ring @2xl/page:grid-cols-[1fr_2fr_auto] @2xl/page:px-5 @2xl/page:py-6"
         >
           <span className="text-lg display @2xl/page:text-xl">{page.title}</span>

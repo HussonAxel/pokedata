@@ -3,6 +3,10 @@
 import { NavigationMenu as NavigationMenuPrimitive } from "@base-ui/react/navigation-menu";
 import { cn } from "@pokedata/ui/lib/utils";
 
+// Le panneau et les deux listes se déplacent au même rythme.
+const panelTransition =
+  "duration-230 ease-[cubic-bezier(0.2,0.75,0.2,1)] motion-reduce:transition-none";
+
 /**
  * Menu principal d'un site : des liens sur une ligne, dont certains ouvrent au survol (ou à la
  * flèche du bas) un panneau de sous-pages. L'entrée courante porte un trait au bas de la barre.
@@ -25,13 +29,19 @@ function NavigationMenu({ className, children, ...props }: NavigationMenuPrimiti
           align="start"
           sideOffset={6}
           collisionPadding={12}
-          className="isolate z-50 h-(--positioner-height) w-(--positioner-width) max-w-(--available-width) transition-[top,left,right,bottom] duration-200 ease-out data-instant:transition-none motion-reduce:transition-none"
+          className={cn(
+            "isolate z-50 h-(--positioner-height) w-(--positioner-width) max-w-(--available-width) transition-[top,left,right,bottom] data-instant:transition-none",
+            panelTransition,
+          )}
         >
           <NavigationMenuPrimitive.Popup
             data-slot="navigation-menu-popup"
-            className="relative h-(--popup-height) w-(--popup-width) origin-(--transform-origin) overflow-hidden rounded-2xl bg-popover text-popover-foreground shadow-lg ring-1 ring-border transition-[opacity,scale,width,height] duration-200 ease-out data-ending-style:scale-98 data-ending-style:opacity-0 data-starting-style:scale-98 data-starting-style:opacity-0 motion-reduce:transition-none"
+            className={cn(
+              "relative h-(--popup-height) w-(--popup-width) overflow-clip rounded-2xl bg-popover text-popover-foreground shadow-lg ring-1 ring-border transition-[opacity,translate,width,height] data-ending-style:-translate-y-1.5 data-ending-style:opacity-0 data-starting-style:-translate-y-1.5 data-starting-style:opacity-0",
+              panelTransition,
+            )}
           >
-            <NavigationMenuPrimitive.Viewport className="relative size-full overflow-hidden" />
+            <NavigationMenuPrimitive.Viewport className="relative size-full overflow-clip" />
           </NavigationMenuPrimitive.Popup>
         </NavigationMenuPrimitive.Positioner>
       </NavigationMenuPrimitive.Portal>
@@ -50,7 +60,7 @@ function NavigationMenuItem({ className, ...props }: NavigationMenuPrimitive.Ite
 }
 
 const entryClass =
-  "relative flex items-center gap-1 px-2.5 text-sm font-medium whitespace-nowrap text-muted-foreground outline-none transition-colors after:absolute after:inset-x-2.5 after:bottom-0 after:h-0.5 after:bg-foreground after:opacity-0 hover:text-foreground focus-visible:text-foreground focus-visible:underline focus-visible:underline-offset-4 data-popup-open:text-foreground aria-[current]:font-semibold aria-[current]:text-foreground aria-[current]:after:opacity-100 xl:px-3.5 xl:after:inset-x-3.5";
+  "relative flex items-center gap-1 px-2.5 text-sm font-medium whitespace-nowrap text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:text-foreground focus-visible:underline focus-visible:underline-offset-4 data-popup-open:text-foreground aria-[current]:font-semibold aria-[current]:text-foreground xl:px-3.5";
 
 /** Entrée qui ouvre un panneau. Avec `render={<Link />}`, un clic mène aussi à sa page. */
 function NavigationMenuTrigger({ className, ...props }: NavigationMenuPrimitive.Trigger.Props) {
@@ -79,7 +89,10 @@ function NavigationMenuContent({ className, ...props }: NavigationMenuPrimitive.
     <NavigationMenuPrimitive.Content
       data-slot="navigation-menu-content"
       className={cn(
-        "h-full w-[calc(100vw-1.5rem)] transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none sm:w-max",
+        "h-full w-[calc(100vw-1.5rem)] transition-[translate,opacity] not-data-activation-direction:data-ending-style:opacity-0 sm:w-max",
+        "data-[activation-direction=right]:starting:translate-x-full data-[activation-direction=right]:data-ending-style:-translate-x-full",
+        "data-[activation-direction=left]:starting:-translate-x-full data-[activation-direction=left]:data-ending-style:translate-x-full",
+        panelTransition,
         className,
       )}
       {...props}
@@ -94,7 +107,7 @@ function NavigationMenuLink({ className, ...props }: NavigationMenuPrimitive.Lin
       data-slot="navigation-menu-link"
       closeOnClick
       className={cn(
-        "flex flex-col gap-0.5 rounded-lg px-3 py-2.5 outline-none transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-secondary",
+        "flex h-full flex-col gap-0.5 rounded-lg px-3 py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-secondary",
         className,
       )}
       {...props}

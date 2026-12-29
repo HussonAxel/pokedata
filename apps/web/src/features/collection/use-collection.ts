@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useHydrated } from "@tanstack/react-router";
-import { play } from "cuelume";
 import { useMemo, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 
@@ -14,6 +13,7 @@ import {
   writeGuestCollection,
 } from "@/features/collection/guest-collection";
 import { memberKey } from "@/features/member/queries";
+import { sounds } from "@/features/sound/sounds";
 import { authClient } from "@/lib/auth-client";
 import { orpc } from "@/utils/orpc";
 
@@ -52,7 +52,7 @@ export function useCollection(game: number | null) {
     },
     onError: (_error, { game: target }, result) => {
       queryClient.setQueryData(collectionOptions(target).queryKey, result?.previous);
-      play("error");
+      sounds.error();
       toast.error("La collection n’a pas pu être enregistrée. Réessayez dans un instant.");
     },
     // Plusieurs cases cochées de suite : seul le dernier envoi relit le serveur.

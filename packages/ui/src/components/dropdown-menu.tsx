@@ -14,9 +14,7 @@ function DropdownMenuPortal({ ...props }: MenuPrimitive.Portal.Props) {
 }
 
 function DropdownMenuTrigger({ ...props }: MenuPrimitive.Trigger.Props) {
-  return (
-    <MenuPrimitive.Trigger data-slot="dropdown-menu-trigger" data-cuelume-open="" {...props} />
-  );
+  return <MenuPrimitive.Trigger data-slot="dropdown-menu-trigger" data-sound="tap" {...props} />;
 }
 
 function DropdownMenuContent({
@@ -83,7 +81,7 @@ function DropdownMenuItem({
   return (
     <MenuPrimitive.Item
       data-slot="dropdown-menu-item"
-      data-cuelume-select=""
+      data-sound="select"
       data-inset={inset}
       data-variant={variant}
       className={cn(

@@ -305,7 +305,7 @@ function BoxCard({
                 aria-pressed={isCaught}
                 aria-label={slot.name}
                 disabled={!ready}
-                data-cuelume-toggle=""
+                data-sound="select"
                 onClick={() => onToggle(slot)}
                 className="relative grid h-18 w-full cursor-pointer place-items-center rounded-2xl border-2 border-transparent bg-muted transition-colors outline-none hover:border-border focus-visible:border-ring aria-pressed:bg-success/15 [&_img]:opacity-70 [&_img]:grayscale [&_img]:transition aria-pressed:[&_img]:opacity-100 aria-pressed:[&_img]:grayscale-0"
               >

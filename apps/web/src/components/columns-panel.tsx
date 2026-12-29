@@ -144,8 +144,8 @@ export function ColumnItem({
   return (
     <Item
       variant={card ? "column-card" : inList ? "column-indicator" : "column"}
-      // Chaque ligne ouvre une page : son de navigation (cuelume).
-      data-cuelume-navigate=""
+      // Chaque ligne ouvre une page : son de navigation.
+      data-sound="tap"
       size="row"
       data-selected={selected || undefined}
       aria-current={selected ? "true" : undefined}

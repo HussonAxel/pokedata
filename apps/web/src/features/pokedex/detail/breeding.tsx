@@ -94,7 +94,7 @@ export function EggGroupsSection() {
               <li key={group.id}>
                 <Badge
                   variant="outline"
-                  data-cuelume-navigate=""
+                  data-sound="tap"
                   render={
                     <Link
                       to="/encyclopedie/groupes-oeufs/$groupeId"

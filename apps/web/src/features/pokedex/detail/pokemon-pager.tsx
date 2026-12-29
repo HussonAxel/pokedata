@@ -1,13 +1,13 @@
 import { Button } from "@pokedata/ui/components/button";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link, useMatch } from "@tanstack/react-router";
-import { play } from "cuelume";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { PokemonSprite } from "@/features/pokedex/pokemon-sprite";
 import { pokedexIndexOptions } from "@/features/pokedex/queries";
 import type { PokemonSearch } from "@/features/pokedex/search";
+import { sounds } from "@/features/sound/sounds";
 
 const ROUTE = "/pokedex/$pokemonId/";
 
@@ -50,7 +50,7 @@ function PokemonPagerLinks({ identifier, search }: { identifier: string; search:
               search={{ ...search, onglet: undefined }}
               // La partie lue est conservée (voir `PageSections`).
               resetScroll={false}
-              onClick={() => play("navigate", { direction: "back", emphasis: "subtle" })}
+              onClick={() => sounds.select(-1)}
             />
           }
         >
@@ -73,7 +73,7 @@ function PokemonPagerLinks({ identifier, search }: { identifier: string; search:
               search={{ ...search, onglet: undefined }}
               // La partie lue est conservée (voir `PageSections`).
               resetScroll={false}
-              onClick={() => play("navigate", { direction: "forward", emphasis: "subtle" })}
+              onClick={() => sounds.select(1)}
             />
           }
         >

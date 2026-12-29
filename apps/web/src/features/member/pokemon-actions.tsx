@@ -48,7 +48,7 @@ function CaughtToggle({
     <Button
       variant={isCaught ? "success" : "outline"}
       aria-pressed={isCaught}
-      data-cuelume-toggle=""
+      data-sound="select"
       disabled={!ready}
       onClick={() => setCaught([id], !isCaught)}
     >
@@ -108,7 +108,7 @@ function MemberFavorite({ pokemonId, name }: { pokemonId: number; name: string }
       aria-pressed={isFavorite}
       aria-label={label}
       title={label}
-      data-cuelume-toggle=""
+      data-sound="select"
       disabled={saved === undefined}
       onClick={() => favorite.mutate({ pokemonId, value: !isFavorite })}
     >

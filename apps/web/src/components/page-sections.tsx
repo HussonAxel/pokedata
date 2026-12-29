@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from "motion/react";
+import { animate, motion, useReducedMotion, type AnimationPlaybackControls } from "motion/react";
 import { SPRING_LAYOUT } from "@/lib/ease";
 import { Button } from "@pokedata/ui/components/button";
 import { createLink } from "@tanstack/react-router";
@@ -77,42 +77,96 @@ export function PageSections<Id extends string>({
   reminder: ReactNode;
 }) {
   const root = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState<Id>(target ?? sections[0]!.id);
+  const reduce = useReducedMotion();
+  const [visible, setVisible] = useState<Id>(target ?? sections[0]!.id);
   const [stuck, setStuck] = useState(false);
   // Tout est construit au premier saut : une partie ne se place juste que si celles qui la
   // précèdent ont leur vraie hauteur.
   const [complete, setComplete] = useState(target !== undefined && target !== sections[0]?.id);
-  const [jump, setJump] = useState<{ id: Id } | null>(complete && target ? { id: target } : null);
+  const [jump, setJump] = useState<{ id: Id; animate: boolean } | null>(
+    complete && target ? { id: target, animate: false } : null,
+  );
+  // Les deux repères visent directement la destination, sans éclairer chaque partie traversée.
+  const active = jump?.id ?? visible;
   const ids = sections.map((section) => section.id).join(" ");
 
-  const goTo = useCallback((id: Id) => {
+  const goTo = useCallback((id: Id, animate = true) => {
     setComplete(true);
-    setActive(id);
-    setJump({ id });
+    setJump({ id, animate });
   }, []);
 
   useLayoutEffect(() => {
     if (!jump || !root.current) return;
     const container = root.current;
-    const align = () =>
-      container.querySelector(`#${sectionId(jump.id)}`)?.scrollIntoView({ block: "start" });
+    const scroller = scrollerOf(container);
+    const section = container.querySelector(`#${sectionId(jump.id)}`);
+    if (!scroller || !section) return;
+
+    const margin = parseFloat(getComputedStyle(section).scrollMarginTop) || 0;
+    let frame = 0;
+    let animation: AnimationPlaybackControls | undefined;
+    let destination: number | undefined;
+    const align = () => {
+      const offset = section.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+      const top = Math.max(
+        0,
+        Math.min(
+          scroller.scrollTop + offset - margin,
+          scroller.scrollHeight - scroller.clientHeight,
+        ),
+      );
+      // ResizeObserver rappelle aussi à la première mesure. Ne pas relancer un ressort en cours.
+      if (destination !== undefined && Math.abs(top - destination) < 1) return;
+      destination = top;
+      cancelAnimationFrame(frame);
+      animation?.stop();
+      if (!jump.animate || reduce || Math.abs(top - scroller.scrollTop) < 1) {
+        scroller.scrollTop = top;
+        return;
+      }
+
+      // Attendre la mise en page des tableaux différés avant de démarrer le ressort.
+      frame = requestAnimationFrame(() => {
+        // Une longue liste d'attaques peut mesurer plusieurs dizaines d'écrans.
+        const distance = top - scroller.scrollTop;
+        const start =
+          Math.abs(distance) > 2 * scroller.clientHeight
+            ? top - Math.sign(distance) * scroller.clientHeight
+            : scroller.scrollTop;
+        animation = animate(start, top, {
+          type: "spring",
+          stiffness: 290,
+          damping: 34,
+          restDelta: 0.5,
+          restSpeed: 6,
+          onUpdate: (position) => {
+            scroller.scrollTop = position;
+          },
+        });
+      });
+    };
     align();
 
     // Les données d'une partie arrivent parfois après : on la garde en place un court moment.
     const observer = new ResizeObserver(align);
     observer.observe(container);
-    const scroller = scrollerOf(container);
     const stop = () => {
+      cancelAnimationFrame(frame);
+      animation?.stop();
       observer.disconnect();
       clearTimeout(timer);
-      for (const gesture of USER_GESTURES) scroller?.removeEventListener(gesture, stop);
+      for (const gesture of USER_GESTURES) scroller.removeEventListener(gesture, interrupt);
     };
-    const timer = setTimeout(stop, 1500);
+    const interrupt = () => {
+      stop();
+      setJump(null);
+    };
+    const timer = setTimeout(interrupt, 1500);
     for (const gesture of USER_GESTURES) {
-      scroller?.addEventListener(gesture, stop, { passive: true });
+      scroller.addEventListener(gesture, interrupt, { passive: true });
     }
     return stop;
-  }, [jump]);
+  }, [jump, reduce]);
 
   // Passer à la fiche voisine au milieu de la page garde la partie lue. Un lien ordinaire, lui,
   // remonte en haut : à l'image suivante, on sait lequel des deux vient d'arriver.
@@ -124,7 +178,7 @@ export function PageSections<Id extends string>({
       if (!last || !ids.split(" ").includes(last.id)) return;
       const reachable = Math.min(last.top, scroller.scrollHeight - scroller.clientHeight);
       const kept = Math.abs(scroller.scrollTop - reachable) < 2;
-      if (kept && isPast(container, scroller)) goTo(last.id as Id);
+      if (kept && isPast(container, scroller)) goTo(last.id as Id, false);
     });
     return () => cancelAnimationFrame(frame);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- seulement à l'arrivée sur la fiche
@@ -134,31 +188,37 @@ export function PageSections<Id extends string>({
     const container = root.current;
     const scroller = container && scrollerOf(container);
     if (!container || !scroller) return;
+    const all = ids.split(" ");
+    const parts = all.map((id) => container.querySelector(`#${sectionId(id)}`));
     let frame = 0;
     const read = () => {
       frame = 0;
       const top = scroller.getBoundingClientRect().top;
-      const passed = ids
-        .split(" ")
-        .filter(
-          (id) =>
-            (container.querySelector(`#${sectionId(id)}`)?.getBoundingClientRect().top ??
-              Infinity) <=
-            top + BAR_HEIGHT,
-        );
       const atEnd = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 4;
-      const all = ids.split(" ");
-      const current = atEnd && scroller.scrollTop > 0 ? all.at(-1) : passed.at(-1);
-      const id = (current ?? all[0]) as Id;
-      setActive(id);
+      let index = parts.length - 1;
+      if (!atEnd || scroller.scrollTop === 0) {
+        while (
+          index > 0 &&
+          (parts[index]?.getBoundingClientRect().top ?? Infinity) > top + BAR_HEIGHT
+        ) {
+          index--;
+        }
+      }
+      const id = all[index] as Id;
+      setVisible(id);
       setStuck(isPast(container, scroller));
       lastRead.set(scroller, { id, top: scroller.scrollTop });
     };
     const onScroll = () => {
       frame ||= requestAnimationFrame(read);
     };
+    // La mise en colonnes peut changer la partie visible sans changer scrollTop.
+    const resize = new ResizeObserver(onScroll);
+    resize.observe(container);
+    resize.observe(scroller);
     scroller.addEventListener("scroll", onScroll, { passive: true });
     return () => {
+      resize.disconnect();
       scroller.removeEventListener("scroll", onScroll);
       cancelAnimationFrame(frame);
     };
@@ -180,44 +240,56 @@ export function PageSections<Id extends string>({
           </div>
         ) : null}
       </div>
-      <div className="flex flex-col gap-10 @2xl:gap-14">
-        {sections.map(({ id, label: name, title = name, content, deferred }, index) => (
-          <section
-            key={id}
-            id={sectionId(id)}
-            aria-labelledby={`${sectionId(id)}-titre`}
-            className="flex min-w-0 scroll-mt-16 flex-col gap-4"
-          >
-            {/* La première partie suit sa barre de raccourcis, qui la nomme déjà. */}
-            <h2
-              id={`${sectionId(id)}-titre`}
-              className={index === 0 ? "sr-only" : "text-2xl leading-tight display @2xl:text-3xl"}
+      <div className="flex items-start gap-8">
+        <SectionLinks
+          side
+          label="Sommaire de la fiche"
+          sections={sections}
+          active={active}
+          link={link}
+          goTo={goTo}
+        />
+        <div className="@container/page flex min-w-0 flex-1 flex-col gap-10 @2xl:gap-14">
+          {sections.map(({ id, label: name, title = name, content, deferred }, index) => (
+            <section
+              key={id}
+              id={sectionId(id)}
+              aria-labelledby={`${sectionId(id)}-titre`}
+              className="flex min-w-0 scroll-mt-16 flex-col gap-4"
             >
-              {title}
-            </h2>
-            <SubSections>
-              {deferred ? (
-                <Deferred force={complete} className="min-h-96">
-                  {content}
-                </Deferred>
-              ) : (
-                content
-              )}
-            </SubSections>
-          </section>
-        ))}
+              {/* La première partie suit sa barre de raccourcis, qui la nomme déjà. */}
+              <h2
+                id={`${sectionId(id)}-titre`}
+                className={index === 0 ? "sr-only" : "text-2xl leading-tight display @2xl:text-3xl"}
+              >
+                {title}
+              </h2>
+              <SubSections>
+                {deferred ? (
+                  <Deferred force={complete} className="min-h-96">
+                    {content}
+                  </Deferred>
+                ) : (
+                  content
+                )}
+              </SubSections>
+            </section>
+          ))}
+        </div>
       </div>
     </div>
   );
 }
 
 function SectionLinks<Id extends string>({
+  side = false,
   label,
   sections,
   active,
   link,
   goTo,
 }: {
+  side?: boolean;
   label: string;
   sections: PageSection<Id>[];
   active: Id;
@@ -227,20 +299,43 @@ function SectionLinks<Id extends string>({
   const id = useId();
   const reduce = useReducedMotion();
   const bar = useRef<HTMLElement>(null);
+  const previous = useRef(active);
 
   // Sur mobile, le raccourci de la partie lue peut être hors de la barre : elle le ramène.
   useEffect(() => {
     const nav = bar.current;
-    const current = nav?.querySelector<HTMLElement>("[data-current]");
-    if (!nav || !current) return;
-    nav.scrollTo?.({ left: current.offsetLeft - nav.clientWidth / 2 + current.offsetWidth / 2 });
-  }, [active]);
+    if (!nav || side) return;
+    const center = (smooth: boolean) => {
+      const current = nav.querySelector<HTMLElement>("[data-current]");
+      if (!current) return;
+      nav.scrollTo?.({
+        left: current.offsetLeft - nav.clientWidth / 2 + current.offsetWidth / 2,
+        behavior: smooth && !reduce ? "smooth" : "instant",
+      });
+    };
+    center(previous.current !== active);
+    previous.current = active;
+    let width = nav.clientWidth;
+    const resize = new ResizeObserver(() => {
+      if (width === nav.clientWidth) return;
+      width = nav.clientWidth;
+      center(false);
+    });
+    resize.observe(nav);
+    return () => resize.disconnect();
+  }, [active, side, reduce]);
 
   return (
-    <nav
+    <motion.nav
+      layoutRoot
+      layoutScroll
       ref={bar}
       aria-label={label}
-      className="relative no-scrollbar flex min-w-0 gap-1 overflow-x-auto"
+      className={
+        side
+          ? "sticky top-20 order-last hidden w-40 shrink-0 flex-col border-l pl-2 @min-[60rem]/page:flex"
+          : "relative no-scrollbar flex min-w-0 gap-1 overflow-x-auto"
+      }
     >
       {sections.map((section) => {
         const current = section.id === active;
@@ -248,27 +343,39 @@ function SectionLinks<Id extends string>({
           <Button
             key={section.id}
             variant="ghost"
-            className="relative mb-2"
+            className={side ? "relative justify-start" : "relative mb-2"}
             size="sm"
             nativeButton={false}
             aria-current={current ? "location" : undefined}
             data-current={current || undefined}
-            data-cuelume-select=""
+            data-sound="select"
             onClick={() => goTo(section.id)}
             render={link(section.id)}
           >
-            {section.label}
+            <span
+              className={
+                side
+                  ? "text-muted-foreground transition-colors group-hover/button:text-foreground group-data-current/button:font-semibold group-data-current/button:text-foreground"
+                  : undefined
+              }
+            >
+              {section.label}
+            </span>
             {current && (
               <motion.span
                 aria-hidden="true"
                 layoutId={reduce ? undefined : id}
                 transition={SPRING_LAYOUT}
-                className="absolute inset-x-1 -bottom-2 h-0.5 bg-foreground"
+                className={
+                  side
+                    ? "absolute inset-y-1 -left-2.5 w-0.5 rounded-full bg-foreground"
+                    : "absolute inset-x-1 -bottom-2 h-0.5 bg-foreground"
+                }
               />
             )}
           </Button>
         );
       })}
-    </nav>
+    </motion.nav>
   );
 }

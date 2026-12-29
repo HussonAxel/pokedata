@@ -1,7 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import { useEffect, useRef } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { useEffect, useId, useRef } from "react";
 
 import type { ShellState } from "@/features/navigation/use-shell-state";
+import { SPRING_LAYOUT } from "@/lib/ease";
 
 const EXACT = { exact: true, includeSearch: false } as const;
 
@@ -11,6 +13,8 @@ const EXACT = { exact: true, includeSearch: false } as const;
  */
 export function SectionTabs({ state }: { state: ShellState }) {
   const current = useRef<HTMLAnchorElement>(null);
+  const underlineId = useId();
+  const reduce = useReducedMotion();
   const path = state.page?.path;
 
   // Sur mobile, l'onglet ouvert peut être hors de l'écran.
@@ -19,7 +23,9 @@ export function SectionTabs({ state }: { state: ShellState }) {
   }, [path]);
 
   return (
-    <nav
+    <motion.nav
+      layoutRoot
+      layoutScroll
       aria-label={state.section?.title}
       className="mx-auto no-scrollbar flex w-full max-w-7xl gap-5 overflow-x-auto border-t px-4 sm:px-6"
     >
@@ -33,13 +39,21 @@ export function SectionTabs({ state }: { state: ShellState }) {
             // Le lien se dit « actif » dès que l'adresse commence comme la sienne : on compare exactement.
             activeOptions={EXACT}
             aria-current={active ? "page" : undefined}
-            data-cuelume-navigate=""
-            className="flex h-11 shrink-0 items-center border-b-2 border-transparent text-sm whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-[current=page]:border-foreground aria-[current=page]:font-semibold aria-[current=page]:text-foreground pointer-coarse:h-11"
+            data-sound="tap"
+            className="relative flex h-11 shrink-0 items-center pb-0.5 text-sm whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-[current=page]:font-semibold aria-[current=page]:text-foreground pointer-coarse:h-11"
           >
             {page.label}
+            {active && (
+              <motion.span
+                aria-hidden="true"
+                layoutId={reduce ? undefined : underlineId}
+                transition={SPRING_LAYOUT}
+                className="absolute inset-x-0 bottom-0 h-0.5 bg-foreground"
+              />
+            )}
           </Link>
         );
       })}
-    </nav>
+    </motion.nav>
   );
 }

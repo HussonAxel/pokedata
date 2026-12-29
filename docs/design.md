@@ -139,25 +139,24 @@ Ces adaptations utilisent les primitives du projet et Motion.
 
 ## Sons
 
-Sons d'interface synthétisés par [cuelume](https://cuelume-site.pages.dev/docs/#which-cue),
-discrets par défaut (`data-cuelume-emphasis="subtle"` sur `<body>`) et coupables
-depuis l'en-tête (`SoundToggle`, choix retenu dans le navigateur). On choisit le son
-par sa fonction, d'après le tableau « Which cue? » ; un seul son par action.
+Le moteur Web Audio de [Capitales](https://github.com/HussonAxel/capitales)
+synthétise les sons dans le navigateur. Le premier geste prépare la sortie audio.
+Le bouton de l'en-tête coupe les sons en cours et mémorise le choix dans
+`pokedata:sons` si le navigateur autorise le stockage local.
 
-| Élément                                         | Son                   | Où                                               |
-| ----------------------------------------------- | --------------------- | ------------------------------------------------ |
-| Ligne d'une liste, menu, onglet de section      | `navigate`            | `ColumnItem`, `MainMenu`, `SectionTabs`          |
-| Pokémon précédent / suivant                     | `navigate` (± `back`) | `PokemonPager`, `play()`                         |
-| Partie d'une fiche, option de menu ou de liste  | `select`              | `PageSections`, `DropdownMenuItem`, `SelectItem` |
-| Favori, capturé, filtre, thème, son             | `toggle`              | `data-cuelume-toggle`                            |
-| Ouverture / fermeture de fenêtre, menu ou volet | `open` / `close`      | `DialogTrigger`, `DialogClose`, `DetailToolbar`  |
-| Suppression confirmée                           | `close`, `strong`     | le seul son fort du site                         |
-| Enregistré, connecté, équipe créée              | `success`             | `play()` dans `onSuccess`                        |
-| Formulaire refusé, échec d'enregistrement       | `error`               | `play()` dans `onError` / `onSubmitInvalid`      |
+| Action                                                                    | Son                                | Déclenchement                             |
+| ------------------------------------------------------------------------- | ---------------------------------- | ----------------------------------------- |
+| Navigation, ouverture ou fermeture d'un menu, d'un volet ou d'une fenêtre | `tap`                              | `data-sound="tap"`                        |
+| Choix d'une option, filtre, partie de fiche, favori, capture ou thème     | `select`                           | `data-sound="select"`                     |
+| Pokémon précédent ou suivant                                              | `select` avec variation de hauteur | `sounds.select(-1)` ou `sounds.select(1)` |
+| Réactivation du son                                                       | `toggle`                           | `sounds.toggle()` via `SoundToggle`       |
+| Connexion, création ou enregistrement réussi                              | `success`                          | `sounds.success()`                        |
+| Formulaire invalide ou échec d'enregistrement                             | `error`                            | `sounds.error()`                          |
 
-Jamais de son au survol, à la frappe, au chargement d'une page ou pour une valeur
-qui change toute seule. Les primitives `packages/ui` portent déjà leurs attributs :
-une nouvelle fenêtre, un nouvel onglet ou un nouveau menu sonnent sans rien ajouter.
+`useInterfaceSounds` traite le clic sur l'élément marqué le plus proche, y compris
+dans les portails. Vérifier les attributs des composants de `packages/ui` avant
+d'ajouter un son. Un seul son par action. Le survol, la frappe, le chargement
+d'une page et les changements automatiques restent silencieux.
 
 ## À éviter
 

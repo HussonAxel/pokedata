@@ -11,9 +11,10 @@ import { ChevronDownIcon } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useId, useRef, useState } from "react";
 
-import { SPRING_LAYOUT } from "@/lib/ease";
+import { SharedLayoutBg } from "@/components/motion/shared-layout-bg";
 import { sectionPages, sections } from "@/features/navigation/pages";
 import type { ShellState } from "@/features/navigation/use-shell-state";
+import { SPRING_LAYOUT } from "@/lib/ease";
 
 /** Un lien se dit « actif » dès que l'adresse commence comme la sienne : on compare exactement. */
 const EXACT = { exact: true, includeSearch: false } as const;
@@ -24,6 +25,7 @@ const EXACT = { exact: true, includeSearch: false } as const;
  */
 export function MainMenu({ state }: { state: ShellState }) {
   const highlightId = useId();
+  const underlineId = useId();
   const reduce = useReducedMotion();
   const [hovered, setHovered] = useState<string>();
   const [focused, setFocused] = useState<string>();
@@ -45,7 +47,7 @@ export function MainMenu({ state }: { state: ShellState }) {
       {sections.map((section) => {
         const current = section.title === state.section?.title ? ("true" as const) : undefined;
         const pages = sectionPages(section.title);
-        const link = <Link to={section.path} activeOptions={EXACT} data-cuelume-navigate="" />;
+        const link = <Link to={section.path} activeOptions={EXACT} data-sound="tap" />;
 
         return (
           <NavigationMenuItem
@@ -63,6 +65,14 @@ export function MainMenu({ state }: { state: ShellState }) {
                 transition={SPRING_LAYOUT}
               />
             )}
+            {current && (
+              <motion.span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-2.5 bottom-0 h-0.5 bg-foreground xl:inset-x-3.5"
+                layoutId={reduce ? undefined : underlineId}
+                transition={SPRING_LAYOUT}
+              />
+            )}
             {pages.length < 2 ? (
               <NavigationMenuEntry aria-current={current} render={link}>
                 {section.title}
@@ -70,6 +80,7 @@ export function MainMenu({ state }: { state: ShellState }) {
             ) : (
               <>
                 <NavigationMenuTrigger
+                  className="group/trigger"
                   // Un lien, qui ouvre en plus un panneau : il garde son rôle.
                   role="link"
                   aria-current={current}
@@ -86,24 +97,27 @@ export function MainMenu({ state }: { state: ShellState }) {
                   render={link}
                 >
                   {section.title}
-                  <ChevronDownIcon aria-hidden="true" className="size-3.5 opacity-65" />
+                  <ChevronDownIcon
+                    aria-hidden="true"
+                    className="size-3.5 opacity-65 transition duration-200 group-data-popup-open/trigger:rotate-180 group-data-popup-open/trigger:opacity-100 motion-reduce:transition-none"
+                  />
                 </NavigationMenuTrigger>
                 <NavigationMenuContent>
-                  <ul className="grid w-160 grid-cols-2 gap-1 p-2">
-                    {pages.map((page) => (
-                      <li key={page.path}>
-                        <NavigationMenuLink
-                          aria-current={page.path === state.page?.path ? "page" : undefined}
-                          render={
-                            <Link to={page.path} activeOptions={EXACT} data-cuelume-navigate="" />
-                          }
-                        >
-                          <span className="font-semibold">{page.label}</span>
-                          <span className="text-sm text-muted-foreground">{page.description}</span>
-                        </NavigationMenuLink>
-                      </li>
-                    ))}
-                  </ul>
+                  <SharedLayoutBg
+                    items={pages}
+                    className="grid w-160 grid-cols-2 gap-1 p-2"
+                    highlightClassName="rounded-lg bg-accent"
+                  >
+                    {(page) => (
+                      <NavigationMenuLink
+                        aria-current={page.path === state.page?.path ? "page" : undefined}
+                        render={<Link to={page.path} activeOptions={EXACT} data-sound="tap" />}
+                      >
+                        <span className="font-semibold">{page.label}</span>
+                        <span className="text-sm text-muted-foreground">{page.description}</span>
+                      </NavigationMenuLink>
+                    )}
+                  </SharedLayoutBg>
                 </NavigationMenuContent>
               </>
             )}

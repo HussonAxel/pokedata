@@ -104,7 +104,7 @@ function FormSwitcher() {
               params={{ pokemonId: entry.identifier }}
               search={(previous) => ({ ...previous, onglet: undefined })}
               resetScroll={false}
-              data-cuelume-select=""
+              data-sound="select"
               aria-current={entry.id === pokemon.id ? "page" : undefined}
               className="flex h-9 items-center gap-0.5 rounded-full border border-transparent pr-2.5 pl-1 text-sm font-medium transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:type-surface pointer-coarse:h-11 [&_img]:size-7"
             >
@@ -137,7 +137,7 @@ function PokemonNames() {
         <button
           type="button"
           title="Voir le nom dans d’autres langues"
-          data-cuelume-open=""
+          data-sound="tap"
           className="cursor-pointer rounded-sm text-left underline decoration-transparent decoration-dotted decoration-2 underline-offset-8 transition-colors outline-none hover:decoration-current focus-visible:ring-2 focus-visible:ring-ring"
         >
           {pokemon.name}

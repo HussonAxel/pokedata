@@ -45,7 +45,7 @@ function ToggleGroupItem({ className, ...props }: TogglePrimitive.Props) {
   return (
     <TogglePrimitive
       data-slot="toggle-group-item"
-      data-cuelume-toggle=""
+      data-sound="select"
       className={cn(toggleVariants({ variant, size }), className)}
       {...props}
     />

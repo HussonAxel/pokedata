@@ -36,7 +36,7 @@ export function MobileNav({ state }: { state: ShellState }) {
       <Link
         to={section.path}
         aria-current={active ? "true" : undefined}
-        data-cuelume-navigate=""
+        data-sound="tap"
         className={ITEM_CLASS}
       >
         <BarIcon active={active}>

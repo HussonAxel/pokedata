@@ -79,7 +79,7 @@ export function DetailToolbar({
           title={label}
           aria-expanded={open}
           aria-controls="items-list"
-          data-cuelume-tap={open ? "close" : "open"}
+          data-sound="tap"
           onClick={() => setListOpen(!open)}
         >
           {open ? <PanelLeftCloseIcon /> : <PanelLeftOpenIcon />}
