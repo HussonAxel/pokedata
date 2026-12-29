@@ -4,7 +4,7 @@ import sharp from "sharp";
 import { ILLUSTRATION_SIZES, artworkUrl } from "@/features/pokedex/sprites";
 
 /** Identifiants PokéAPI : espèces jusqu'à quatre chiffres, formes à partir de 10001. */
-const FILE_PATTERN = /^([1-9]\d{0,3}|10\d{3})\.webp$/;
+const FILE_PATTERN = /^([1-9]\d{0,3}|10\d{3})(-shiny)?\.webp$/;
 const SIZES: Record<string, number> = Object.fromEntries(
   Object.values(ILLUSTRATION_SIZES).map((size) => [String(size), size]),
 );
@@ -16,8 +16,10 @@ const SIZES: Record<string, number> = Object.fromEntries(
  */
 const cache = new Map<string, Promise<Uint8Array<ArrayBuffer> | null>>();
 
-async function resizedArtwork(pokemonId: number, size: number) {
-  const source = await fetch(artworkUrl(pokemonId), { signal: AbortSignal.timeout(10_000) });
+async function resizedArtwork(pokemonId: number, size: number, shiny: boolean) {
+  const source = await fetch(artworkUrl(pokemonId, shiny), {
+    signal: AbortSignal.timeout(10_000),
+  });
   if (source.status === 404) return null;
   if (!source.ok) throw new Error(`Illustration ${pokemonId} : réponse ${source.status}`);
   const image = await sharp(await source.arrayBuffer())
@@ -27,11 +29,11 @@ async function resizedArtwork(pokemonId: number, size: number) {
   return new Uint8Array(image);
 }
 
-function cachedArtwork(pokemonId: number, size: number) {
-  const key = `${size}/${pokemonId}`;
+function cachedArtwork(pokemonId: number, size: number, shiny: boolean) {
+  const key = `${size}/${pokemonId}${shiny ? "-shiny" : ""}`;
   const known = cache.get(key);
   if (known) return known;
-  const image = resizedArtwork(pokemonId, size);
+  const image = resizedArtwork(pokemonId, size, shiny);
   cache.set(key, image);
   // Une panne passagère ne doit pas être retenue.
   image.catch(() => cache.delete(key));
@@ -44,10 +46,11 @@ export const Route = createFileRoute("/api/illustrations/$taille/$fichier")({
     handlers: {
       GET: async ({ params }) => {
         const size = SIZES[params.taille];
-        const pokemonId = Number(FILE_PATTERN.exec(params.fichier)?.[1]);
+        const match = FILE_PATTERN.exec(params.fichier);
+        const pokemonId = Number(match?.[1]);
         if (!size || !pokemonId) return new Response(null, { status: 404 });
 
-        const image = await cachedArtwork(pokemonId, size).catch((error: unknown) => {
+        const image = await cachedArtwork(pokemonId, size, !!match?.[2]).catch((error: unknown) => {
           console.error(error);
           return undefined;
         });

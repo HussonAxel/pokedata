@@ -9,21 +9,19 @@ import {
   openSpecials,
   rankIndex,
   specialTitle,
-  type ActionResult,
   type Dex,
   type GameState,
   type Mission,
   type ResourceId,
 } from "@pokedata/game";
 import { Button } from "@pokedata/ui/components/button";
+import { Progress } from "@pokedata/ui/components/progress";
 import { cn } from "@pokedata/ui/lib/utils";
-import type { CSSProperties } from "react";
 
-import { itemSpriteUrl, spriteUrl } from "@/features/pokedex/sprites";
+import { itemSpriteUrl } from "@/features/pokedex/sprites";
 
-import { CostList, ResourceIcon } from "./foyer-ui";
-
-type Apply = (result: ActionResult, success?: string) => boolean;
+import { CostList, MonSprite, ResourceIcon } from "./foyer-ui";
+import type { Apply } from "./use-foyer-game";
 
 const KIND_LABELS: Record<Mission["kind"], string> = {
   deliver: "Livraison",
@@ -47,28 +45,18 @@ function MissionCard({
   return (
     <li
       className={cn(
-        "flex flex-col gap-3 rounded-xl border bg-card p-4",
-        keyItem && "border-2 border-primary",
+        "flex flex-col gap-3 rounded-3xl bg-card p-5",
+        keyItem && "border border-foreground/30",
       )}
     >
       <div className="flex items-start gap-3">
-        <img
-          src={spriteUrl(mission.clientId)}
-          alt=""
-          width={96}
-          height={96}
-          className="size-16 shrink-0 object-contain"
-        />
+        <MonSprite speciesId={mission.clientId} className="size-18" />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="flex flex-wrap items-baseline gap-2">
             <span className="caption text-muted-foreground">{KIND_LABELS[mission.kind]}</span>
-            <span className="font-mono text-xs text-muted-foreground">
-              {REGIONS[mission.region - 1]}
-            </span>
+            <span className="text-xs text-muted-foreground">{REGIONS[mission.region - 1]}</span>
           </span>
-          {keyItem && (
-            <h3 className="font-heading text-lg font-medium">{specialTitle(keyItem.id)}</h3>
-          )}
+          {keyItem && <h3 className="text-lg leading-tight display">{specialTitle(keyItem.id)}</h3>}
           <p className="text-sm">{missionText(mission, dex)}</p>
         </div>
       </div>
@@ -91,11 +79,11 @@ function MissionCard({
             Object.entries(mission.reward).map(([id, quantity]) => (
               <span key={id} className="flex items-center gap-0.5">
                 <ResourceIcon id={id as ResourceId} className="size-5" />
-                <span className="font-mono tabular-nums">{quantity}</span>
+                <span className="tabular-nums">{quantity}</span>
               </span>
             ))
           )}
-          <span className="font-mono text-xs text-muted-foreground">+{mission.points} pts</span>
+          <span className="text-xs text-muted-foreground">+{mission.points} pts</span>
         </span>
         <span className="flex items-center gap-2">
           {mission.kind === "deliver" && mission.cost && (
@@ -111,11 +99,6 @@ function MissionCard({
                 Livrer
               </Button>
             </>
-          )}
-          {mission.kind !== "deliver" && (
-            <span className="text-xs text-muted-foreground">
-              Se valide pendant les expéditions.
-            </span>
           )}
           {!keyItem && (
             <Button
@@ -146,7 +129,7 @@ export function MissionsView({ state, dex, apply }: { state: GameState; dex: Dex
       <div className="flex min-w-0 flex-col gap-5">
         {specials.length > 0 && (
           <section className="flex flex-col gap-3">
-            <h2 className="font-heading text-xl font-medium">Missions spéciales</h2>
+            <h2 className="text-xl leading-tight display">Missions spéciales</h2>
             <ul className="grid gap-3">
               {specials.map((mission) => (
                 <MissionCard
@@ -161,13 +144,13 @@ export function MissionsView({ state, dex, apply }: { state: GameState; dex: Dex
           </section>
         )}
         <section className="flex flex-col gap-3">
-          <h2 className="font-heading text-xl font-medium">Tableau des missions</h2>
+          <h2 className="text-xl leading-tight display">Tableau des missions</h2>
           <p className="max-w-prose text-sm text-muted-foreground">
             Des Pokémon déposent leurs demandes ici. Les secours, captures et défis se valident
             pendant les expéditions ; chaque mission fait monter le rang de l'équipe et ouvre de
             nouvelles missions spéciales.
           </p>
-          <ul className="grid gap-3">
+          <ul className="grid gap-3 xl:grid-cols-2">
             {board.map((mission) => (
               <MissionCard
                 key={mission.id}
@@ -181,22 +164,17 @@ export function MissionsView({ state, dex, apply }: { state: GameState; dex: Dex
         </section>
       </div>
 
-      <aside className="flex flex-col gap-4 rounded-xl border bg-card p-4 lg:self-start">
+      <aside className="flex flex-col gap-4 rounded-3xl bg-card p-5 lg:self-start">
         <section className="flex flex-col gap-1.5">
-          <h3 className="caption text-muted-foreground">Équipe de secours</h3>
-          <p className="font-heading text-2xl font-medium">Rang {current.name}</p>
-          <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-muted">
-            <div
-              className="h-full w-(--rank) rounded-full bg-primary"
-              style={{ "--rank": `${progress * 100}%` } as CSSProperties}
-            />
-          </div>
-          <p className="font-mono text-xs text-muted-foreground tabular-nums">
+          <h3 className="font-heading text-base font-semibold">Équipe de secours</h3>
+          <p className="text-2xl leading-tight display">Rang {current.name}</p>
+          <Progress aria-label="Progression du rang" value={progress} max={1} />
+          <p className="text-xs text-muted-foreground tabular-nums">
             {points} pts{next ? ` · rang ${next.name} à ${next.points}` : " · rang maximal"}
           </p>
         </section>
         <section className="flex flex-col gap-1.5">
-          <h3 className="caption text-muted-foreground">Objets clés</h3>
+          <h3 className="font-heading text-base font-semibold">Objets clés</h3>
           {keyItems.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               Aucun pour l'instant. Les missions spéciales en rapportent.
@@ -227,7 +205,7 @@ export function MissionsView({ state, dex, apply }: { state: GameState; dex: Dex
         </section>
         {log.length > 0 && (
           <section className="flex flex-col gap-1.5">
-            <h3 className="caption text-muted-foreground">Dernières missions</h3>
+            <h3 className="font-heading text-base font-semibold">Dernières missions</h3>
             <ul className="flex flex-col gap-1 text-xs text-muted-foreground">
               {log.map((line, index) => (
                 <li key={index}>{line}</li>

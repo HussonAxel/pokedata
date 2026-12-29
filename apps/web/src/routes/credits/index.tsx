@@ -66,6 +66,12 @@ const SOURCES: Source[] = [
     use: "Les illustrations, les sprites et les images d’objets.",
     license: "Images © The Pokémon Company",
   },
+  {
+    name: "Pokémon Pokopia, via pokopia-assets-cdn",
+    url: "https://github.com/deeneydigital/pokopia-assets-cdn",
+    use: "Les bâtiments, les décors et les ressources du Foyer.",
+    license: "Images © Nintendo, Creatures, Game Freak et The Pokémon Company",
+  },
 ];
 
 function Page() {

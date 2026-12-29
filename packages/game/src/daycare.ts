@@ -1,4 +1,5 @@
 import { fail, type ActionResult } from "./actions";
+import { freeBeds } from "./comfort";
 import { weeklyEvent } from "./events";
 import { nextRandom } from "./random";
 import { isAway, newMon, register, type Egg, type GameState, type Mon } from "./state";
@@ -113,7 +114,10 @@ export function depositParent(state: GameState, dex: Dex, uid: number): ActionRe
     return fail("Ce Pokémon ne peut pas avoir d'œuf.");
   }
   const next = structuredClone(state);
-  next.mons.find((candidate) => candidate.uid === uid)!.job = null;
+  Object.assign(
+    next.mons.find((candidate) => candidate.uid === uid)!,
+    { job: null, home: null },
+  );
   next.daycare.parents.push(uid);
   next.daycare.progress = 0;
   return { ok: true, state: next };
@@ -124,6 +128,9 @@ export function withdrawParent(state: GameState, uid: number): ActionResult {
   const next = structuredClone(state);
   next.daycare.parents = next.daycare.parents.filter((entry) => entry !== uid);
   next.daycare.progress = 0;
+  // Son lit a pu être pris entre-temps : il attend alors dans le PC.
+  const mon = next.mons.find((candidate) => candidate.uid === uid);
+  if (mon && !mon.boxed && freeBeds(next) < 0) mon.boxed = true;
   return { ok: true, state: next };
 }
 
@@ -145,6 +152,7 @@ export function hatchEgg(
     abilitySlot: egg.abilitySlot,
     shiny: egg.shiny,
   });
+  mon.boxed = freeBeds(next) <= 0;
   next.nextUid += 1;
   next.mons.push(mon);
   register(next, egg.speciesId, true);

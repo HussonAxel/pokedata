@@ -32,6 +32,14 @@ export function uptime(species: Species, mon?: Worker): number {
   return work / (work + restSeconds(species, mon));
 }
 
+/** Ce qui change la fatigue au foyer : le rythme de travail et la qualité du lit. */
+export interface Conditions {
+  /** Vitesse d'usure de l'endurance (1 au rythme normal). */
+  drain: number;
+  /** Durée des pauses, par rapport à la normale. */
+  rest: number;
+}
+
 /**
  * Avance l'endurance d'un Pokémon de `seconds` secondes, en place, et renvoie le temps
  * réellement passé à travailler. Sans poste, il récupère.
@@ -41,14 +49,15 @@ export function advanceStamina(
   species: Species,
   seconds: number,
   working: boolean,
+  conditions: Conditions = { drain: 1, rest: 1 },
 ): number {
-  const rest = restSeconds(species, mon);
+  const rest = restSeconds(species, mon) * conditions.rest;
   if (!working) {
     mon.stamina = Math.min(1, mon.stamina + seconds / rest);
     if (mon.stamina >= 1) mon.resting = false;
     return 0;
   }
-  const work = workSeconds(species, mon);
+  const work = workSeconds(species, mon) / conditions.drain;
   let left = seconds;
   let worked = 0;
   // Au plus quelques dizaines de cycles, même sur les 8 h de rattrapage hors ligne.

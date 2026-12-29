@@ -1,19 +1,12 @@
 import { foyerSave } from "@pokedata/db/schema/foyer";
 import { env } from "@pokedata/env/server";
-import {
-  BUILDING_IDS,
-  POKEMON_TYPES,
-  RESOURCE_IDS,
-  SAVE_VERSION,
-  migrateSave,
-  type GameState,
-  type Species,
-} from "@pokedata/game";
+import { POKEMON_TYPES, migrateSave, type Species } from "@pokedata/game";
 import { ORPCError } from "@orpc/server";
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import type { Context } from "../context";
+import { gameStateSchema } from "../foyer/save-schema";
 import { protectedProcedure } from "../index";
 
 /*
@@ -34,156 +27,6 @@ const foyerProcedure = protectedProcedure.use(({ context, next }) => {
   }
   return next();
 });
-
-/** Identifiant d'un bâtiment placé : le type (« orchard ») ou un exemplaire (« orchard-2 »). */
-const buildingId = z
-  .string()
-  .regex(/^[a-z]+(-\d+)?$/)
-  .max(24);
-const buildingKind = z.enum([...BUILDING_IDS, "center", "daycare"]);
-const pokemonTypeSchema = z.enum(POKEMON_TYPES);
-const count = z.number().finite().min(0);
-const nodeKind = z.enum(["wild", "elite", "gather", "camp", "treasure", "event", "boss"]);
-
-/** Forme d'une sauvegarde : refuse tout ce que le jeu ne saurait pas relire. */
-const gameStateSchema = z.object({
-  version: z.literal(SAVE_VERSION),
-  resources: z.object(Object.fromEntries(RESOURCE_IDS.map((id) => [id, count])) as never),
-  mons: z
-    .array(
-      z.object({
-        uid: z.number().int().positive(),
-        speciesId: z.number().int().positive(),
-        job: buildingId.nullable(),
-        level: z.number().int().min(1).max(100),
-        xp: z.number().int().min(0),
-        stamina: z.number().min(0).max(1),
-        resting: z.boolean(),
-        nature: z.string().max(20),
-        abilitySlot: z.number().int().min(0).max(2),
-        shiny: z.boolean(),
-      }),
-    )
-    .max(5000),
-  buildings: z.record(buildingId, z.number().int().min(1).max(100)),
-  domain: z.object({
-    placed: z
-      .array(
-        z.object({
-          id: buildingId,
-          kind: buildingKind,
-          x: z.number().int().min(0).max(200),
-          y: z.number().int().min(0).max(200),
-        }),
-      )
-      .max(80),
-    plots: z.array(z.number().int().min(0).max(99)).max(100),
-    nextId: z.number().int().positive(),
-  }),
-  caught: z.array(z.number().int().positive()).max(2000),
-  seen: z.array(z.number().int().positive()).max(2000),
-  regions: z.array(z.number().int().min(1).max(9)).max(9),
-  run: z
-    .object({
-      region: z.number().int().min(1).max(9),
-      nodes: z
-        .array(
-          z.object({
-            id: z.number().int().min(0),
-            layer: z.number().int().min(0),
-            kind: nodeKind,
-            next: z.array(z.number().int().min(0)).max(8),
-          }),
-        )
-        .max(60),
-      position: z.number().int().min(0).nullable(),
-      visited: z.array(z.number().int().min(0)).max(60),
-      team: z
-        .array(
-          z.object({
-            uid: z.number().int().positive(),
-            hp: z.number().min(0).max(1),
-            job: buildingId.nullable().default(null),
-          }),
-        )
-        .max(6),
-      loot: z.partialRecord(z.enum(RESOURCE_IDS), count),
-      captured: z.array(z.number().int().positive()).max(60),
-      status: z.enum(["active", "won", "lost"]),
-      pending: z
-        .object({ nodeId: z.number().int().min(0), eventId: z.string().max(40) })
-        .nullable()
-        .default(null),
-      encounter: z
-        .object({
-          nodeId: z.number().int().min(0),
-          speciesId: z.number().int().positive(),
-          level: z.number().int().min(1).max(100),
-          battle: z
-            .object({
-              seed: z.tuple([
-                z.number().int(),
-                z.number().int(),
-                z.number().int(),
-                z.number().int(),
-              ]),
-              choices: z.array(z.tuple([z.enum(["p1", "p2"]), z.string().max(40)])).max(2000),
-            })
-            .nullable(),
-        })
-        .nullable()
-        .default(null),
-      // Le journal est réaffiché tel quel : sa forme exacte n'engage pas la partie.
-      log: z
-        .array(z.looseObject({ nodeId: z.number(), kind: nodeKind, title: z.string() }))
-        .max(60),
-    })
-    .nullable(),
-  clears: z.record(z.string(), z.number().int().min(0)),
-  rituals: z.array(z.number().int().positive()).max(200),
-  missions: z.object({
-    points: z.number().int().min(0),
-    board: z
-      .array(
-        z.object({
-          id: z.number().int(),
-          kind: z.enum(["deliver", "explore", "capture", "guardian"]),
-          clientId: z.number().int().positive(),
-          region: z.number().int().min(1).max(9),
-          cost: z.partialRecord(z.enum(RESOURCE_IDS), count).optional(),
-          layer: z.number().int().min(0).optional(),
-          type: pokemonTypeSchema.optional(),
-          reward: z.partialRecord(z.enum(RESOURCE_IDS), count),
-          points: z.number().int().min(0),
-          keyItem: z.string().max(40).optional(),
-        }),
-      )
-      .max(10),
-    keyItems: z.array(z.string().max(40)).max(100),
-    log: z.array(z.string().max(300)).max(20),
-    nextId: z.number().int().positive(),
-  }),
-  daycare: z.object({
-    parents: z.array(z.number().int().positive()).max(2),
-    progress: z.number().min(0),
-    eggs: z
-      .array(
-        z.object({
-          id: z.number().int().positive(),
-          speciesId: z.number().int().positive(),
-          nature: z.string().max(20),
-          abilitySlot: z.number().int().min(0).max(2),
-          shiny: z.boolean(),
-          hatch: z.number().min(0),
-        }),
-      )
-      .max(3),
-    nextEggId: z.number().int().positive(),
-  }),
-  nextUid: z.number().int().positive(),
-  lastTick: z.number(),
-  seed: z.number().int().min(0),
-}) as unknown as z.ZodType<GameState>;
 
 const pokemonType = z.enum(POKEMON_TYPES);
 
@@ -345,8 +188,14 @@ export const foyerRouter = {
       .limit(1);
     if (!row) return { state: null, updatedAt: null };
     const parsed = gameStateSchema.safeParse(migrateSave(row.state));
-    // Une sauvegarde illisible (ancienne version) repart de zéro plutôt que de bloquer la page.
-    return { state: parsed.success ? parsed.data : null, updatedAt: row.updatedAt };
+    // Repartir de zéro écraserait la partie à la première sauvegarde : mieux vaut s'arrêter.
+    if (!parsed.success) {
+      console.error("Sauvegarde du Foyer illisible", parsed.error.issues.slice(0, 5));
+      throw new ORPCError("UNPROCESSABLE_CONTENT", {
+        message: "Ta partie n'a pas pu être relue. Elle est conservée telle quelle.",
+      });
+    }
+    return { state: parsed.data, updatedAt: row.updatedAt };
   }),
 
   save: foyerProcedure

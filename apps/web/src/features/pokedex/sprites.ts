@@ -4,15 +4,15 @@ const SPRITES_URL = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sp
 export const spriteUrl = (pokemonId: number | string) => `${SPRITES_URL}/${pokemonId}.png`;
 
 /** Illustration officielle d'origine (475 px, environ 150 Ko) : réservée à la galerie. */
-export const artworkUrl = (pokemonId: number) =>
-  `${SPRITES_URL}/other/official-artwork/${pokemonId}.png`;
+export const artworkUrl = (pokemonId: number, shiny = false) =>
+  `${SPRITES_URL}/other/official-artwork/${shiny ? "shiny/" : ""}${pokemonId}.png`;
 
 /**
  * Illustration officielle réduite par le site (`routes/api/illustrations`), quelques Ko.
  * `list` pour une ligne ou une carte, `hero` pour mettre un Pokémon en avant.
  */
-export const illustrationUrl = (pokemonId: number, size: "list" | "hero" = "list") =>
-  `/api/illustrations/${ILLUSTRATION_SIZES[size]}/${pokemonId}.webp`;
+export const illustrationUrl = (pokemonId: number, size: "list" | "hero" = "list", shiny = false) =>
+  `/api/illustrations/${ILLUSTRATION_SIZES[size]}/${pokemonId}${shiny ? "-shiny" : ""}.webp`;
 
 /** Tailles servies, en pixels : le double de l'affichage, pour les écrans denses. */
 export const ILLUSTRATION_SIZES = { list: 160, hero: 448 } as const;
@@ -43,6 +43,10 @@ export const shinySpriteUrl = (pokemonId: number) => `${SPRITES_URL}/shiny/${pok
 /** Sprite d'un objet (30 px), par identifiant PokéAPI. */
 export const itemSpriteUrl = (identifier: string) =>
   `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/${identifier}.png`;
+
+/** Rendu 3D de Pokémon HOME (512 px, fond transparent) : à réduire avant de l'afficher. */
+export const homeSpriteUrl = (pokemonId: number | string, shiny = false) =>
+  `${SPRITES_URL}/other/home/${shiny ? "shiny/" : ""}${pokemonId}.png`;
 
 type GameSprites = {
   /** Dossier sous `versions/` du dépôt PokeAPI/sprites. */

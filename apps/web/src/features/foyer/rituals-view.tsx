@@ -5,30 +5,31 @@ import {
   performRitual,
   regionLegends,
   ritualFor,
-  type ActionResult,
   type Dex,
   type GameState,
   type RitualStatus,
 } from "@pokedata/game";
+import { Badge } from "@pokedata/ui/components/badge";
 import { Button } from "@pokedata/ui/components/button";
+import { Progress } from "@pokedata/ui/components/progress";
+import { ToggleGroup, ToggleGroupItem } from "@pokedata/ui/components/toggle-group";
 import { cn } from "@pokedata/ui/lib/utils";
-import { type CSSProperties, useState } from "react";
+import { Check } from "lucide-react";
+import { useState } from "react";
 
-import { spriteUrl } from "@/features/pokedex/sprites";
 import { TypeBadge } from "@/features/pokedex/type-badge";
 
-import { CostList } from "./foyer-ui";
+import { CostList, MonSprite } from "./foyer-ui";
+import type { Apply } from "./use-foyer-game";
 
-type Apply = (result: ActionResult, success?: string) => boolean;
-
-const STATUS: Record<RitualStatus, { label: string; className: string }> = {
-  locked: {
-    label: "Conditions à remplir",
-    className: "border border-dashed text-muted-foreground",
-  },
-  ready: { label: "Rituel possible", className: "bg-primary text-primary-foreground" },
-  summoned: { label: "Invoqué", className: "bg-chart-2/15 text-chart-2" },
-  caught: { label: "Au foyer", className: "bg-success/10 text-success" },
+const STATUS: Record<
+  RitualStatus,
+  { label: string; variant: "outline" | "default" | "secondary" }
+> = {
+  locked: { label: "Conditions à remplir", variant: "outline" },
+  ready: { label: "Rituel possible", variant: "default" },
+  summoned: { label: "Invoqué", variant: "secondary" },
+  caught: { label: "Au foyer", variant: "secondary" },
 };
 
 /** Les légendaires de chaque région, leurs conditions et leur rituel. */
@@ -45,28 +46,26 @@ export function RitualsView({ state, dex, apply }: { state: GameState; dex: Dex;
         il donne une aura de +{GUARDIAN_AURA * 100} % au bâtiment où il travaille.
       </p>
 
-      <div role="tablist" aria-label="Régions" className="flex flex-wrap gap-1">
+      <ToggleGroup
+        aria-label="Région"
+        variant="outline"
+        size="sm"
+        value={[String(region)]}
+        onValueChange={([next]) => next && setRegion(Number(next))}
+      >
         {REGIONS.map((name, index) => {
-          const value = index + 1;
-          const list = regionLegends(dex, value);
+          const list = regionLegends(dex, index + 1);
           const owned = list.filter((species) => state.caught.includes(species.id)).length;
           return (
-            <Button
-              key={name}
-              role="tab"
-              aria-selected={region === value}
-              size="sm"
-              variant={region === value ? "default" : "outline"}
-              onClick={() => setRegion(value)}
-            >
+            <ToggleGroupItem key={name} value={String(index + 1)}>
               {name}{" "}
-              <span className="font-mono text-xs opacity-70">
+              <span className="text-xs tabular-nums opacity-70">
                 {owned}/{list.length}
               </span>
-            </Button>
+            </ToggleGroupItem>
           );
         })}
-      </div>
+      </ToggleGroup>
 
       {legends.length === 0 ? (
         <p className="text-sm text-muted-foreground">Aucun légendaire dans cette région.</p>
@@ -77,43 +76,36 @@ export function RitualsView({ state, dex, apply }: { state: GameState; dex: Dex;
             const known = seen.has(species.id) || ritual.status !== "locked";
             const status = STATUS[ritual.status];
             return (
-              <li key={species.id} className="flex flex-col gap-3 rounded-xl border bg-card p-4">
+              <li key={species.id} className="flex flex-col gap-3 rounded-3xl bg-card p-5">
                 <div className="flex items-center gap-3">
-                  <img
-                    src={spriteUrl(species.id)}
-                    alt=""
-                    width={96}
-                    height={96}
-                    className={cn("size-20 object-contain", !known && "brightness-0 opacity-60")}
+                  <MonSprite
+                    speciesId={species.id}
+                    className={cn("size-24", !known && "opacity-60 brightness-0 dark:invert")}
                   />
                   <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <span className="font-mono text-xs text-muted-foreground">
-                      #{String(species.id).padStart(4, "0")}
+                    <span className="text-xs text-muted-foreground">
+                      N° {String(species.id).padStart(4, "0")}
                       {ritual.mythical && " · fabuleux"}
                     </span>
-                    <h3 className="font-heading text-xl font-medium">
+                    <h3 className="text-xl leading-tight display">
                       {known ? species.name : "???"}
                     </h3>
                     <div className="flex items-center gap-1">
                       {species.types.map((type) => (
                         <TypeBadge key={type} identifier={type} />
                       ))}
-                      <span className="ml-auto font-mono text-xs text-muted-foreground">
+                      <span className="ml-auto text-xs text-muted-foreground">
                         niv. {ritual.level}
                       </span>
                     </div>
                   </div>
                 </div>
-                <span
-                  className={cn(
-                    "self-start rounded-md px-2 py-0.5 text-xs font-medium",
-                    status.className,
-                  )}
-                >
+                <Badge variant={status.variant}>
+                  {ritual.status === "caught" && <Check aria-hidden="true" />}
                   {ritual.status === "summoned"
                     ? `Invoqué : il attend le gardien de ${REGIONS[region - 1]}`
                     : status.label}
-                </span>
+                </Badge>
 
                 {ritual.lore && (
                   <p className="text-sm text-muted-foreground italic">{ritual.lore}</p>
@@ -124,30 +116,19 @@ export function RitualsView({ state, dex, apply }: { state: GameState; dex: Dex;
                       <li key={requirement.label} className="flex flex-col gap-1 text-sm">
                         <span className="flex items-baseline justify-between gap-2">
                           <span className={cn(!requirement.met && "text-muted-foreground")}>
-                            {requirement.met ? "✓ " : ""}
                             {requirement.label}
                           </span>
-                          <span className="font-mono text-xs tabular-nums">
+                          <span className="text-xs tabular-nums">
                             {Math.min(requirement.current, requirement.target)} /{" "}
                             {requirement.target}
                           </span>
                         </span>
-                        <div
-                          aria-hidden="true"
-                          className="h-1.5 overflow-hidden rounded-full bg-muted"
-                        >
-                          <div
-                            className={cn(
-                              "h-full w-(--done) rounded-full",
-                              requirement.met ? "bg-success" : "bg-primary",
-                            )}
-                            style={
-                              {
-                                "--done": `${Math.min(1, requirement.current / requirement.target) * 100}%`,
-                              } as CSSProperties
-                            }
-                          />
-                        </div>
+                        <Progress
+                          aria-label={requirement.label}
+                          value={Math.min(requirement.current, requirement.target)}
+                          max={requirement.target}
+                          tone={requirement.met ? "success" : "default"}
+                        />
                       </li>
                     ))}
                   </ul>
