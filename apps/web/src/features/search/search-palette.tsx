@@ -25,7 +25,16 @@ import {
   ZapIcon,
   type LucideIcon,
 } from "lucide-react";
-import { Suspense, useCallback, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type UIEvent,
+} from "react";
 
 import { sections, staticPages } from "@/features/navigation/pages";
 import { matchEntries, type SearchResult } from "@/features/search/match-entries";
@@ -39,8 +48,10 @@ import { matchesSearch, normalizeSearch, searchText } from "@/lib/text-search";
 
 /** Résultats par catégorie à la racine : la sous-page de la catégorie montre la suite. */
 const ROOT_RESULTS = 5;
-/** Résultats d'une sous-page ; au-delà, la liste dédiée prend le relais. */
+/** Lot ajouté au défilement dans une sous-page de catégorie. */
 const PAGE_RESULTS = 50;
+/** Marge avant le bas de la liste pour charger le lot suivant sans à-coup. */
+const LOAD_MORE_MARGIN = 240;
 
 type Navigate = ReturnType<typeof useNavigate>;
 
@@ -105,7 +116,29 @@ export function SearchPalette() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [level, setLevel] = useState<Level>();
+  const [listElement, setListElement] = useState<HTMLDivElement | null>(null);
   const input = useRef<HTMLInputElement>(null);
+
+  const scopeKey = `${open}:${level ?? ""}:${normalizeSearch(query)}`;
+  const [pagination, setPagination] = useState({ key: scopeKey, limit: PAGE_RESULTS });
+  const pageLimit = pagination.key === scopeKey ? pagination.limit : PAGE_RESULTS;
+
+  const loadMore = useCallback(() => {
+    setPagination((current) => {
+      const base = current.key === scopeKey ? current.limit : PAGE_RESULTS;
+      return { key: scopeKey, limit: base + PAGE_RESULTS };
+    });
+  }, [scopeKey]);
+
+  useEffect(() => {
+    if (listElement) listElement.scrollTop = 0;
+  }, [level, query, listElement]);
+
+  const handleListScroll = (event: UIEvent<HTMLDivElement>) => {
+    if (!level || level === "pages") return;
+    const { scrollTop, clientHeight, scrollHeight } = event.currentTarget;
+    if (scrollHeight - scrollTop - clientHeight <= LOAD_MORE_MARGIN) loadMore();
+  };
 
   // Le catalogue n'est chargé qu'à la première intention d'ouvrir la palette.
   const prefetch = useCallback(() => {
@@ -201,10 +234,13 @@ export function SearchPalette() {
               </Button>
             ))}
           </div>
-          <CommandList>
+          <CommandList ref={setListElement} onScroll={handleListScroll}>
             <PaletteResults
               level={level}
               query={query}
+              limit={pageLimit}
+              listElement={listElement}
+              onLoadMore={loadMore}
               enter={enter}
               close={() => setOpen(false)}
             />
@@ -227,6 +263,9 @@ export function SearchPalette() {
 type ResultsProps = {
   level: Level | undefined;
   query: string;
+  limit: number;
+  listElement: HTMLDivElement | null;
+  onLoadMore: () => void;
   enter: (level: Level) => void;
   close: () => void;
 };
@@ -305,26 +344,43 @@ function GlobalResults({ needle, enter, close }: ResultsProps & { needle: string
   );
 }
 
-/** Une catégorie : parcours sans recherche, recherche plus large avec. */
+/** Une catégorie : parcours sans recherche, recherche plus large avec défilement infini. */
 function CategoryResults({
   category,
   needle,
   query,
+  limit,
+  listElement,
+  onLoadMore,
   close,
 }: ResultsProps & { category: SearchCategory; needle: string }) {
   const navigate = useNavigate();
   const catalog = useSearchCatalog();
-  const { total, results } = useMemo(
-    () =>
-      needle
-        ? matchEntries(catalog[category], needle, PAGE_RESULTS)
-        : {
-            total: catalog[category].length,
-            results: catalog[category].slice(0, PAGE_RESULTS),
-          },
-    [catalog, category, needle],
-  );
+  const [sentinel, setSentinel] = useState<HTMLDivElement | null>(null);
+  const { total, allResults } = useMemo(() => {
+    if (!needle) {
+      return { total: catalog[category].length, allResults: catalog[category] };
+    }
+    const matched = matchEntries(catalog[category], needle, catalog[category].length);
+    return { total: matched.total, allResults: matched.results };
+  }, [catalog, category, needle]);
+  const results = useMemo(() => allResults.slice(0, limit), [allResults, limit]);
+  const hasMore = results.length < total;
   const { title, openList } = categories[category];
+
+  useEffect(() => {
+    if (!hasMore || !listElement || !sentinel || typeof IntersectionObserver === "undefined") {
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (observed) => {
+        if (observed.some((entry) => entry.isIntersecting)) onLoadMore();
+      },
+      { root: listElement, rootMargin: `0px 0px ${LOAD_MORE_MARGIN}px 0px` },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasMore, listElement, sentinel, onLoadMore]);
 
   return (
     <>
@@ -336,20 +392,23 @@ function CategoryResults({
           ))}
         </CommandGroup>
       ) : null}
-      {total > results.length ? (
-        <CommandGroup>
-          <CommandItem
-            value="open-list"
-            onSelect={() => {
-              close();
-              void openList(navigate, query.trim() || undefined);
-            }}
-          >
-            <ArrowRightIcon />
-            Ouvrir la liste complète
-            <CommandShortcut>{total}</CommandShortcut>
-          </CommandItem>
-        </CommandGroup>
+      {hasMore ? (
+        <>
+          <div ref={setSentinel} aria-hidden="true" className="h-1 shrink-0" />
+          <CommandGroup>
+            <CommandItem
+              value="open-list"
+              onSelect={() => {
+                close();
+                void openList(navigate, query.trim() || undefined);
+              }}
+            >
+              <ArrowRightIcon />
+              Ouvrir la liste complète
+              <CommandShortcut>{total}</CommandShortcut>
+            </CommandItem>
+          </CommandGroup>
+        </>
       ) : null}
     </>
   );
