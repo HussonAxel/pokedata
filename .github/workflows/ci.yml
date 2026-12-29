@@ -15,8 +15,34 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Skips jobs a pull request cannot affect (docs-only, script-only, etc.).
+  # Pushes to master and workflow_dispatch always run every job; diff errors fail open.
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.detect.outputs.code }}
+      docker: ${{ steps.detect.outputs.docker }}
+      scripts: ${{ steps.detect.outputs.scripts }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          sparse-checkout: |
+            /.github/scripts/ci-changes.mjs
+          sparse-checkout-cone-mode: false
+      - name: Classify changed paths
+        id: detect
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node .github/scripts/ci-changes.mjs
+
   checks:
     name: Build, lint & types
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -27,13 +53,14 @@ jobs:
         with:
           save-cache: "true"
       - name: Build application and generate router types
+        if: needs.changes.outputs.code != 'false'
         run: pnpm build
         env:
           SKIP_ENV_VALIDATION: "1"
           BETTER_AUTH_SECRET: build-time-placeholder-secret-not-used-at-runtime
-      # Format/lint and workspace type checking read separate caches and write nothing;
-      # running them concurrently overlaps `vp check` with `apps/web` `tsc --noEmit`.
       - name: Format, lint & type check
+        env:
+          RUN_CODE_CHECKS: ${{ needs.changes.outputs.code }}
         run: |
           log_dir=$(mktemp -d)
           pids=() titles=()
@@ -45,7 +72,9 @@ jobs:
           }
 
           start "Format & lint (vp check)" pnpm exec vp check
-          start "Type check (vp run -r --parallel check-types)" pnpm exec vp run -r --parallel check-types
+          if [ "$RUN_CODE_CHECKS" != "false" ]; then
+            start "Type check (vp run -r --parallel check-types)" pnpm exec vp run -r --parallel check-types
+          fi
 
           failed=0
           for i in "${!pids[@]}"; do
@@ -63,6 +92,8 @@ jobs:
 
   test:
     name: Tests
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -77,6 +108,8 @@ jobs:
 
   scripts:
     name: Deployment scripts
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.scripts != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -109,6 +142,8 @@ jobs:
 
   docker:
     name: Production image
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docker != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -116,9 +151,6 @@ jobs:
         with:
           persist-credentials: false
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      # Verify the full multi-stage build without exporting/unpacking ~1 GB into
-      # the ephemeral runner daemon (`load: false`). Master pushes populate the
-      # BuildKit GHA cache; PRs restore-only to avoid cache eviction.
       - name: Build production image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -128,3 +160,24 @@ jobs:
           load: false
           cache-from: type=gha,scope=web
           cache-to: ${{ github.event_name == 'push' && 'type=gha,mode=max,scope=web' || '' }}
+
+  # Single aggregate status gate compatible with branch protection when jobs are skipped.
+  ci:
+    name: CI
+    needs: [changes, checks, test, scripts, docker]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify all jobs passed or were skipped
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: |
+          node -e '
+            const results = JSON.parse(process.env.RESULTS);
+            const bad = results.filter((r) => r !== "success" && r !== "skipped");
+            if (bad.length) {
+              console.error("Failed or cancelled jobs:", results);
+              process.exit(1);
+            }
+          '
