@@ -1,5 +1,5 @@
 import { itemFlavorText, moveFlavorText, versionGroup } from "@pokedata/db/schema/catalog";
-import { sql, type AnyColumn } from "drizzle-orm";
+import { eq, sql, type AnyColumn } from "drizzle-orm";
 
 /**
  * Dernière description d'un élément du catalogue dans la langue et jusqu'à la
@@ -12,11 +12,13 @@ function latestFlavorText(
   locale: "fr" | "en",
   generationId: number,
 ) {
+  // Sans jointure externe, Drizzle retire les préfixes des colonnes interpolées
+  // directement. eq garde l'id de la ligne externe distinct de version_group.id.
   return sql<string | null>`(
     select ${table.flavorText}
     from ${table}
     join ${versionGroup} on ${versionGroup.id} = ${table.versionGroupId}
-    where ${ownerColumn} = ${owner}
+    where ${eq(ownerColumn, owner)}
       and ${table.language} = ${locale}
       and ${versionGroup.generationId} <= ${generationId}
     order by ${versionGroup.generationId} desc, ${versionGroup.order} desc, ${versionGroup.id} desc
