@@ -24,6 +24,8 @@ services:
     restart: "no"
 
   web:
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
     build:
       context: .
       dockerfile: apps/web/Dockerfile
@@ -87,7 +89,7 @@ services:
   # TUNNEL_TOKEN doit être renseigné avant d'activer le profil.
   cloudflared:
     profiles: ["tunnel"]
-    image: cloudflare/cloudflared:latest
+    image: cloudflare/cloudflared@sha256:faa8e0a1475f137c910be6025f43c8e4092fdd35461b31e19fd1390657a1ff39
     command: ["tunnel", "--no-autoupdate", "run"]
     # Le résolveur Docker local peut hériter d'un DNS Tailscale indisponible.
     # Cloudflare doit toujours pouvoir résoudre ses endpoints de tunnel.
