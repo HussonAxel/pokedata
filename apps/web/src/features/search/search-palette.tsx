@@ -1,4 +1,4 @@
-import { Badge } from "@pokedata/ui/components/badge";
+import { Button } from "@pokedata/ui/components/button";
 import {
   Command,
   CommandDialog,
@@ -11,7 +11,7 @@ import {
   CommandShortcut,
 } from "@pokedata/ui/components/command";
 import { Kbd } from "@pokedata/ui/components/kbd";
-import { cn } from "@pokedata/ui/lib/utils";
+import { EntryImage } from "@/features/search/entry-image";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import {
@@ -25,7 +25,7 @@ import {
   ZapIcon,
   type LucideIcon,
 } from "lucide-react";
-import { Suspense, useCallback, useMemo, useState, type ReactNode } from "react";
+import { Suspense, useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { sections, staticPages } from "@/features/navigation/pages";
 import { matchEntries, type SearchResult } from "@/features/search/match-entries";
@@ -104,8 +104,8 @@ export function SearchPalette() {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [stack, setStack] = useState<Level[]>([]);
-  const level = stack.at(-1);
+  const [level, setLevel] = useState<Level>();
+  const input = useRef<HTMLInputElement>(null);
 
   // Le catalogue n'est chargé qu'à la première intention d'ouvrir la palette.
   const prefetch = useCallback(() => {
@@ -119,36 +119,39 @@ export function SearchPalette() {
   const show = useCallback(() => {
     prefetch();
     setQuery("");
-    setStack([]);
+    setLevel(undefined);
     setOpen(true);
   }, [prefetch]);
 
   useSearchShortcut(show);
 
-  const enter = (next: Level) => setStack((current) => [...current, next]);
-  const back = () => setStack((current) => current.slice(0, -1));
+  const enter = (next?: Level) => {
+    setLevel(next);
+    input.current?.focus();
+  };
+  const back = () => enter();
 
   return (
     <>
-      {/* Un champ, pas une icône : c'est la première chose qu'on cherche. Sous `lg`, la barre du
-          bas porte le même accès. */}
+      {/* Sous `lg`, la barre du bas porte le même accès. */}
       <button
         type="button"
         aria-label="Rechercher (/)"
-        className="hidden h-10 w-52 min-w-0 cursor-pointer items-center gap-2 rounded-full border border-input bg-card pr-2 pl-3.5 text-sm text-muted-foreground transition-colors outline-none hover:bg-accent focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/60 lg:flex xl:w-72"
+        className="hidden h-9 min-w-9 cursor-pointer items-center justify-center gap-2 rounded-lg px-2 text-sm text-muted-foreground transition-colors outline-none hover:bg-accent focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/60 lg:flex xl:w-48 xl:border xl:bg-muted xl:pl-3"
         onPointerEnter={prefetch}
         onFocus={prefetch}
         onClick={show}
       >
         <SearchIcon aria-hidden="true" className="size-4 shrink-0" />
-        <span className="min-w-0 flex-1 truncate text-left">Pokémon, attaque, objet…</span>
-        <Kbd>/</Kbd>
+        <span className="min-w-0 flex-1 truncate text-left max-xl:hidden">Rechercher</span>
+        <Kbd className="max-xl:hidden">/</Kbd>
       </button>
       <CommandDialog
+        showCloseButton
         open={open}
         onOpenChange={(next, details) => {
           // Échap dans un sous-niveau remonte au lieu de fermer.
-          if (!next && details.reason === "escape-key" && stack.length > 0) {
+          if (!next && details.reason === "escape-key" && level !== undefined) {
             details.cancel();
             back();
             return;
@@ -162,25 +165,42 @@ export function SearchPalette() {
           shouldFilter={false}
           loop
           onKeyDown={(event) => {
-            if (event.key === "Backspace" && query === "" && stack.length > 0) {
+            if (event.key === "Backspace" && query === "" && level !== undefined) {
               event.preventDefault();
               back();
             }
           }}
         >
           <CommandInput
+            ref={input}
             value={query}
             onValueChange={setQuery}
             placeholder={
               level ? `Chercher dans ${levelTitle(level)}…` : "Pikachu, Statik, Tonnerre, Restes…"
             }
+          />
+          <div
+            role="group"
+            aria-label="Catégorie de recherche"
+            className="flex shrink-0 flex-wrap gap-1 border-b px-3 py-2"
+            onKeyDown={(event) => {
+              // Entrée sur une catégorie ne doit pas valider le résultat sélectionné par cmdk.
+              if (event.key === "Enter") event.stopPropagation();
+            }}
           >
-            {stack.map((entry) => (
-              <Badge key={entry} variant="outline">
-                {levelTitle(entry)}
-              </Badge>
+            {([undefined, ...categoryOrder, "pages"] as const).map((option) => (
+              <Button
+                key={option ?? "all"}
+                type="button"
+                size="xs"
+                variant={level === option ? "default" : "ghost"}
+                aria-pressed={level === option}
+                onClick={() => enter(option)}
+              >
+                {option ? levelTitle(option) : "Tout"}
+              </Button>
             ))}
-          </CommandInput>
+          </div>
           <CommandList>
             <PaletteResults
               level={level}
@@ -189,6 +209,15 @@ export function SearchPalette() {
               close={() => setOpen(false)}
             />
           </CommandList>
+          <div
+            aria-hidden="true"
+            className="hidden shrink-0 items-center gap-1.5 border-t px-4 py-3 text-xs text-muted-foreground sm:flex"
+          >
+            <Kbd>↑</Kbd>
+            <Kbd>↓</Kbd> Parcourir
+            <Kbd className="ml-3">Entrée</Kbd> Ouvrir
+            <Kbd className="ml-auto">Échap</Kbd> {level ? "Retour" : "Fermer"}
+          </div>
         </Command>
       </CommandDialog>
     </>
@@ -220,42 +249,25 @@ function PaletteResults(props: ResultsProps) {
   );
 }
 
-function RootMenu({ enter, close }: ResultsProps) {
+function RootMenu({ close }: ResultsProps) {
   const navigate = useNavigate();
 
   return (
-    <>
-      <CommandGroup heading="Parcourir">
-        {categoryOrder.map((category) => {
-          const { title, icon: Icon } = categories[category];
-          return (
-            <LevelItem key={category} value={`level:${category}`} onSelect={() => enter(category)}>
-              <Icon />
-              {title}
-            </LevelItem>
-          );
-        })}
-        <LevelItem value="level:pages" onSelect={() => enter("pages")}>
-          <FileTextIcon />
-          Pages du site
-        </LevelItem>
-      </CommandGroup>
-      <CommandGroup heading="Sections">
-        {sections.map((section) => (
-          <CommandItem
-            key={section.path}
-            value={`section:${section.path}`}
-            onSelect={() => {
-              close();
-              void navigate({ to: section.path });
-            }}
-          >
-            <section.icon />
-            {section.title}
-          </CommandItem>
-        ))}
-      </CommandGroup>
-    </>
+    <CommandGroup heading="Sections">
+      {sections.map((section) => (
+        <CommandItem
+          key={section.path}
+          value={`section:${section.path}`}
+          onSelect={() => {
+            close();
+            void navigate({ to: section.path });
+          }}
+        >
+          <section.icon />
+          {section.title}
+        </CommandItem>
+      ))}
+    </CommandGroup>
   );
 }
 
@@ -318,7 +330,7 @@ function CategoryResults({
     <>
       <CommandEmpty>Aucun résultat dans {title}.</CommandEmpty>
       {total > 0 ? (
-        <CommandGroup heading={`${title} ( ${total} )`}>
+        <CommandGroup heading={`${title} (${total})`}>
           {results.map((entry) => (
             <EntryItem key={entry.identifier} category={category} entry={entry} close={close} />
           ))}
@@ -413,27 +425,6 @@ function EntryItem({
       {entry.name}
       {entry.detail ? <CommandShortcut>{entry.detail}</CommandShortcut> : null}
     </CommandItem>
-  );
-}
-
-/** Taille du visuel selon sa source : les sprites de Pokémon ont de larges marges. */
-const imageClasses: Partial<Record<SearchCategory, string>> = {
-  pokemon: "size-10 -my-2 -mx-1",
-  moves: "size-5",
-};
-
-function EntryImage({ src, category }: { src: string; category: SearchCategory }) {
-  return (
-    <img
-      src={src}
-      alt=""
-      loading="lazy"
-      decoding="async"
-      className={cn("size-7 object-contain [image-rendering:pixelated]", imageClasses[category])}
-      onError={(event) => {
-        event.currentTarget.style.visibility = "hidden";
-      }}
-    />
   );
 }
 

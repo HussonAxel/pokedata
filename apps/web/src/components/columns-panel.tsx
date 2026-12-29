@@ -159,10 +159,10 @@ export function ColumnItem({
             aria-hidden="true"
             className="ml-auto size-4 shrink-0 opacity-50 group-data-selected/item:hidden"
           />
-          {/* Ligne sélectionnée : un point corail remplace le chevron. */}
+          {/* Ligne sélectionnée : un point remplace le chevron. */}
           <span
             aria-hidden="true"
-            className="mr-1 ml-auto hidden size-1.5 shrink-0 rounded-full bg-signal group-data-selected/item:block"
+            className="mr-1 ml-auto hidden size-1.5 shrink-0 rounded-full bg-background group-data-selected/item:block"
           />
         </>
       ) : null}

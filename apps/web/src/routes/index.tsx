@@ -46,27 +46,22 @@ function Page() {
     <PageContainer>
       <HomeHero generationId={generationId} />
 
-      <section aria-labelledby="catalogue-title" className="flex flex-col gap-4 pt-4">
-        <h2 id="catalogue-title" className="text-2xl leading-tight display @2xl/page:text-3xl">
-          Parcourir
-        </h2>
-        <CatalogueTiles
-          counts={{
-            "/pokedex": stats.species,
-            "/encyclopedie/attaques": stats.moves,
-            "/encyclopedie/talents": stats.abilities,
-            "/encyclopedie/objets": stats.items,
-            "/encyclopedie/types": stats.types,
-          }}
-        />
-      </section>
+      <CatalogueTiles
+        counts={{
+          "/pokedex": stats.species,
+          "/encyclopedie/attaques": stats.moves,
+          "/encyclopedie/talents": stats.abilities,
+          "/encyclopedie/objets": stats.items,
+          "/encyclopedie/types": stats.types,
+        }}
+      />
 
       <section aria-labelledby="moment-title" className="flex flex-col gap-4 pt-4">
-        <h2 id="moment-title" className="text-2xl leading-tight display @2xl/page:text-3xl">
+        <h2 id="moment-title" className="text-xl leading-tight display @2xl/page:text-2xl">
           En ce moment
         </h2>
         <SubSections>
-          <div className="grid items-start gap-4 @4xl/page:grid-cols-2">
+          <div className="grid items-start gap-6 @4xl/page:grid-cols-2">
             <MyGame />
             <CurrentMeta />
           </div>

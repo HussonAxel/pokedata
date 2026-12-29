@@ -1,3 +1,5 @@
+import { EntryImage } from "@/features/search/entry-image";
+import type { SearchCategory } from "@/features/search/use-global-search";
 import { Button } from "@pokedata/ui/components/button";
 import { Item, ItemContent, ItemDescription, ItemTitle } from "@pokedata/ui/components/item";
 import { ArrowRightIcon } from "lucide-react";
@@ -49,7 +51,7 @@ export function SearchGroup({
         ) : null}
       </SectionHeader>
       <SectionContent>
-        <ul className="grid gap-2 @lg:grid-cols-2">{children}</ul>
+        <ul className="divide-y">{children}</ul>
       </SectionContent>
     </Section>
   );
@@ -57,20 +59,26 @@ export function SearchGroup({
 
 export function SearchResultItem({
   name,
+  image,
+  category,
   detail,
   link,
 }: {
   name: string;
+  image?: string;
+  category: SearchCategory;
   detail?: string;
   link: ReactElement;
 }) {
   return (
     <li>
-      <Item variant="outline" render={link}>
+      <Item render={link}>
+        {image && <EntryImage src={image} category={category} />}
         <ItemContent>
           <ItemTitle>{name}</ItemTitle>
-          {detail ? <ItemDescription>{detail}</ItemDescription> : null}
         </ItemContent>
+        {detail ? <ItemDescription>{detail}</ItemDescription> : null}
+        <ArrowRightIcon aria-hidden="true" className="size-4 text-muted-foreground" />
       </Item>
     </li>
   );

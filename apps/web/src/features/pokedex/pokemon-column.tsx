@@ -36,7 +36,7 @@ const LIST_PADDING = 8;
  * téléphone) ; à côté d'une fiche, elle se resserre.
  */
 const TILES: Record<ListLayout, { width: ItemWidth; height: number }> = {
-  page: { width: { min: 104, share: 0.13, max: 150 }, height: 156 },
+  page: { width: { min: 104, share: 0.146, max: 170 }, height: 168 },
   side: { width: 88, height: 112 },
 };
 
@@ -199,7 +199,7 @@ export function PokemonColumn({ layout }: { layout: ListLayout }) {
   );
 }
 
-/** Contenu d'une vignette : numéro, types, illustration et nom, sur la teinte du premier type. */
+/** Contenu d'une vignette : numéro, types, illustration et nom. */
 function PokemonTile({
   entry,
   caught,
@@ -208,7 +208,7 @@ function PokemonTile({
   caught: boolean;
 }) {
   return (
-    <div className="flex size-full min-h-0 flex-col items-center gap-1 px-2 pt-1.5 pb-2 type-surface group-data-selected/item:bg-foreground">
+    <div className="flex size-full min-h-0 flex-col items-center gap-1 px-2 pt-1.5 pb-2 bg-muted/60 transition-colors group-hover/item:bg-muted group-data-selected/item:bg-foreground">
       <div className="flex w-full items-center justify-between gap-1">
         <DexNumber
           value={entry.dexNumber}
@@ -244,7 +244,7 @@ function ArtworkImage({ pokemonId }: { pokemonId: number }) {
       height={80}
       loading="lazy"
       decoding="async"
-      className="min-h-0 w-full flex-1 object-contain drop-shadow-sm"
+      className="min-h-0 w-full flex-1 object-contain"
       onError={(event) => {
         const fallback = spriteUrl(pokemonId);
         if (event.currentTarget.src !== fallback) {

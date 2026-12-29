@@ -29,7 +29,7 @@ function NavigationMenu({ className, children, ...props }: NavigationMenuPrimiti
         >
           <NavigationMenuPrimitive.Popup
             data-slot="navigation-menu-popup"
-            className="relative h-(--popup-height) w-(--popup-width) origin-(--transform-origin) overflow-hidden rounded-3xl bg-popover text-popover-foreground elevated ring-1 ring-border transition-[opacity,scale,width,height] duration-200 ease-out data-ending-style:scale-98 data-ending-style:opacity-0 data-starting-style:scale-98 data-starting-style:opacity-0 motion-reduce:transition-none"
+            className="relative h-(--popup-height) w-(--popup-width) origin-(--transform-origin) overflow-hidden rounded-2xl bg-popover text-popover-foreground shadow-lg ring-1 ring-border transition-[opacity,scale,width,height] duration-200 ease-out data-ending-style:scale-98 data-ending-style:opacity-0 data-starting-style:scale-98 data-starting-style:opacity-0 motion-reduce:transition-none"
           >
             <NavigationMenuPrimitive.Viewport className="relative size-full overflow-hidden" />
           </NavigationMenuPrimitive.Popup>
@@ -43,14 +43,14 @@ function NavigationMenuItem({ className, ...props }: NavigationMenuPrimitive.Ite
   return (
     <NavigationMenuPrimitive.Item
       data-slot="navigation-menu-item"
-      className={cn("flex", className)}
+      className={cn("relative flex", className)}
       {...props}
     />
   );
 }
 
 const entryClass =
-  "relative flex items-center px-3 text-sm font-medium whitespace-nowrap text-muted-foreground outline-none transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-0.75 after:rounded-t-full after:bg-signal after:opacity-0 hover:text-foreground focus-visible:text-foreground focus-visible:underline focus-visible:underline-offset-4 data-popup-open:text-foreground aria-[current]:font-semibold aria-[current]:text-foreground aria-[current]:after:opacity-100 xl:px-4 xl:after:inset-x-4";
+  "relative flex items-center gap-1 px-2.5 text-sm font-medium whitespace-nowrap text-muted-foreground outline-none transition-colors after:absolute after:inset-x-2.5 after:bottom-0 after:h-0.5 after:bg-foreground after:opacity-0 hover:text-foreground focus-visible:text-foreground focus-visible:underline focus-visible:underline-offset-4 data-popup-open:text-foreground aria-[current]:font-semibold aria-[current]:text-foreground aria-[current]:after:opacity-100 xl:px-3.5 xl:after:inset-x-3.5";
 
 /** Entrée qui ouvre un panneau. Avec `render={<Link />}`, un clic mène aussi à sa page. */
 function NavigationMenuTrigger({ className, ...props }: NavigationMenuPrimitive.Trigger.Props) {
@@ -94,7 +94,7 @@ function NavigationMenuLink({ className, ...props }: NavigationMenuPrimitive.Lin
       data-slot="navigation-menu-link"
       closeOnClick
       className={cn(
-        "flex flex-col gap-0.5 rounded-2xl px-3 py-2.5 outline-none transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-secondary",
+        "flex flex-col gap-0.5 rounded-lg px-3 py-2.5 outline-none transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-secondary",
         className,
       )}
       {...props}

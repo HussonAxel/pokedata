@@ -1,82 +1,66 @@
-import { cn } from "@pokedata/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
-import { ArrowRightIcon } from "lucide-react";
+import {
+  ArrowUpRightIcon,
+  BackpackIcon,
+  CircleDotIcon,
+  HexagonIcon,
+  MapPinnedIcon,
+  OrbitIcon,
+  ZapIcon,
+} from "lucide-react";
 
+import { SharedLayoutBg } from "@/components/motion/shared-layout-bg";
 import { staticPages, type StaticPage } from "@/features/navigation/pages";
 
-/** Le Pokédex d'abord, puis ce qu'on consulte autour. */
 const TILES = [
-  "/pokedex",
-  "/encyclopedie/attaques",
-  "/encyclopedie/talents",
-  "/encyclopedie/objets",
-  "/encyclopedie/lieux",
-  "/encyclopedie/types",
-  "/pokedex/recherche",
-] as const satisfies StaticPage["path"][];
+  { path: "/pokedex", icon: CircleDotIcon },
+  { path: "/encyclopedie/attaques", icon: ZapIcon },
+  { path: "/encyclopedie/talents", icon: OrbitIcon },
+  { path: "/encyclopedie/objets", icon: BackpackIcon },
+  { path: "/encyclopedie/lieux", icon: MapPinnedIcon },
+  { path: "/encyclopedie/types", icon: HexagonIcon },
+] as const;
 
-/** Sous le titre d'une petite entrée qui ne se compte pas. */
-const SHORT_NOTES: Partial<Record<StaticPage["path"], string>> = {
-  "/encyclopedie/lieux": "Jeu par jeu",
-  "/pokedex/recherche": "Croiser les critères",
-};
-
-/**
- * Entrées du catalogue sur l'accueil : une grande pour le Pokédex, qu'on vient presque toujours
- * chercher, et six petites pour le reste.
- */
 export function CatalogueTiles({
   counts,
 }: {
-  /** Nombre d'entrées de chaque page, quand il se compte. */
   counts: Partial<Record<StaticPage["path"], number>>;
 }) {
   return (
-    <ul className="grid grid-cols-2 gap-3 @3xl/page:grid-cols-5 @3xl/page:gap-4">
-      {TILES.map((path, index) => {
-        const page = staticPages.find((entry) => entry.path === path)!;
-        const main = index === 0;
-        const count = counts[path]?.toLocaleString("fr-FR");
-        return (
-          <li key={path} className={cn(main && "col-span-2 @3xl/page:row-span-2")}>
+    <section aria-labelledby="catalogue-title" className="flex flex-col gap-4">
+      <h2 id="catalogue-title" className="flex h-9 items-center text-xl display @2xl/page:text-2xl">
+        Parcourir
+      </h2>
+      <SharedLayoutBg
+        items={TILES}
+        className="grid grid-cols-2 gap-1 border-y py-2 @2xl/page:grid-cols-3 @2xl/page:gap-x-6"
+      >
+        {({ path, icon: Icon }) => {
+          const page = staticPages.find((entry) => entry.path === path)!;
+          const count = counts[path]?.toLocaleString("fr-FR");
+          return (
             <Link
               to={path}
               data-cuelume-navigate=""
-              className={cn(
-                "group flex h-full flex-col justify-between gap-4 rounded-3xl bg-card p-5 elevated outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                main && "@3xl/page:p-7",
-              )}
+              className="group flex h-full items-center gap-3 rounded-xl px-2 py-4 outline-none focus-visible:ring-2 focus-visible:ring-ring @2xl/page:px-4 @5xl/page:gap-4 @5xl/page:py-5"
             >
-              <span
-                className={cn(
-                  "flex items-start justify-between gap-3 leading-tight display group-hover:underline",
-                  main ? "text-2xl @3xl/page:text-3xl" : "text-lg",
-                )}
-              >
-                {page.title}
-                {main ? (
-                  <ArrowRightIcon
-                    aria-hidden="true"
-                    className="mt-1 size-6 shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
-                  />
-                ) : null}
+              <Icon aria-hidden="true" strokeWidth={1.7} className="size-5 shrink-0" />
+              <span className="flex flex-col gap-x-2 @4xl/page:flex-row @4xl/page:items-baseline">
+                <span className="text-sm font-semibold tracking-tight @lg/page:text-base">
+                  {page.title}
+                </span>
+                <span className="text-xs text-muted-foreground tabular-nums @lg/page:text-sm">
+                  {count ?? "Par jeu"}
+                </span>
               </span>
-              {main ? (
-                <span className="flex items-baseline gap-2 text-muted-foreground">
-                  <span className="text-5xl leading-none text-foreground display tabular-nums @3xl/page:text-7xl">
-                    {count}
-                  </span>
-                  espèces
-                </span>
-              ) : (
-                <span className="text-sm text-muted-foreground tabular-nums">
-                  {count ?? SHORT_NOTES[path]}
-                </span>
-              )}
+              <ArrowUpRightIcon
+                aria-hidden="true"
+                className="ml-auto hidden size-4 text-muted-foreground transition-transform group-hover:text-foreground motion-safe:group-hover:-translate-y-0.5 motion-safe:group-hover:translate-x-0.5 @lg/page:block"
+              />
             </Link>
-          </li>
-        );
-      })}
-    </ul>
+          );
+        }}
+      </SharedLayoutBg>
+    </section>
   );
 }

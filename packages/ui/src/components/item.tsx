@@ -38,7 +38,7 @@ const itemVariants = cva(
       variant: {
         default: "border-transparent",
         outline: "border-border bg-card",
-        // Contour avec un léger anneau corail : ce qui doit ressortir (talent caché).
+        // Contour avec un léger anneau : ce qui doit ressortir (talent caché).
         signal: "border-border ring-1 ring-signal/30",
         muted: "border-transparent bg-muted/50",
         // Ligne d'une colonne de navigation : l'élément sélectionné s'inverse.
@@ -60,7 +60,7 @@ const itemVariants = cva(
         "row-lg": "h-14 flex-nowrap gap-3 rounded-xl px-3 py-0 text-sm",
         "row-xl": "h-20 flex-nowrap gap-4 rounded-2xl px-3 py-0 text-sm",
         // Vignette d'une grille serrée : le contenu occupe toute la case, fond compris.
-        tile: "h-full flex-col flex-nowrap gap-0 overflow-hidden rounded-2xl p-0 text-sm",
+        tile: "h-full flex-col flex-nowrap gap-0 overflow-hidden rounded-xl hover:border-border-strong p-0 text-sm",
       },
     },
     defaultVariants: {

@@ -7,13 +7,20 @@ import { cn } from "@pokedata/ui/lib/utils";
 import { cva, type VariantProps } from "class-variance-authority";
 import * as React from "react";
 
-function InputGroup({ className, ...props }: React.ComponentProps<"div">) {
+function InputGroup({
+  className,
+  variant = "default",
+  ...props
+}: React.ComponentProps<"div"> & { variant?: "default" | "search" }) {
   return (
     <div
       data-slot="input-group"
+      data-variant={variant}
       role="group"
       className={cn(
-        "group/input-group relative flex h-10 w-full min-w-0 items-center rounded-full border border-input bg-card pointer-coarse:h-11 has-[>textarea]:rounded-2xl transition-[color,box-shadow] outline-none has-[>textarea]:h-auto",
+        "group/input-group relative flex h-10 w-full min-w-0 items-center rounded-lg border border-input bg-card pointer-coarse:h-11 has-[>textarea]:rounded-2xl transition-[color,box-shadow] outline-none has-[>textarea]:h-auto",
+        variant === "search" &&
+          "h-14 rounded-2xl shadow-sm pointer-coarse:h-14 sm:h-16 sm:pl-1 [&>input]:text-base sm:[&>input]:text-lg [&_[data-align=inline-start]>svg]:size-5",
         "has-[>[data-align=inline-start]]:[&>input]:pl-2 has-[>[data-align=inline-end]]:[&>input]:pr-2",
         "has-[>[data-align=block-start]]:h-auto has-[>[data-align=block-start]]:flex-col has-[>[data-align=block-start]]:[&>input]:pb-3",
         "has-[>[data-align=block-end]]:h-auto has-[>[data-align=block-end]]:flex-col has-[>[data-align=block-end]]:[&>input]:pt-3",
@@ -76,6 +83,7 @@ const inputGroupButtonVariants = cva("flex items-center gap-2 text-xs shadow-non
       sm: "h-8 gap-1 rounded-full px-3",
       "icon-xs": "size-7 rounded-full p-0 has-[>svg]:p-0",
       "icon-sm": "size-8 rounded-full p-0 has-[>svg]:p-0",
+      "icon-lg": "size-10 rounded-lg p-0 sm:size-11 [&>svg]:size-5",
     },
   },
   defaultVariants: {

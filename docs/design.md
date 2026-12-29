@@ -1,8 +1,8 @@
 # Pokedata — design.md
 
-Direction visuelle : un guide de terrain contemporain. De l'encre vert sapin sur du blanc, des
-titres ronds et gras, les illustrations officielles, et rien qui les concurrence. Le site ne doit
-pas ressembler à un tableau de bord.
+L’interface privilégie un texte presque noir sur blanc en mode clair et des valeurs inversées
+en mode sombre. Figtree sert aux titres et au texte courant. Les illustrations du catalogue
+et les pictogrammes de type gardent leurs couleurs.
 
 Ce fichier fait référence pour les agents : toute nouvelle interface s'y conforme, et les valeurs
 vivent dans `packages/ui/src/styles/globals.css`.
@@ -14,8 +14,8 @@ vivent dans `packages/ui/src/styles/globals.css`.
 - **Une hiérarchie qu'on lit de loin.** Un titre de page, des titres de partie, des titres
   d'encart : trois tailles franches, et une seule chose en grand par écran.
 - **« Ma partie » partout.** Le jeu choisi une fois donne la génération, les lieux et la collection.
-- **La couleur vient du type.** L'interface est en encre et blanc ; les barres, les pastilles et les
-  vignettes du Pokédex prennent la teinte du sujet.
+- **La couleur renseigne.** Elle distingue les types, les jeux, les séries de données et les états
+  comme la capture. Les fonds et les commandes restent neutres.
 - **Pas de décor.** Aucun paysage, motif ou image de fond dans une carte ou un bandeau : essayés
   deux fois, ils brouillaient la lecture. L'image d'une page est celle de son sujet.
 
@@ -32,27 +32,21 @@ vivent dans `packages/ui/src/styles/globals.css`.
 - En-tête, onglets, fil d'Ariane et contenu partagent les mêmes bords (`max-w-7xl`) ; seules les
   pages de lecture (crédits, recherche, mécaniques) sont plus étroites.
 
-Trois en-têtes, pas plus, tous sans image de fond : `EntryHero` (fiche Pokémon et accueil : texte à
-gauche, illustration à droite, dans un panneau), `EntryBanner` (fiche : icône et titre sur le fond)
-et `ListHeader` (liste : titre et une phrase).
+Sur l’accueil, `HomeHero` associe la recherche au Pokémon du jour. Sur les fiches,
+`EntryHero` place le texte à gauche et l’illustration à droite. `EntryBanner` accompagne le titre
+d’une icône facultative. `ListHeader` présente la liste en une phrase.
 
 ## Couleurs
 
-| Rôle              | Clair                | Sombre                        |
-| ----------------- | -------------------- | ----------------------------- |
-| Fond              | gris vert très clair | vert sapin presque noir       |
-| Panneau           | blanc                | vert sapin, un ton plus clair |
-| Encre (texte)     | vert sapin           | blanc cassé de vert           |
-| Primaire (bouton) | encre pleine         | clair plein                   |
-| Signal            | corail               | corail clair                  |
-| Capturé, complet  | vert (`success`)     | vert clair                    |
+| Rôle              | Clair            | Sombre          |
+| ----------------- | ---------------- | --------------- |
+| Fond              | blanc            | presque noir    |
+| Panneau           | blanc avec filet | gris anthracite |
+| Texte et primaire | presque noir     | blanc cassé     |
+| Capturé, complet  | vert (`success`) | vert clair      |
 
-Le **signal** est rare : talent caché, ce qui doit ressortir. Le **vert** ne dit qu'une chose :
-c'est fait, c'est capturé.
-
-Teintes de type : `type-pill` (pastille), `type-surface` (fond d'une vignette), `type-bar` et
-`type-bar-strong` (barres de données ; la foncée pour ce qui ressort). Sans `data-type` autour,
-elles reprennent l'encre.
+Les utilitaires `type-pill` et `type-surface` donnent un fond neutre aux icônes et aux vignettes.
+Les barres `type-bar` et `type-bar-strong` distinguent les valeurs par leur intensité.
 
 Les **séries superposées** d'un graphique prennent `--series-1` à `--series-4` dans l'ordre, par
 `data-series` : bleu, rouge, or, violet, distincts deux à deux même pour un œil daltonien (les
@@ -61,27 +55,27 @@ lisibles hors du graphique.
 
 ## Typographie
 
-| Usage                              | Police       | Style                                     |
-| ---------------------------------- | ------------ | ----------------------------------------- |
-| Titres, noms, grands nombres, logo | **Gabarito** | utilitaire `display` : gras, serré        |
-| Tout le reste                      | **Figtree**  | 15 px (`text-sm`), 16 px pour un texte lu |
-| Libellés, notes                    | **Figtree**  | utilitaire `caption` ou `text-xs`, 13 px  |
+| Usage                              | Police      | Style                                     |
+| ---------------------------------- | ----------- | ----------------------------------------- |
+| Titres, noms, grands nombres, logo | **Figtree** | utilitaire `display` : gras, serré        |
+| Tout le reste                      | **Figtree** | 15 px (`text-sm`), 16 px pour un texte lu |
+| Libellés, notes                    | **Figtree** | utilitaire `caption` ou `text-xs`, 13 px  |
 
 Rien sous 13 px. Pas de capitales espacées ni de police à chasse fixe : les nombres alignés
 prennent `tabular-nums`.
 
 ## Formes
 
-- Panneaux et bandeaux : 24 px de rayon (`rounded-3xl`) ; éléments à l'intérieur : 16 px
-  (`rounded-2xl`) ; boutons, champs, filtres et pastilles : pilule (`rounded-full`).
-- Une seule ombre, douce, pour ce qui est posé sur le fond : `elevated`.
+- Les boutons et champs courants emploient `rounded-lg`. Les panneaux utilisent `rounded-2xl`
+  ou `rounded-3xl`. Les pastilles de type restent arrondies.
+- L’utilitaire `elevated` trace un filet de séparation autour des panneaux.
 - Pas de cadre dans un cadre : dans un panneau, des filets ou de l'espace séparent les lignes.
 - Cibles : 40 px, 44 px sur un écran tactile (`pointer-coarse:`).
 
 ## Navigation
 
-- **En-tête** (`SiteHeader`) : une barre blanche, toujours visible, avec le menu, la recherche et
-  « Ma partie ». La section ouverte porte un trait corail.
+- **En-tête** (`SiteHeader`) : une barre sur fond neutre, toujours visible, avec le menu, la recherche et
+  « Ma partie ». La section ouverte porte un trait de la couleur du texte.
 - **Menu** (`MainMenu`), à partir de `lg` : les sections ; au survol ou à la flèche du bas, un
   panneau montre les pages de chacune, avec une ligne d'explication. Un clic ouvre la section.
 - **Onglets de section** (`SectionTabs`) : les pages de la section, sous l'en-tête. Une fiche les
@@ -114,7 +108,8 @@ utilitaire de `globals.css`, pas une classe ajoutée à l'usage.
 - **Attaques d'une fiche** : une carte par façon de les apprendre, le niveau en premier.
 - **Évolutions** (`EvolutionTree`) : la branche de la forme affichée ; une forme régionale a la
   sienne, avec son lieu ou son objet.
-- **Pokédex** : vignettes à la teinte du type, filtres toujours visibles, à gauche sur grand écran.
+- **Pokédex** : vignettes neutres, filtres à gauche sur grand écran et dans une fenêtre sur mobile.
+  Les critères actifs se retirent directement au-dessus des résultats.
 - **Collection** : boîtes de trente, comme dans les jeux. Toucher une case la coche, le nom ouvre
   la fiche, une action en lot s'annule. Sans compte, tout reste dans le navigateur puis rejoint le
   compte à la connexion.
@@ -125,6 +120,22 @@ utilitaire de `globals.css`, pas une classe ajoutée à l'usage.
   au-dessus et repliables sinon.
 - **Radar de statistiques** (`StatRadar`) : un polygone par Pokémon, légende chiffrée à côté.
 - **Tableaux** (`Table`) : valeurs chiffrées en `TableCell variant="numeric"`.
+
+### Références des interactions
+
+Ces adaptations utilisent les primitives du projet et Motion.
+
+- La [palette repérée sur Marked](https://marked.dev/ref/4c576440-df98-525a-8b11-ecb05fb764d7)
+  inspire les catégories persistantes et les raccourcis de `SearchPalette`.
+- [Shared Layout Background de beUI](https://beui.dev/components/motion/shared-layout-bg)
+  inspire le fond commun des raccourcis et sommaires. Le
+  [menu de Kobra](https://kobra.systems/components/navigation-menu) inspire le suivi de la rubrique ouverte.
+- Les [Filter Chips de UI Stacks](https://uistacks.dev/components/filter-chips) et la
+  [Filter Toolbar d’Arc UI](https://uiarc.dev/components/filter-toolbar) inspirent la sélection
+  multiple et le retrait des filtres dans `PokemonFilters`.
+- Comme dans [Animated Number de Glaze](https://glazeui.xyz/components?component=animated-number),
+  `NumberTicker` conserve la position des unités pendant les changements de valeur. Les compteurs
+  du Pokédex et de la collection affichent leur première valeur sans animation.
 
 ## Sons
 

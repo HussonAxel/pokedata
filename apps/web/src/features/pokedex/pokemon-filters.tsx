@@ -1,7 +1,20 @@
 import { Button } from "@pokedata/ui/components/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@pokedata/ui/components/dialog";
+import { ToggleGroup, ToggleGroupItem } from "@pokedata/ui/components/toggle-group";
+import { SlidersHorizontalIcon, XIcon, CheckIcon } from "lucide-react";
 import { cn } from "@pokedata/ui/lib/utils";
 import type { ReactNode } from "react";
 
+import { GenerationSelect } from "@/components/generation-select";
+import { NumberTicker } from "@/components/motion/number-ticker";
 import type { ListLayout } from "@/components/columns-panel";
 import { defaultGeneration } from "@/features/played-game/played-game";
 import { MAX_TYPES, parseTypes, toggleType, type PokedexSearch } from "@/features/pokedex/search";
@@ -17,10 +30,9 @@ const TRACKING = [
   ["manquants", "Manquants"],
 ] as const;
 
-/**
- * Filtres du Pokédex, toujours visibles : en colonne à côté de la grille sur un grand écran, en
- * rangées qui défilent sinon.
- */
+const formatCount = (value: number) => value.toLocaleString("fr-FR");
+
+/** Le résumé reste visible quand la colonne n'a pas la place pour les réglages. */
 export function PokemonFilters({
   layout,
   reference,
@@ -43,95 +55,147 @@ export function PokemonFilters({
   children: ReactNode;
 }) {
   const selectedTypes = parseTypes(type);
-  const active = selectedTypes.length > 0 || gen !== defaultGeneration() || suivi !== undefined;
+  const defaultGen = defaultGeneration();
   const page = layout === "page";
-
-  return (
-    <div
-      className={cn(
-        "flex shrink-0 flex-col gap-2 p-2",
-        page ? "xl:w-68 xl:gap-5 xl:overflow-y-auto xl:py-3" : "border-b p-3",
-      )}
-    >
-      {children}
-      <FilterRow label="Ma collection" page={page}>
+  const filters = selectedTypes.map((identifier) => ({
+    label: reference.types.find((entry) => entry.identifier === identifier)?.name ?? identifier,
+    remove: () => onChange({ type: toggleType(type, identifier) }),
+  }));
+  if (gen !== defaultGen) {
+    filters.push({
+      label: `Génération ${gen}`,
+      remove: () => onChange({ gen: defaultGen }, false),
+    });
+  }
+  if (suivi) {
+    filters.push({
+      label: suivi === "captures" ? "Capturés" : "Manquants",
+      remove: () => onChange({ suivi: undefined }),
+    });
+  }
+  const reset = () => onChange({ type: undefined, suivi: undefined, gen: defaultGen }, false);
+  const settings = (
+    <>
+      <GenerationSelect
+        value={gen}
+        generations={reference.generations.map(({ id }) => id)}
+        onValueChange={(next) => onChange({ gen: next }, false)}
+        hideLabel
+      />
+      <FilterSection label="Ma collection">
         {TRACKING.map(([value, label]) => (
           <Chip key={label} pressed={suivi === value} onClick={() => onChange({ suivi: value })}>
             {label}
           </Chip>
         ))}
-      </FilterRow>
-      <FilterRow label="Génération" page={page}>
-        {reference.generations.map(({ id }) => (
-          <Chip key={id} pressed={gen === id} onClick={() => onChange({ gen: id }, false)}>
-            <span aria-hidden="true">G{id}</span>
-            <span className="sr-only">Génération {id}</span>
-          </Chip>
-        ))}
-      </FilterRow>
-      <FilterRow label={`Type (${MAX_TYPES} au plus)`} page={page}>
-        {reference.types.map((entry) => (
-          <Chip
-            key={entry.identifier}
-            pressed={selectedTypes.includes(entry.identifier)}
-            onClick={() => onChange({ type: toggleType(type, entry.identifier) })}
+      </FilterSection>
+      <section className="flex flex-col gap-2">
+        <h3 className="caption text-muted-foreground">Types · {MAX_TYPES} au choix</h3>
+        <ToggleGroup
+          multiple
+          aria-label="Types"
+          value={selectedTypes}
+          onValueChange={(next) =>
+            onChange({ type: next.slice(-MAX_TYPES).join(",") || undefined })
+          }
+          variant="outline"
+          size="sm"
+        >
+          {reference.types.map(({ identifier, name }) => (
+            <ToggleGroupItem key={identifier} value={identifier}>
+              {selectedTypes.includes(identifier) ? (
+                <CheckIcon
+                  aria-hidden="true"
+                  className="size-4 motion-safe:animate-in motion-safe:zoom-in-50"
+                />
+              ) : (
+                <img src={`/pokemon-types/${identifier}.svg`} alt="" width={16} height={16} />
+              )}
+              {name}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      </section>
+    </>
+  );
+
+  return (
+    <div
+      className={cn(
+        "flex min-w-0 shrink-0 flex-col gap-2 p-2",
+        page ? "xl:w-72 xl:overflow-y-auto xl:py-3" : "border-b p-3",
+      )}
+    >
+      <div className="flex items-center gap-2">
+        {children}
+        <Dialog>
+          <DialogTrigger
+            render={<Button variant="outline" className={page ? "xl:hidden" : undefined} />}
           >
-            <img
-              src={`/pokemon-types/${entry.identifier}.svg`}
-              alt=""
-              width={16}
-              height={16}
-              className="size-4 object-contain"
-            />
-            {entry.name}
-          </Chip>
-        ))}
-      </FilterRow>
-      <div className="flex min-h-7 items-center justify-between gap-2 px-1">
-        <p className="caption text-muted-foreground" aria-live="polite">
-          {resultCount.toLocaleString("fr-FR")} Pokémon
+            <SlidersHorizontalIcon data-icon="inline-start" /> Filtres
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Filtres du Pokédex</DialogTitle>
+              <DialogDescription>
+                Combinez une génération, votre collection et deux types au maximum.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="flex min-h-0 flex-col gap-5 overflow-y-auto p-1">{settings}</div>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="ghost" onClick={reset} disabled={!filters.length}>
+                Tout effacer
+              </Button>
+              <DialogClose render={<Button className="flex-1" />}>
+                Voir {formatCount(resultCount)} Pokémon
+              </DialogClose>
+            </div>
+          </DialogContent>
+        </Dialog>
+      </div>
+      <div className="flex min-h-7 items-center justify-between gap-2">
+        <p className="flex items-center gap-1 caption" aria-live="polite" aria-atomic="true">
+          <NumberTicker
+            value={resultCount}
+            format={formatCount}
+            duration={0.28}
+            stagger={0}
+            startOnView={false}
+          />
+          Pokémon
         </p>
-        {active ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="xs"
-            onClick={() =>
-              onChange({ type: undefined, suivi: undefined, gen: defaultGeneration() }, false)
-            }
-          >
+        {filters.length ? (
+          <Button type="button" variant="ghost" size="xs" onClick={reset}>
             Tout effacer
           </Button>
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
-/** Une rangée de filtres : défile sur petit écran, titrée et repliée sur plusieurs lignes en colonne. */
-function FilterRow({
-  label,
-  page,
-  children,
-}: {
-  label: string;
-  page: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <section aria-label={label} className="flex min-w-0 flex-col gap-2">
-      <h2 className={cn("px-1 caption text-muted-foreground", page ? "max-xl:sr-only" : "sr-only")}>
-        {label}
-      </h2>
-      <div
-        className={cn(
-          "relative -mx-2 no-scrollbar flex gap-1.5 overflow-x-auto px-2 py-0.5",
-          page && "xl:mx-0 xl:flex-wrap xl:overflow-visible xl:px-0",
+        ) : (
+          <span className={cn("caption text-muted-foreground", page && "xl:hidden")}>
+            Génération {gen}
+          </span>
         )}
-      >
-        {children}
       </div>
-    </section>
+      {page && <div className="mt-2 hidden flex-col gap-5 border-t pt-5 xl:flex">{settings}</div>}
+      {filters.length > 0 && (
+        <div
+          role="group"
+          aria-label="Filtres actifs"
+          className={cn("flex flex-wrap gap-1.5", page && "xl:mt-2 xl:border-t xl:pt-4")}
+        >
+          {filters.map(({ label, remove }) => (
+            <Button
+              key={label}
+              type="button"
+              variant="secondary"
+              size="xs"
+              onClick={remove}
+              aria-label={`Retirer le filtre ${label}`}
+            >
+              {label} <XIcon data-icon="inline-end" />
+            </Button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 

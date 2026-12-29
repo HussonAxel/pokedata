@@ -39,7 +39,7 @@ export function TypeBadge({ identifier, label }: { identifier: string; label?: s
 }
 
 /**
- * Lien autonome : pastille icône et nom, teintée du type. Dans une ligne déjà cliquable, utiliser
+ * Lien autonome : pastille avec icône de type et nom. Dans une ligne déjà cliquable, utiliser
  * TypeBadge.
  */
 export function TypeBadgeLink({

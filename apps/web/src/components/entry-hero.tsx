@@ -24,12 +24,12 @@ export function EntryHero({
   return (
     <div
       className={cn(
-        "relative grid min-w-0 rounded-3xl bg-card p-5 elevated @3xl:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] @3xl:gap-8 @3xl:p-8",
+        "relative grid min-w-0 gap-3 py-2 @3xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] @3xl:gap-6 @3xl:py-5",
         className,
       )}
     >
       {settings ? (
-        <div className="absolute top-5 left-5 z-10 flex flex-col items-start gap-1.5 @3xl:top-6 @3xl:right-6 @3xl:left-auto @3xl:flex-row">
+        <div className="absolute top-2 left-0 z-10 flex flex-col items-start gap-1.5 @3xl:top-4 @3xl:right-0 @3xl:left-auto @3xl:flex-row">
           {settings}
         </div>
       ) : null}
