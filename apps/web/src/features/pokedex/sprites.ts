@@ -38,7 +38,8 @@ export const shinyBackSpriteUrl = (pokemonId: number) =>
   `${SPRITES_URL}/back/shiny/${pokemonId}.png`;
 
 /** Sprite chromatique (96 px). */
-export const shinySpriteUrl = (pokemonId: number) => `${SPRITES_URL}/shiny/${pokemonId}.png`;
+export const shinySpriteUrl = (pokemonId: number | string) =>
+  `${SPRITES_URL}/shiny/${pokemonId}.png`;
 
 /** Sprite d'un objet (30 px), par identifiant PokéAPI. */
 export const itemSpriteUrl = (identifier: string) =>

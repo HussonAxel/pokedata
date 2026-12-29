@@ -6,7 +6,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@pokedata/ui/components/select";
+import { Toggle } from "@pokedata/ui/components/toggle";
 import { Link, useNavigate } from "@tanstack/react-router";
+import { SparklesIcon } from "lucide-react";
 
 import { EntryHero } from "@/components/entry-hero";
 import { Fact, FactList } from "@/components/fact-list";
@@ -21,6 +23,7 @@ import { VERSION_GROUPS } from "@/features/pokedex/game-version";
 import { PokemonArtwork } from "@/features/pokedex/pokemon-artwork";
 import { PokemonSprite } from "@/features/pokedex/pokemon-sprite";
 import { LATEST_GENERATION } from "@/features/pokedex/search";
+import { illustrationUrl, preloadImage } from "@/features/pokedex/sprites";
 import { describePokemon } from "@/features/pokedex/summary";
 import { TypeBadgeLink } from "@/features/pokedex/type-badge";
 
@@ -31,16 +34,33 @@ const ROUTE = "/pokedex/$pokemonId/";
  * premier — qui il est, ce qu'il craint, ses formes, et s'il est capturé.
  */
 export function PokemonHero() {
-  const { pokemon } = usePokemonDetail();
+  const { pokemon, shiny, setShiny } = usePokemonDetail();
+  const preloadOpposite = () => preloadImage(illustrationUrl(pokemon.id, "hero", !shiny));
 
   return (
     <EntryHero
       artwork={
-        <PokemonArtwork
-          pokemonId={pokemon.id}
-          surface="none"
-          className="size-36 @3xl:size-72 @5xl:size-80"
-        />
+        <div className="flex flex-col items-center gap-2">
+          <PokemonArtwork
+            pokemonId={pokemon.id}
+            shiny={shiny}
+            surface="none"
+            className="size-36 @3xl:size-72 @5xl:size-80"
+          />
+          <Toggle
+            variant="outline"
+            size="sm"
+            pressed={shiny}
+            onPressedChange={setShiny}
+            onPointerEnter={preloadOpposite}
+            onFocus={preloadOpposite}
+            title={shiny ? "Afficher la version normale" : "Afficher la version chromatique"}
+            data-sound="select"
+          >
+            <SparklesIcon aria-hidden="true" />
+            Chromatique
+          </Toggle>
+        </div>
       }
       settings={
         <>
@@ -90,7 +110,7 @@ export function PokemonHero() {
 
 /** Méga-évolutions, formes régionales… : passer de l'une à l'autre sans quitter la partie lue. */
 function FormSwitcher() {
-  const { pokemon } = usePokemonDetail();
+  const { pokemon, shiny } = usePokemonDetail();
   if (pokemon.varieties.length < 2) return null;
 
   return (
@@ -108,7 +128,7 @@ function FormSwitcher() {
               aria-current={entry.id === pokemon.id ? "page" : undefined}
               className="flex h-9 items-center gap-0.5 rounded-full border border-transparent pr-2.5 pl-1 text-sm font-medium transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:type-surface pointer-coarse:h-11 [&_img]:size-7"
             >
-              <PokemonSprite pokemonId={entry.id} />
+              <PokemonSprite pokemonId={entry.id} shiny={shiny} />
               {entry.name}
             </Link>
           </li>

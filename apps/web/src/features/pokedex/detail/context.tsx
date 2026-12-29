@@ -1,5 +1,5 @@
 import type { AppRouterOutputs } from "@pokedata/api/routers/index";
-import { createContext, use, useMemo, type ReactNode } from "react";
+import { createContext, use, useMemo, useState, type ReactNode } from "react";
 
 export type PokemonDetail = NonNullable<AppRouterOutputs["pokedex"]["detail"]>;
 
@@ -10,6 +10,9 @@ type PokemonDetailContextValue = {
   games: number[];
   /** Jeu choisi parmi `games`, ou `null` pour tous les jeux de la génération. */
   game: number | null;
+  /** Affichage de la variante chromatique dans l'en-tête et ses rappels. */
+  shiny: boolean;
+  setShiny: (shiny: boolean) => void;
 };
 
 const PokemonDetailContext = createContext<PokemonDetailContextValue | null>(null);
@@ -23,20 +26,27 @@ export function PokemonDetailProvider({
   gen,
   game: requestedGame,
   children,
-}: Omit<PokemonDetailContextValue, "games" | "game"> & {
+}: Omit<PokemonDetailContextValue, "games" | "game" | "shiny" | "setShiny"> & {
   game: number | undefined;
   children: ReactNode;
 }) {
-  // Un changement d'onglet ne doit pas reconstruire les tableaux pendant le défilement.
-  const value = useMemo(() => {
-    const games = [...new Set(pokemon.moves.map((move) => move.versionGroupId))].sort(
+  const [shiny, setShiny] = useState(false);
+
+  const { games, game } = useMemo(() => {
+    const sortedGames = [...new Set(pokemon.moves.map((move) => move.versionGroupId))].sort(
       (a, b) => a - b,
     );
     // Jeu absent de cette génération (lien ancien, changement de génération) : tous les jeux.
-    const game =
-      requestedGame !== undefined && games.includes(requestedGame) ? requestedGame : null;
-    return { pokemon, gen, games, game };
-  }, [pokemon, gen, requestedGame]);
+    const selectedGame =
+      requestedGame !== undefined && sortedGames.includes(requestedGame) ? requestedGame : null;
+    return { games: sortedGames, game: selectedGame };
+  }, [pokemon, requestedGame]);
+
+  // Un changement d'onglet ne doit pas reconstruire les tableaux pendant le défilement.
+  const value = useMemo(
+    () => ({ pokemon, gen, games, game, shiny, setShiny }),
+    [pokemon, gen, games, game, shiny],
+  );
 
   return <PokemonDetailContext value={value}>{children}</PokemonDetailContext>;
 }

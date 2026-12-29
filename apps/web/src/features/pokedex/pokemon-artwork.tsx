@@ -1,7 +1,7 @@
 import { cn } from "@pokedata/ui/lib/utils";
 import { useState } from "react";
 
-import { illustrationUrl, spriteUrl } from "@/features/pokedex/sprites";
+import { illustrationUrl, shinySpriteUrl, spriteUrl } from "@/features/pokedex/sprites";
 
 const SURFACE_CLASSES = {
   tinted: "rounded-2xl border type-surface",
@@ -23,17 +23,29 @@ const IMAGE_PADDING = {
  */
 export function PokemonArtwork({
   pokemonId,
+  shiny = false,
   type,
   surface = "tinted",
   className,
 }: {
   pokemonId: number;
+  shiny?: boolean;
   type?: string;
   /** `"mobile"` garde le cadre sur petit écran et libère l'image sur ordinateur. */
   surface?: keyof typeof SURFACE_CLASSES;
   className?: string;
 }) {
   const [loaded, setLoaded] = useState(false);
+  const assetKey = `${pokemonId}:${shiny ? "shiny" : "normal"}`;
+  const [fallback, setFallback] = useState({ key: assetKey, step: 0 });
+  const step = fallback.key === assetKey ? fallback.step : 0;
+
+  const sources = shiny
+    ? [illustrationUrl(pokemonId, "hero", true), shinySpriteUrl(pokemonId), spriteUrl(pokemonId)]
+    : [illustrationUrl(pokemonId, "hero"), spriteUrl(pokemonId)];
+  const src = sources[step] ?? sources[sources.length - 1]!;
+  // Les sprites de secours sont en pixel art : ils restent nets une fois agrandis.
+  const pixelated = step > 0;
 
   return (
     <div
@@ -51,7 +63,7 @@ export function PokemonArtwork({
         ref={(image) => {
           if (image?.complete && image.naturalWidth > 0) setLoaded(true);
         }}
-        src={illustrationUrl(pokemonId, "hero")}
+        src={src}
         alt=""
         width={224}
         height={224}
@@ -61,15 +73,11 @@ export function PokemonArtwork({
         className={cn(
           "size-full object-contain opacity-0 drop-shadow-md transition-opacity duration-300 data-loaded:opacity-100 motion-reduce:transition-none",
           IMAGE_PADDING[surface],
+          pixelated && "[image-rendering:pixelated]",
         )}
         onLoad={() => setLoaded(true)}
-        onError={(event) => {
-          const fallback = spriteUrl(pokemonId);
-          if (event.currentTarget.src !== fallback) {
-            event.currentTarget.src = fallback;
-            // Le sprite est en pixel art : il reste net une fois agrandi.
-            event.currentTarget.classList.add("[image-rendering:pixelated]");
-          }
+        onError={() => {
+          if (step < sources.length - 1) setFallback({ key: assetKey, step: step + 1 });
         }}
       />
     </div>

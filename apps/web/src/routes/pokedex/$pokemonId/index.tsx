@@ -12,7 +12,7 @@ import {
   ReproductionSection,
   TrainingSection,
 } from "@/features/pokedex/detail/breeding";
-import { PokemonDetailProvider } from "@/features/pokedex/detail/context";
+import { PokemonDetailProvider, usePokemonDetail } from "@/features/pokedex/detail/context";
 import { EncountersSection } from "@/features/pokedex/detail/encounters";
 import { EvolutionSection } from "@/features/pokedex/detail/evolutions";
 import { HistorySection } from "@/features/pokedex/detail/history";
@@ -140,16 +140,21 @@ function Page() {
               resetScroll={false}
             />
           )}
-          reminder={
-            <>
-              <span className="[&_img]:size-8">
-                <PokemonSprite pokemonId={data.id} />
-              </span>
-              <span className="max-w-48 truncate">{data.name}</span>
-            </>
-          }
+          reminder={<PokemonReminder />}
         />
       </PageContainer>
     </PokemonDetailProvider>
+  );
+}
+
+function PokemonReminder() {
+  const { pokemon, shiny } = usePokemonDetail();
+  return (
+    <>
+      <span className="[&_img]:size-8">
+        <PokemonSprite pokemonId={pokemon.id} shiny={shiny} />
+      </span>
+      <span className="max-w-48 truncate">{pokemon.name}</span>
+    </>
   );
 }
