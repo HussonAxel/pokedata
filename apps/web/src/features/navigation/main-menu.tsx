@@ -62,6 +62,8 @@ export function MainMenu({ state }: { state: ShellState }) {
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-x-0 top-1/2 h-9 -translate-y-1/2 rounded-lg bg-muted"
                 layoutId={reduce ? undefined : highlightId}
+                // Sans fondu : le fond resterait caché derrière le panneau pendant le trajet.
+                layoutCrossfade={false}
                 transition={SPRING_LAYOUT}
               />
             )}
@@ -107,6 +109,8 @@ export function MainMenu({ state }: { state: ShellState }) {
                     items={pages}
                     className="grid w-160 grid-cols-2 gap-1 p-2"
                     highlightClassName="rounded-lg bg-accent"
+                    // Le fond de l'entrée descend dans son panneau, et y remonte.
+                    layoutId={highlightId}
                   >
                     {(page) => (
                       <NavigationMenuLink

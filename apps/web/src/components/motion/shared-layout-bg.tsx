@@ -10,11 +10,14 @@ export function SharedLayoutBg<T extends { path: string }>({
   children,
   className,
   highlightClassName,
+  layoutId,
 }: {
   items: readonly T[];
   children: (item: T) => ReactNode;
   className?: string;
   highlightClassName?: string;
+  /** Le même que celui d'un fond voisin : le fond glisse de l'un à l'autre. */
+  layoutId?: string;
 }) {
   const id = useId();
   const reduce = useReducedMotion();
@@ -38,7 +41,8 @@ export function SharedLayoutBg<T extends { path: string }>({
                 "pointer-events-none absolute inset-0 -z-10 rounded-xl bg-muted",
                 highlightClassName,
               )}
-              layoutId={reduce ? undefined : id}
+              layoutId={reduce ? undefined : (layoutId ?? id)}
+              layoutCrossfade={false}
               transition={SPRING_LAYOUT}
             />
           )}
