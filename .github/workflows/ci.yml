@@ -115,16 +115,24 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+      # ubuntu-latest ships Docker 29 with the containerd snapshotter, which supports
+      # `type=gha` caching natively without spinning up or tearing down a buildkit container (~36s saved).
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver: docker
+          cleanup: false
       # Verify the full multi-stage build without exporting/unpacking ~1 GB into
       # the ephemeral runner daemon (`load: false`). Master pushes populate the
       # BuildKit GHA cache; PRs restore-only to avoid cache eviction.
       - name: Build production image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        env:
+          DOCKER_BUILD_NO_SUMMARY: "true"
         with:
           context: .
           file: apps/web/Dockerfile
           push: false
           load: false
+          provenance: false
           cache-from: type=gha,scope=web
           cache-to: ${{ github.event_name == 'push' && 'type=gha,mode=max,scope=web' || '' }}
