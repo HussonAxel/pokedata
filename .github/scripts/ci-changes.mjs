@@ -1,7 +1,8 @@
 import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 
-const ALL_TRUE = { code: true, docker: true, scripts: true };
+const EVERYTHING = { code: true, docker: true, scripts: true };
 
 const SCRIPT_PATTERNS = [/^scripts\//, /^\.github\//];
 const CODE_PATTERNS = [
@@ -12,63 +13,43 @@ const CODE_PATTERNS = [
   /^tsconfig\.json$/,
   /^\.github\//,
 ];
-const DOCKER_PATTERNS = [/^\.dockerignore$/, /^docker-compose.*\.yml$/, /^apps\/web\/Dockerfile$/];
+const DOCKER_PATTERNS = [/^\.dockerignore$/, /^docker-compose.*\.yml$/];
 
 export function classifyChanges(files) {
-  if (!files || files.length === 0) return ALL_TRUE;
+  if (!files || files.length === 0) return EVERYTHING;
 
-  const scripts = files.some((file) => SCRIPT_PATTERNS.some((pattern) => pattern.test(file)));
-  const code = files.some((file) => CODE_PATTERNS.some((pattern) => pattern.test(file)));
-  const docker =
-    code || files.some((file) => DOCKER_PATTERNS.some((pattern) => pattern.test(file)));
-
-  return { code, docker, scripts };
+  const matches = (patterns) => files.some((file) => patterns.some((p) => p.test(file)));
+  const code = matches(CODE_PATTERNS);
+  return { code, docker: code || matches(DOCKER_PATTERNS), scripts: matches(SCRIPT_PATTERNS) };
 }
 
-function resolveChangedFiles() {
-  const event = process.env.GITHUB_EVENT_NAME;
+/**
+ * GitHub checks a pull request out as its merge into the base branch, so the diff against the
+ * first parent is exactly what merging would change, and two commits of history are enough.
+ * Returns null (run everything) for any other event or checkout.
+ */
+export function changedFiles({ event = process.env.GITHUB_EVENT_NAME, cwd } = {}) {
   if (event !== "pull_request") return null;
-
-  const base = process.env.PR_BASE_SHA;
-  const head = process.env.PR_HEAD_SHA || "HEAD";
-  if (!base) return null;
-
+  const git = (...args) =>
+    execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
   try {
-    const out = execFileSync("git", ["diff", "--name-only", `${base}...${head}`], {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-    return out
-      .split("\n")
-      .map((line) => line.trim())
+    git("rev-parse", "--verify", "HEAD^2");
+    // --no-renames: a file moved out of apps/ must still count as a change to apps/.
+    // -z: paths come out unquoted, accents included.
+    return git("diff", "--name-only", "--no-renames", "-z", "HEAD^1", "HEAD")
+      .split("\0")
       .filter(Boolean);
   } catch {
-    try {
-      const out = execFileSync("git", ["diff", "--name-only", base, head], {
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "pipe"],
-      });
-      return out
-        .split("\n")
-        .map((line) => line.trim())
-        .filter(Boolean);
-    } catch {
-      return null;
-    }
+    return null;
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
-  const files = resolveChangedFiles();
-  const result = files === null ? ALL_TRUE : classifyChanges(files);
-  const outputPath = process.env.GITHUB_OUTPUT;
-  const lines = Object.entries(result).map(([key, value]) => `${key}=${value}`);
-  console.log(
-    files === null
-      ? `Running all jobs (event=${process.env.GITHUB_EVENT_NAME ?? "local"})`
-      : `Changed files (${files.length}): ${JSON.stringify(result)}`,
-  );
-  if (outputPath) {
-    appendFileSync(outputPath, `${lines.join("\n")}\n`);
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const files = changedFiles();
+  const result = classifyChanges(files);
+  console.log(files ? `${files.length} changed file(s):` : "Running everything:", result);
+  if (process.env.GITHUB_OUTPUT) {
+    const lines = Object.entries(result).map(([key, value]) => `${key}=${value}\n`);
+    appendFileSync(process.env.GITHUB_OUTPUT, lines.join(""));
   }
 }
