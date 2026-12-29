@@ -133,6 +133,7 @@ jobs:
           file: apps/web/Dockerfile
           push: false
           load: false
+          outputs: type=cacheonly
           provenance: false
           cache-from: type=gha,scope=web
           cache-to: ${{ github.event_name == 'push' && 'type=gha,mode=max,scope=web' || '' }}
