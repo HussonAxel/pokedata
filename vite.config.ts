@@ -2,6 +2,26 @@ import { defineConfig } from "vite-plus";
 
 export default defineConfig({
   resolve: { tsconfigPaths: true },
+  test: {
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "unit",
+          environment: "node",
+          include: ["{apps,packages}/**/*.test.ts"],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "dom",
+          environment: "jsdom",
+          include: ["{apps,packages}/**/*.test.tsx"],
+        },
+      },
+    ],
+  },
   lint: {
     jsPlugins: ["@shadcn/lint"],
     ignorePatterns: [
