@@ -31,7 +31,7 @@ export function UserMenu() {
     return (
       <>
         <Button
-          variant="secondary"
+          variant="default"
           size="sm"
           nativeButton={false}
           className="max-sm:hidden"
@@ -40,7 +40,7 @@ export function UserMenu() {
           Connexion
         </Button>
         <Button
-          variant="secondary"
+          variant="default"
           size="icon-sm"
           aria-label="Connexion"
           nativeButton={false}

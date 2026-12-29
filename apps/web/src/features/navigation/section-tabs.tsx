@@ -21,7 +21,7 @@ export function SectionTabs({ state }: { state: ShellState }) {
   return (
     <nav
       aria-label={state.section?.title}
-      className="mx-auto no-scrollbar flex w-full max-w-7xl gap-5 overflow-x-auto px-4 sm:px-6"
+      className="mx-auto no-scrollbar flex w-full max-w-7xl gap-5 overflow-x-auto border-t px-4 sm:px-6"
     >
       {state.tabs.map((page) => {
         const active = page.path === path;
@@ -34,7 +34,7 @@ export function SectionTabs({ state }: { state: ShellState }) {
             activeOptions={EXACT}
             aria-current={active ? "page" : undefined}
             data-cuelume-navigate=""
-            className="flex h-10 shrink-0 items-center border-b-2 border-transparent text-sm whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-[current=page]:border-foreground aria-[current=page]:font-semibold aria-[current=page]:text-foreground pointer-coarse:h-11"
+            className="flex h-11 shrink-0 items-center border-b-2 border-transparent text-sm whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-[current=page]:border-foreground aria-[current=page]:font-semibold aria-[current=page]:text-foreground pointer-coarse:h-11"
           >
             {page.label}
           </Link>

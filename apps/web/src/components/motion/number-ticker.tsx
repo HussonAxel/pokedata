@@ -156,7 +156,7 @@ function Digit({
     <span className={cn("number-ticker-digit relative inline-block overflow-hidden", className)}>
       <motion.span
         ref={columnRef}
-        initial={{ y: 0 }}
+        initial={false}
         animate={{ y: `-${digit * DIGIT_HEIGHT_EM}em` }}
         transition={reduce ? { duration: 0 } : { duration, delay, ease: EASE_OUT }}
         className="absolute inset-x-0 top-0 flex flex-col items-center will-change-[transform,filter]"

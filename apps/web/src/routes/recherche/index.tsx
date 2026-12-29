@@ -40,7 +40,7 @@ function Page() {
         <PageTitle>Recherche globale</PageTitle>
       </PageHeader>
 
-      <InputGroup className="h-12">
+      <InputGroup variant="search">
         <InputGroupAddon align="inline-start">
           <SearchIcon aria-hidden="true" />
         </InputGroupAddon>
@@ -87,6 +87,8 @@ function Page() {
           >
             {results.pokemon.results.map((entry) => (
               <SearchResultItem
+                category="pokemon"
+                image={entry.image}
                 key={entry.identifier}
                 name={entry.name}
                 detail={entry.detail}
@@ -103,6 +105,8 @@ function Page() {
           >
             {results.talents.results.map((entry) => (
               <SearchResultItem
+                category="talents"
+                image={entry.image}
                 key={entry.identifier}
                 name={entry.name}
                 detail={entry.detail}
@@ -124,6 +128,8 @@ function Page() {
           >
             {results.moves.results.map((entry) => (
               <SearchResultItem
+                category="moves"
+                image={entry.image}
                 key={entry.identifier}
                 name={entry.name}
                 detail={entry.detail}
@@ -145,6 +151,8 @@ function Page() {
           >
             {results.items.results.map((entry) => (
               <SearchResultItem
+                category="items"
+                image={entry.image}
                 key={entry.identifier}
                 name={entry.name}
                 detail={entry.detail}

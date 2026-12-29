@@ -1,4 +1,3 @@
-import { Button } from "@pokedata/ui/components/button";
 import {
   InputGroup,
   InputGroupAddon,
@@ -7,7 +6,7 @@ import {
 } from "@pokedata/ui/components/input-group";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { SearchIcon } from "lucide-react";
+import { ArrowRightIcon, BookOpenIcon, SearchIcon, SlidersHorizontalIcon } from "lucide-react";
 import { useCallback, useState, type FormEvent } from "react";
 
 import { searchQueries } from "@/features/search/use-global-search";
@@ -41,9 +40,9 @@ export function HomeSearch() {
   };
 
   return (
-    <div className="flex w-full flex-col gap-3">
+    <div className="flex w-full max-w-xl flex-col gap-2">
       <form action="/recherche" method="get" onSubmit={onSubmit} className="w-full">
-        <InputGroup className="h-12">
+        <InputGroup variant="search">
           <InputGroupAddon align="inline-start">
             <SearchIcon aria-hidden="true" />
           </InputGroupAddon>
@@ -51,31 +50,34 @@ export function HomeSearch() {
             type="search"
             name="q"
             value={query}
-            placeholder="Pikachu, Statik, Tonnerre, Restes…"
+            placeholder="Pokémon, attaque, talent, objet…"
             aria-label="Rechercher un Pokémon, un talent, une attaque ou un objet"
             onFocus={prefetch}
             onPointerEnter={prefetch}
             onChange={(event) => setQuery(event.target.value)}
           />
           <InputGroupAddon align="inline-end">
-            <InputGroupButton type="submit" variant="default" size="sm">
-              Chercher
+            <InputGroupButton type="submit" variant="default" size="icon-lg" aria-label="Chercher">
+              <ArrowRightIcon />
             </InputGroupButton>
           </InputGroupAddon>
         </InputGroup>
       </form>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" variant="secondary" nativeButton={false} render={<Link to="/pokedex" />}>
-          Parcourir le Pokédex
-        </Button>
-        <Button
-          size="sm"
-          variant="secondary"
-          nativeButton={false}
-          render={<Link to="/pokedex/recherche" />}
+      <div className="flex flex-wrap items-center gap-x-5 text-xs font-medium text-muted-foreground @lg/page:gap-x-7 @lg/page:text-sm">
+        <Link
+          to="/pokedex"
+          className="flex min-h-10 items-center gap-2 rounded-sm outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
         >
+          <BookOpenIcon aria-hidden="true" className="size-4" />
+          Pokédex national
+        </Link>
+        <Link
+          to="/pokedex/recherche"
+          className="flex min-h-10 items-center gap-2 rounded-sm outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <SlidersHorizontalIcon aria-hidden="true" className="size-4" />
           Recherche avancée
-        </Button>
+        </Link>
       </div>
     </div>
   );

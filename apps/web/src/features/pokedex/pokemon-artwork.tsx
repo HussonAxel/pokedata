@@ -16,8 +16,8 @@ const IMAGE_PADDING = {
 } as const;
 
 /**
- * Illustration officielle d'un Pokémon, teintée de son type principal ou posée
- * directement sur un panneau déjà teinté (`surface="none"` ou `"mobile"`).
+ * Illustration officielle d'un Pokémon, sur fond neutre ou posée
+ * directement sur la page (`surface="none"` ou `"mobile"`).
  * Elle apparaît en fondu une fois chargée, et se replie sur le sprite de jeu
  * quand l'illustration manque (certaines formes).
  */
@@ -29,7 +29,7 @@ export function PokemonArtwork({
 }: {
   pokemonId: number;
   type?: string;
-  /** `"mobile"` garde le cadre teinté sur petit écran et libère l'image sur ordinateur. */
+  /** `"mobile"` garde le cadre sur petit écran et libère l'image sur ordinateur. */
   surface?: keyof typeof SURFACE_CLASSES;
   className?: string;
 }) {

@@ -1,3 +1,5 @@
+import { motion, useReducedMotion } from "motion/react";
+import { SPRING_LAYOUT } from "@/lib/ease";
 import { Button } from "@pokedata/ui/components/button";
 import { createLink } from "@tanstack/react-router";
 import {
@@ -5,6 +7,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useId,
   useRef,
   useState,
   type ReactElement,
@@ -165,7 +168,7 @@ export function PageSections<Id extends string>({
     <div ref={root} className="flex flex-col gap-3">
       <div
         data-stuck={stuck || undefined}
-        className="sticky top-0 z-20 -mx-3 flex items-center gap-3 border-b border-transparent bg-background/92 px-3 py-2 backdrop-blur-md data-stuck:border-border"
+        className="sticky top-0 z-20 -mx-3 flex items-center gap-3 border-b bg-background/95 px-3 pt-2 backdrop-blur-md"
       >
         <SectionLinks label={label} sections={sections} active={active} link={link} goTo={goTo} />
         {stuck ? (
@@ -221,6 +224,8 @@ function SectionLinks<Id extends string>({
   link: (id: Id) => ReactElement;
   goTo: (id: Id) => void;
 }) {
+  const id = useId();
+  const reduce = useReducedMotion();
   const bar = useRef<HTMLElement>(null);
 
   // Sur mobile, le raccourci de la partie lue peut être hors de la barre : elle le ramène.
@@ -242,7 +247,8 @@ function SectionLinks<Id extends string>({
         return (
           <Button
             key={section.id}
-            variant={current ? "secondary" : "ghost"}
+            variant="ghost"
+            className="relative mb-2"
             size="sm"
             nativeButton={false}
             aria-current={current ? "location" : undefined}
@@ -252,6 +258,14 @@ function SectionLinks<Id extends string>({
             render={link(section.id)}
           >
             {section.label}
+            {current && (
+              <motion.span
+                aria-hidden="true"
+                layoutId={reduce ? undefined : id}
+                transition={SPRING_LAYOUT}
+                className="absolute inset-x-1 -bottom-2 h-0.5 bg-foreground"
+              />
+            )}
           </Button>
         );
       })}

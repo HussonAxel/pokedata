@@ -6,6 +6,7 @@ import { CheckCheckIcon, SearchIcon, Undo2Icon } from "lucide-react";
 import { useDeferredValue, useMemo, useState, type CSSProperties } from "react";
 import { toast } from "sonner";
 
+import { NumberTicker } from "@/components/motion/number-ticker";
 import { Deferred } from "@/components/deferred";
 import { PageTitle } from "@/components/page-header";
 import { SectionEmpty } from "@/components/section";
@@ -122,11 +123,21 @@ function DexCollection({
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex min-w-0 flex-col gap-3 rounded-3xl bg-card p-5 elevated @2xl:p-8">
+      <div className="flex min-w-0 flex-col gap-3 py-2 @2xl:py-4">
         <PageTitle className="text-xl @2xl:text-2xl">{gameName}</PageTitle>
-        <p className="flex items-baseline gap-2">
-          <span className="text-6xl leading-none display tabular-nums">
-            {ready ? count.toLocaleString("fr-FR") : "…"}
+        <p className="flex items-center gap-2">
+          <span className="inline-flex text-5xl leading-none display tabular-nums">
+            {ready ? (
+              <NumberTicker
+                value={count}
+                startOnView={false}
+                duration={0.28}
+                stagger={0}
+                format={(n) => n.toLocaleString("fr-FR")}
+              />
+            ) : (
+              "…"
+            )}
           </span>
           <span className="text-xl font-semibold">
             / {slots.length.toLocaleString("fr-FR")} capturés
@@ -138,10 +149,10 @@ function DexCollection({
           aria-valuemin={0}
           aria-valuemax={slots.length}
           aria-valuenow={count}
-          className="h-3 overflow-hidden rounded-full bg-muted"
+          className="h-2 overflow-hidden rounded-full bg-muted"
         >
           <div
-            className="h-full w-(--progress) rounded-full bg-success transition-all duration-500 motion-reduce:transition-none"
+            className="h-full w-(--progress) rounded-full bg-foreground transition-all duration-500 motion-reduce:transition-none"
             style={{ "--progress": `${progress * 100}%` } as CSSProperties}
           />
         </div>
@@ -154,15 +165,15 @@ function DexCollection({
           {ready && !member ? (
             <>
               {" "}
-              Gardé dans ce navigateur ;{" "}
+              Votre progression est enregistrée sur cet appareil.{" "}
               <Link
                 to="/login"
                 search={{ redirect: "/collection" }}
                 className="font-semibold underline underline-offset-4"
               >
-                connectez-vous
+                Connectez-vous
               </Link>{" "}
-              pour le retrouver partout.
+              pour la retrouver partout.
             </>
           ) : null}
         </p>
@@ -261,7 +272,7 @@ function BoxCard({
       className="flex h-full flex-col gap-3 rounded-3xl bg-card p-3 elevated sm:p-4"
     >
       <header className="flex items-center justify-between gap-2 px-1">
-        <h2 className="flex items-baseline gap-2 text-lg display">
+        <h2 className="flex items-center gap-2 text-lg display">
           Boîte {box.index + 1}
           <span className="font-sans text-sm font-normal tracking-normal text-muted-foreground tabular-nums">
             {formatDexNumber(box.first)}–{formatDexNumber(box.last)}
@@ -296,7 +307,7 @@ function BoxCard({
                 disabled={!ready}
                 data-cuelume-toggle=""
                 onClick={() => onToggle(slot)}
-                className="relative grid h-18 w-full cursor-pointer place-items-center rounded-2xl border-2 border-transparent bg-muted transition-colors outline-none hover:border-border focus-visible:border-ring aria-pressed:bg-success/15 [&_img]:opacity-45 [&_img]:grayscale [&_img]:transition aria-pressed:[&_img]:opacity-100 aria-pressed:[&_img]:grayscale-0"
+                className="relative grid h-18 w-full cursor-pointer place-items-center rounded-2xl border-2 border-transparent bg-muted transition-colors outline-none hover:border-border focus-visible:border-ring aria-pressed:bg-success/15 [&_img]:opacity-70 [&_img]:grayscale [&_img]:transition aria-pressed:[&_img]:opacity-100 aria-pressed:[&_img]:grayscale-0"
               >
                 <PokemonSprite pokemonId={slot.id} />
                 {isCaught ? <CaughtMark /> : null}

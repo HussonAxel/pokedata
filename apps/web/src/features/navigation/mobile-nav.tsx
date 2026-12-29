@@ -23,7 +23,7 @@ import { SoundToggle } from "@/features/sound/sound-toggle";
 const BAR_SECTIONS = ["Pokédex", "Stratégie", "Collection"] as const;
 
 const ITEM_CLASS =
-  "flex h-14 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-2xl text-xs font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[current]:text-foreground";
+  "flex h-14 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg text-xs font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[current]:text-foreground";
 
 /** Barre du bas, sous `lg` : les trois sections principales, la recherche et le menu complet. */
 export function MobileNav({ state }: { state: ShellState }) {
@@ -55,7 +55,7 @@ export function MobileNav({ state }: { state: ShellState }) {
       {link(first!)}
       {link(second!)}
       <button type="button" className={ITEM_CLASS} onClick={openSearchPalette}>
-        <span className="grid h-7 w-14 place-items-center rounded-full bg-primary text-primary-foreground">
+        <span className="grid h-7 w-14 place-items-center text-foreground">
           <SearchIcon className="size-5" />
         </span>
         Chercher
@@ -71,7 +71,7 @@ function BarIcon({ active = false, children }: { active?: boolean; children: Rea
     <span
       className={cn(
         "grid h-7 w-14 place-items-center rounded-full transition-colors",
-        active && "bg-secondary",
+        active && "bg-primary text-primary-foreground",
       )}
     >
       {children}
