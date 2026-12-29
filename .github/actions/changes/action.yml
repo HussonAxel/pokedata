@@ -1,0 +1,23 @@
+name: Detect relevant changes
+description: >-
+  Tell a job whether the pull request can affect it. Requires a checkout with `fetch-depth: 2`.
+  Outside pull requests, and whenever the diff cannot be computed, every output is "true".
+
+outputs:
+  code:
+    description: Application, packages, dependencies or tooling changed.
+    value: ${{ steps.detect.outputs.code }}
+  docker:
+    description: The production image can be affected.
+    value: ${{ steps.detect.outputs.docker }}
+  scripts:
+    description: Deployment scripts or what they drive changed.
+    value: ${{ steps.detect.outputs.scripts }}
+
+runs:
+  using: composite
+  steps:
+    - name: Classify changed paths
+      id: detect
+      shell: bash
+      run: node .github/scripts/ci-changes.mjs

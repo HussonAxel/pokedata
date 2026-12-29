@@ -14,120 +14,93 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Every job starts at once and decides in its own second step whether the pull request can affect
+# it. A "detect changes" job in front and an aggregate gate behind would each add ~12 s of runner
+# start-up to every run, on the critical path. Nothing is skipped on master.
 jobs:
-  # Skips jobs a pull request cannot affect (docs-only, script-only, etc.).
-  # Pushes to master and workflow_dispatch always run every job; diff errors fail open.
-  changes:
-    name: Detect changes
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      code: ${{ steps.detect.outputs.code }}
-      docker: ${{ steps.detect.outputs.docker }}
-      scripts: ${{ steps.detect.outputs.scripts }}
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-          sparse-checkout: |
-            /.github/scripts/ci-changes.mjs
-          sparse-checkout-cone-mode: false
-      - name: Classify changed paths
-        id: detect
-        env:
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: node .github/scripts/ci-changes.mjs
-
-  checks:
-    name: Build, lint & types
-    needs: changes
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup-pnpm
-        with:
-          save-cache: "true"
-      - name: Build application and generate router types
-        if: needs.changes.outputs.code != 'false'
-        run: pnpm build
-        env:
-          SKIP_ENV_VALIDATION: "1"
-          BETTER_AUTH_SECRET: build-time-placeholder-secret-not-used-at-runtime
-      - name: Format, lint & type check
-        env:
-          RUN_CODE_CHECKS: ${{ needs.changes.outputs.code }}
-        run: |
-          log_dir=$(mktemp -d)
-          pids=() titles=()
-          start() {
-            titles+=("$1")
-            shift
-            "$@" > "$log_dir/${#pids[@]}" 2>&1 &
-            pids+=($!)
-          }
-
-          start "Format & lint (vp check)" pnpm exec vp check
-          if [ "$RUN_CODE_CHECKS" != "false" ]; then
-            start "Type check (vp run -r --parallel check-types)" pnpm exec vp run -r --parallel check-types
-          fi
-
-          failed=0
-          for i in "${!pids[@]}"; do
-            status=0
-            wait "${pids[$i]}" || status=$?
-            echo "::group::${titles[$i]} (exit $status)"
-            cat "$log_dir/$i"
-            echo "::endgroup::"
-            if [ "$status" -ne 0 ]; then
-              echo "::error::${titles[$i]} failed with exit code $status"
-              failed=1
-            fi
-          done
-          exit "$failed"
-
-  test:
-    name: Tests
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup-pnpm
-        with:
-          save-cache: "false"
-      - name: Run test suite
-        run: pnpm test
-
-  scripts:
-    name: Deployment scripts
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.scripts != 'false' }}
+  lint:
+    name: Format & lint
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+        with:
+          save-cache: "true"
+      # Always runs: Markdown and configuration files are formatted too.
+      - run: vp check
+
+  types:
+    name: Types
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - id: changes
+        uses: ./.github/actions/changes
+      - uses: ./.github/actions/setup-workspace
+        if: steps.changes.outputs.code != 'false'
+      # The production build itself is verified by the `docker` job, which runs whenever code changes.
+      - name: Generate the route tree
+        if: steps.changes.outputs.code != 'false'
+        run: node apps/web/scripts/generate-routes.mjs
+      - name: Type check
+        if: steps.changes.outputs.code != 'false'
+        run: vp run -r --parallel check-types
+
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - id: changes
+        uses: ./.github/actions/changes
+      - uses: ./.github/actions/setup-workspace
+        if: steps.changes.outputs.code != 'false'
+      - name: Run test suite
+        if: steps.changes.outputs.code != 'false'
+        run: vp test run
+
+  scripts:
+    name: Deployment scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - id: changes
+        uses: ./.github/actions/changes
       - name: Validate deployment scripts
+        if: steps.changes.outputs.scripts != 'false'
         run: |
           bash -n scripts/deploy-production.sh scripts/install-auto-deploy.sh scripts/refresh-data.sh
           shellcheck scripts/deploy-production.sh scripts/install-auto-deploy.sh scripts/refresh-data.sh
 
           log_dir=$(mktemp -d)
+          node --test .github/scripts/ci-changes.test.mjs > "$log_dir/changes" 2>&1 &
+          pid_changes=$!
           python3 scripts/test-deploy-production.py > "$log_dir/deploy" 2>&1 &
           pid_deploy=$!
           python3 scripts/test-refresh-data.py > "$log_dir/refresh" 2>&1 &
           pid_refresh=$!
 
           failed=0
+          wait "$pid_changes" || failed=1
+          echo "::group::ci-changes.test.mjs"
+          cat "$log_dir/changes"
+          echo "::endgroup::"
+
           wait "$pid_deploy" || failed=1
           echo "::group::test-deploy-production.py"
           cat "$log_dir/deploy"
@@ -142,48 +115,19 @@ jobs:
 
   docker:
     name: Production image
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.docker != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      # ubuntu-latest ships Docker 29 with the containerd snapshotter, which supports
-      # `type=gha` caching natively without spinning up or tearing down a buildkit container (~36s saved).
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+          fetch-depth: 2
+      - id: changes
+        uses: ./.github/actions/changes
+      # Plain `docker buildx` on purpose. The builder shipped with the runner needs no BuildKit
+      # container (~35 s to boot and tear down), `cacheonly` skips unpacking a ~1 GB image nobody
+      # runs here, and a `type=gha` cache takes as long to download as the install it replaces.
+      # Measurements and next steps: docs/ci-pistes.md.
       - name: Build production image
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        env:
-          DOCKER_BUILD_NO_SUMMARY: "true"
-        with:
-          context: .
-          file: apps/web/Dockerfile
-          push: false
-          load: false
-          outputs: type=cacheonly
-          provenance: false
-          cache-from: type=gha,scope=web
-          cache-to: ${{ github.event_name == 'push' && 'type=gha,mode=max,scope=web' || '' }}
-
-  # Single aggregate status gate compatible with branch protection when jobs are skipped.
-  ci:
-    name: CI
-    needs: [changes, checks, test, scripts, docker]
-    if: always()
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Verify all jobs passed or were skipped
-        env:
-          RESULTS: ${{ toJSON(needs.*.result) }}
-        run: |
-          node -e '
-            const results = JSON.parse(process.env.RESULTS);
-            const bad = results.filter((r) => r !== "success" && r !== "skipped");
-            if (bad.length) {
-              console.error("Failed or cancelled jobs:", results);
-              process.exit(1);
-            }
-          '
+        if: steps.changes.outputs.docker != 'false'
+        run: docker buildx build --file apps/web/Dockerfile --output type=cacheonly --progress plain .

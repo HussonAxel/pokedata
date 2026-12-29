@@ -104,7 +104,8 @@ docker compose -f docker-compose.prod.yml run --rm --no-deps --workdir /app web 
 La CI/CD est définie dans `.github/workflows/ci.yml`. Chaque push ou fusion sur
 `master` lance les vérifications de format, lint et types, les tests et un build
 Docker sur un runner hébergé par GitHub. Les pull requests exécutent ces mêmes
-contrôles sans déploiement.
+contrôles sans déploiement. Les durées mesurées et les pistes pour accélérer la CI sont
+dans [ci-pistes.md](ci-pistes.md).
 
 Le serveur interroge GitHub chaque minute via un timer systemd utilisateur. Il
 déploie uniquement le dernier commit de `master`, après la réussite de sa CI
