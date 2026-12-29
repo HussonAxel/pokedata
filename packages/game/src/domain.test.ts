@@ -54,10 +54,11 @@ describe("domaine", () => {
     expect(state.domain.placed).toHaveLength(9);
   });
 
-  it("refuse les chemins, les chevauchements et les terres non achetées", () => {
+  it("refuse les chevauchements et les terres non achetées, pas les limites de parcelles", () => {
     const state = newGame(NOW, 1);
     const orchard = placedById(state, "orchard")!;
-    expect(placementProblem(state, "quarry", PLOT_W * 2, 3)).toBe("road");
+    // À cheval sur deux parcelles possédées : accepté.
+    expect(placementProblem(state, "quarry", PLOT_W * 2 - 1, PLOT_H - 1)).toBeNull();
     expect(placementProblem(state, "quarry", orchard.x, orchard.y)).toBe("overlap");
     expect(placementProblem(state, "quarry", 2, 2)).toBe("outside");
     expect(placementProblem(state, "quarry", PLOT_W + 1, 2)).toBeNull();

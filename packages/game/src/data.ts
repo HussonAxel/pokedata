@@ -3,6 +3,7 @@ import type { PokemonType, StatKey } from "./types";
 export const RESOURCES = {
   berries: { name: "Baies" },
   water: { name: "Eau" },
+  meals: { name: "Repas" },
   ore: { name: "Minerai" },
   ingots: { name: "Lingots" },
   energy: { name: "Énergie" },
@@ -42,6 +43,7 @@ export const BUILDING_IDS = [
   "generator",
   "spinnery",
   "lab",
+  "kitchen",
 ] as const;
 export type BuildingId = (typeof BUILDING_IDS)[number];
 
@@ -110,6 +112,16 @@ export const BUILDINGS: Readonly<Record<BuildingId, Building>> = {
     produces: "knowledge",
     pace: 0.35,
   },
+  kitchen: {
+    id: "kitchen",
+    name: "Cuisine",
+    family: "craft",
+    types: ["fairy", "normal"],
+    stats: ["spDefense", "hp"],
+    produces: "meals",
+    pace: 0.15,
+    consumes: { berries: 2, water: 1 },
+  },
 };
 
 /** Ordre de simulation : les matières premières avant ce qui les consomme. */
@@ -120,6 +132,7 @@ export const PRODUCTION_ORDER: readonly BuildingId[] = [
   "generator",
   "spinnery",
   "lab",
+  "kitchen",
   "forge",
 ];
 

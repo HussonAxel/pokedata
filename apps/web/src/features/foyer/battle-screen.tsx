@@ -1,17 +1,17 @@
 import {
   battleCaptureChance,
   autoResolveEncounter,
-  type ActionResult,
   type Ball,
   type Dex,
   type GameState,
 } from "@pokedata/game";
 import type { BattleView } from "@pokedata/game/battle";
 import { Button } from "@pokedata/ui/components/button";
+import { Progress } from "@pokedata/ui/components/progress";
 import { cn } from "@pokedata/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import {
@@ -24,10 +24,10 @@ import {
 } from "@/features/pokedex/sprites";
 import { TypeBadge } from "@/features/pokedex/type-badge";
 
+import { foyerAsset } from "./assets";
 import { formatAmount } from "./foyer-ui";
 import { foyerMoveNamesOptions } from "./queries";
-
-type Apply = (result: ActionResult, success?: string) => boolean;
+import type { Apply } from "./use-foyer-game";
 type BattleModule = typeof import("@pokedata/game/battle");
 
 /** Combat terminé, gardé à l'écran le temps de jouer son dernier tour. */
@@ -320,16 +320,13 @@ function HpBar({ fighter, exact }: { fighter: Fighter; exact: boolean }) {
   const ratio = fighter.maxhp ? fighter.hp / fighter.maxhp : 0;
   return (
     <div className="flex flex-col gap-0.5">
-      <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-muted">
-        <div
-          className={cn(
-            "h-full w-(--hp) rounded-full transition-all duration-500 ease-out",
-            ratio > 0.5 ? "bg-success" : ratio > 0.2 ? "bg-chart-2" : "bg-destructive",
-          )}
-          style={{ "--hp": `${ratio * 100}%` } as CSSProperties}
-        />
-      </div>
-      <span className="font-mono text-xs text-muted-foreground tabular-nums">
+      <Progress
+        aria-label="Points de vie"
+        value={fighter.hp}
+        max={Math.max(1, fighter.maxhp)}
+        tone={ratio > 0.5 ? "success" : ratio > 0.2 ? "warning" : "danger"}
+      />
+      <span className="text-xs text-muted-foreground tabular-nums">
         {exact ? `${fighter.hp} / ${fighter.maxhp} PV` : `${Math.round(ratio * 100)} %`}
       </span>
     </div>
@@ -346,10 +343,10 @@ function FighterCard({
   exact: boolean;
 }) {
   return (
-    <div className="flex w-44 flex-col gap-1 rounded-lg border bg-background/95 px-3 py-2">
+    <div className="flex w-44 flex-col gap-1 rounded-2xl bg-card px-3.5 py-2.5">
       <span className="flex items-baseline justify-between gap-2 text-sm">
         <span className="truncate font-medium">{fighter.name}</span>
-        <span className="font-mono text-xs text-muted-foreground">niv. {level}</span>
+        <span className="text-xs text-muted-foreground">niv. {level}</span>
       </span>
       <HpBar fighter={fighter} exact={exact} />
       {fighter.status && (
@@ -394,9 +391,9 @@ function BattleStage({
   const swallowed = !!throwing;
 
   return (
-    <div className="relative isolate flex min-h-64 flex-col justify-between overflow-hidden rounded-lg bg-muted p-3">
+    <div className="relative isolate flex min-h-64 flex-col justify-between overflow-hidden rounded-3xl bg-muted p-4">
       <img
-        src={`/foyer/battle/${battleBackground(region, kind)}.png`}
+        src={foyerAsset(`battle/${battleBackground(region, kind)}.png`)}
         alt=""
         className="absolute inset-0 -z-10 size-full object-cover"
       />
@@ -494,7 +491,7 @@ function BattleStage({
       {/* Boîte de dialogue, comme dans les jeux. */}
       <div
         aria-live="polite"
-        className="mt-3 min-h-10 rounded-lg border-2 border-foreground/70 bg-background/95 px-3 py-2 text-sm font-medium"
+        className="mt-3 min-h-10 rounded-2xl bg-card px-4 py-2.5 text-sm font-medium"
       >
         <AnimatePresence mode="wait">
           <motion.span
@@ -531,15 +528,13 @@ export function EncounterPanel({
     return module ? (
       <BattleScreen module={module} state={state} dex={dex} apply={apply} onFinished={onFinished} />
     ) : (
-      <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">
-        Chargement du combat…
-      </p>
+      <p className="rounded-3xl bg-card p-5 text-sm text-muted-foreground">Chargement du combat…</p>
     );
   }
   return (
     <section
       aria-labelledby="encounter-title"
-      className="flex flex-wrap items-center gap-4 rounded-xl border-2 border-primary bg-card p-4"
+      className="flex flex-wrap items-center gap-4 rounded-3xl bg-card p-5"
     >
       <motion.div
         initial={{ scale: 0.6, opacity: 0 }}
@@ -549,7 +544,7 @@ export function EncounterPanel({
         <AnimatedSprite speciesId={encounter.speciesId} className="h-24 w-28 object-contain" />
       </motion.div>
       <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <h3 id="encounter-title" className="font-heading text-xl font-medium">
+        <h3 id="encounter-title" className="text-xl leading-tight display">
           {species?.name} niv. {encounter.level}
         </h3>
         <p className="text-sm text-muted-foreground">
@@ -651,10 +646,7 @@ function BattleScreen({
   };
 
   return (
-    <section
-      aria-label="Combat"
-      className="flex flex-col gap-3 rounded-xl border-2 border-primary bg-card p-4"
-    >
+    <section aria-label="Combat" className="flex flex-col gap-3 rounded-3xl bg-card p-5">
       <BattleStage
         view={view}
         scene={scene}
@@ -675,7 +667,7 @@ function BattleScreen({
               type="button"
               disabled={move.disabled || busy}
               onClick={() => play(move.choice)}
-              className="flex items-center gap-2 rounded-lg border bg-background px-3 py-2 text-left outline-none hover:border-primary focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
+              className="flex items-center gap-2.5 rounded-2xl border bg-card px-4 py-2.5 text-left outline-none hover:border-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
             >
               <TypeBadge identifier={move.type.toLowerCase()} />
               <span className="flex min-w-0 flex-1 flex-col">
@@ -687,7 +679,7 @@ function BattleScreen({
                   {move.power > 0 && ` · puissance ${move.power}`}
                 </span>
               </span>
-              <span className="font-mono text-xs text-muted-foreground tabular-nums">
+              <span className="text-xs text-muted-foreground tabular-nums">
                 {move.pp}/{move.maxpp}
               </span>
             </button>
@@ -750,11 +742,11 @@ function BattleScreen({
       )}
 
       {story.length > 0 && (
-        <ol className="flex max-h-40 flex-col gap-0.5 overflow-y-auto rounded-lg bg-muted px-3 py-2 text-sm">
+        <ol className="flex max-h-40 flex-col gap-0.5 overflow-y-auto rounded-2xl bg-muted/60 px-4 py-3 text-sm">
           {story.map((line, index) => (
             <li
               key={index}
-              className={cn(line.startsWith("—") && "pt-1 font-mono text-xs text-muted-foreground")}
+              className={cn(line.startsWith("—") && "pt-1 text-xs text-muted-foreground")}
             >
               {line}
             </li>
@@ -787,10 +779,7 @@ export function FinishedBattlePanel({
     message: animating ? scene.message : OUTCOME_TEXT[finished.outcome],
   };
   return (
-    <section
-      aria-label="Fin du combat"
-      className="flex flex-col gap-3 rounded-xl border-2 border-primary bg-card p-4"
-    >
+    <section aria-label="Fin du combat" className="flex flex-col gap-3 rounded-3xl bg-card p-5">
       <BattleStage
         view={finished.view}
         scene={

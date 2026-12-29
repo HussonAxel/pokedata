@@ -1,6 +1,9 @@
-import { BUILDING_IDS, RESOURCE_IDS, type BuildingId, type Cost, type ResourceId } from "./data";
-import { newDomain, type DomainState } from "./domain";
+import { RESOURCE_IDS, type BuildingId, type Cost, type ResourceId } from "./data";
+import type { PaceId } from "./comfort";
+import type { Garden } from "./garden";
+import { kindOf, newDomain, type DomainState } from "./domain";
 import { BASE_LEVEL, xpForLevel } from "./levels";
+import { DORM_BEDS } from "./structures";
 import { NATURES } from "./traits";
 import type { PokemonType } from "./types";
 
@@ -16,7 +19,7 @@ function seededDraw(seed: number) {
   };
 }
 
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 10;
 
 /** Un individu de la boîte. Plusieurs individus peuvent partager une espèce. */
 export interface Mon {
@@ -24,6 +27,8 @@ export interface Mon {
   speciesId: number;
   /** Bâtiment placé où il travaille (identifiant d'instance, voir domain.ts). */
   job: string | null;
+  /** Abri réservé, ou attribution automatique si la valeur est nulle. */
+  home: string | null;
   level: number;
   /** Expérience totale ; le niveau suit la courbe n³. */
   xp: number;
@@ -36,6 +41,33 @@ export interface Mon {
   /** Emplacement du talent chez l'espèce : 0, 1 ou 2 (caché). */
   abilitySlot: number;
   shiny: boolean;
+  /** Humeur, de 0 à 100 : elle rejoint peu à peu le confort (comfort.ts). */
+  mood: number;
+  /** Complicité avec le joueur, de 0 à 100. */
+  bond: number;
+  /** Dernière caresse, en millisecondes epoch. */
+  petAt: number;
+  /** Rangé dans le PC : il ne mange pas, ne dort pas au foyer et ne travaille pas. */
+  boxed: boolean;
+}
+
+/** Consignes données à un bâtiment de production. */
+export interface Order {
+  /** À l'arrêt : ses travailleurs se reposent. */
+  paused: boolean;
+  /** 0 basse, 1 normale, 2 haute : l'ordre de service et la répartition des Pokémon. */
+  priority: number;
+  /** Stock de matières premières auquel il ne touche pas. */
+  reserve: number;
+}
+
+/** Part des besoins couverte à la dernière minute, de 0 à 1. */
+export interface Supply {
+  /** Repas de la Cuisine. */
+  meals: number;
+  /** Baies, pour ceux qui n'ont pas eu de repas. */
+  berries: number;
+  water: number;
 }
 
 export type Ball = "pokeball" | "superball";
@@ -184,8 +216,7 @@ export interface GameState {
   version: typeof SAVE_VERSION;
   resources: Record<ResourceId, number>;
   mons: Mon[];
-  /** Niveau de chaque bâtiment. */
-  /** Niveau de chaque bâtiment de production placé, par identifiant d'instance. */
+  /** Niveau de chaque bâtiment placé, par identifiant d'instance. */
   buildings: Record<string, number>;
   /** Parcelles possédées et bâtiments placés. */
   domain: DomainState;
@@ -203,6 +234,18 @@ export interface GameState {
   /** Tableau des missions, rang d'équipe et objets clés. */
   missions: MissionsState;
   daycare: DaycareState;
+  /** Palier du foyer, de 1 à 8 (foyer-ranks.ts). */
+  rank: number;
+  /** Rythme de travail de tout le foyer. */
+  pace: PaceId;
+  /** Consignes par bâtiment ; absent : en marche, priorité normale, sans réserve. */
+  orders: Record<string, Order>;
+  /** Les potagers se contentent de la pluie et des citernes, sans oublier leurs consignes. */
+  protectWater: boolean;
+  gardens: Record<string, Garden>;
+  /** Eau de pluie dans chaque citerne, indépendante de la réserve du foyer. */
+  cisterns: Record<string, number>;
+  supply: Supply;
   nextUid: number;
   /** Dernier instant simulé, en millisecondes epoch. */
   lastTick: number;
@@ -224,6 +267,9 @@ export const STARTERS: readonly [number, BuildingId | null][] = [
   [129, null], // Magicarpe
 ];
 
+/** Humeur d'un nouveau venu. */
+const NEW_MOOD = 50;
+
 export const newMon = (
   uid: number,
   speciesId: number,
@@ -233,6 +279,7 @@ export const newMon = (
   uid,
   speciesId,
   job: null,
+  home: null,
   level,
   xp: xpForLevel(level),
   stamina: 1,
@@ -240,7 +287,23 @@ export const newMon = (
   nature: traits.nature ?? "hardy",
   abilitySlot: traits.abilitySlot ?? 0,
   shiny: traits.shiny ?? false,
+  mood: NEW_MOOD,
+  bond: 0,
+  petAt: 0,
+  boxed: false,
 });
+
+export const DEFAULT_ORDER: Order = { paused: false, priority: 1, reserve: 0 };
+/** Une Cuisine laisse toujours de quoi grignoter, tant qu'on ne lui dit pas autre chose. */
+const KITCHEN_ORDER: Order = { ...DEFAULT_ORDER, reserve: 50 };
+export const orderOf = (state: GameState, building: string): Order =>
+  state.orders[building] ?? (kindOf(state, building) === "kitchen" ? KITCHEN_ORDER : DEFAULT_ORDER);
+
+/** Bâtiments de production d'un domaine neuf : tout sauf le Centre et la Pension. */
+const productionIds = (domain: DomainState) =>
+  domain.placed
+    .filter((entry) => entry.kind !== "center" && entry.kind !== "daycare")
+    .map((entry) => entry.id);
 
 export function newGame(now: number, seed: number): GameState {
   const resources = Object.fromEntries(RESOURCE_IDS.map((id) => [id, 0])) as Record<
@@ -258,12 +321,13 @@ export function newGame(now: number, seed: number): GameState {
     }),
     job,
   }));
+  const domain = newDomain();
   return {
     version: SAVE_VERSION,
     resources,
     mons,
-    buildings: Object.fromEntries(BUILDING_IDS.map((id) => [id, 1])),
-    domain: newDomain(),
+    buildings: Object.fromEntries(productionIds(domain).map((id) => [id, 1])),
+    domain,
     caught: [...new Set(mons.map((mon) => mon.speciesId))],
     seen: [...new Set(mons.map((mon) => mon.speciesId))],
     regions: [1],
@@ -272,11 +336,21 @@ export function newGame(now: number, seed: number): GameState {
     rituals: [],
     missions: newMissions(),
     daycare: newDaycare(),
+    rank: 1,
+    pace: "steady",
+    orders: {},
+    protectWater: false,
+    gardens: {},
+    cisterns: {},
+    supply: { meals: 0, berries: 1, water: 1 },
     nextUid: mons.length + 1,
     lastTick: now,
     seed: seed >>> 0,
   };
 }
+
+/** Colis d'emménagement offert aux parties d'avant la vie au foyer. */
+const MOVING_GIFT = { ore: 80, fibers: 50 };
 
 /**
  * Remet une ancienne sauvegarde au format courant, version après version.
@@ -287,6 +361,10 @@ export function newGame(now: number, seed: number): GameState {
  * v5 → v6 : natures, talents et chromatiques ; tirés de l'uid pour les Pokémon existants.
  * v6 → v7 : arrivée de la Pension.
  * v7 → v8 : domaine libre ; les bâtiments reprennent leur place de la carte d'origine.
+ * v8 → v9 : vie au foyer. Les travailleurs et les pensionnaires restent, avec quelques
+ * voisins tant que le dortoir a des lits ; les autres attendent dans le PC. Un colis de
+ * matériaux aide à bâtir les premiers abris.
+ * v9 → v10 : potagers, citernes et réservations de lits. Les anciens lits restent automatiques.
  */
 export function migrateSave(raw: unknown): unknown {
   if (!raw || typeof raw !== "object") return raw;
@@ -339,6 +417,46 @@ export function migrateSave(raw: unknown): unknown {
   }
   if (save.version === 6) save = { ...save, version: 7, daycare: newDaycare() };
   if (save.version === 7) save = { ...save, version: 8, domain: newDomain() };
+  if (save.version === 8) {
+    const resources = { ...(save.resources as Record<string, number>) };
+    resources.meals = 0;
+    for (const [id, quantity] of Object.entries(MOVING_GIFT)) {
+      resources[id] = (resources[id] ?? 0) + quantity;
+    }
+    const mons = save.mons as Record<string, unknown>[];
+    const parents = (save.daycare as DaycareState).parents;
+    const away = new Set((save.run as Run | null)?.team.map((member) => member.uid));
+    const settled = (mon: Record<string, unknown>) =>
+      !!mon.job || parents.includes(Number(mon.uid)) || away.has(Number(mon.uid));
+    let beds = Math.max(0, DORM_BEDS - mons.filter(settled).length);
+    save = {
+      ...save,
+      version: 9,
+      resources,
+      mons: mons.map((mon) => ({
+        ...mon,
+        mood: NEW_MOOD,
+        bond: 0,
+        petAt: 0,
+        boxed: settled(mon) ? false : beds-- <= 0,
+      })),
+      domain: { ...(save.domain as object), paths: [] },
+      rank: 1,
+      pace: "steady",
+      orders: {},
+      supply: { meals: 0, berries: 1, water: 1 },
+    };
+  }
+  if (save.version === 9) {
+    save = {
+      ...save,
+      version: 10,
+      protectWater: false,
+      gardens: {},
+      cisterns: {},
+      mons: (save.mons as Record<string, unknown>[]).map((mon) => ({ ...mon, home: null })),
+    };
+  }
   return save;
 }
 

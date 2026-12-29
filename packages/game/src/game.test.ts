@@ -33,6 +33,7 @@ import { guardianAura } from "./simulation";
 import { migrateSave, newGame, newMon, type GameState } from "./state";
 import { bestEffectiveness, effectiveness } from "./type-chart";
 import { createDex, type PokemonType, type Species } from "./types";
+import { weatherAt } from "./weather";
 
 const sp = (
   id: number,
@@ -118,7 +119,8 @@ describe("simulation", () => {
     const state = newGame(NOW, 1);
     state.mons = [{ ...newMon(1, 69), job: "orchard" }];
     const rate = productionRate(state, dex, "orchard");
-    expect(rate * 60).toBeCloseTo(1.0333 * 6, 3);
+    const weather = 1 + (weatherAt(NOW).production.orchard ?? 0);
+    expect(rate * 60).toBeCloseTo(1.0333 * 6 * weather, 3);
   });
 
   it("bride la forge au minerai disponible", () => {
@@ -171,12 +173,15 @@ describe("fatigue", () => {
     const state = newGame(NOW, 1);
     state.mons = [{ ...newMon(1, 69), job: "orchard" }];
     state.resources.berries = 0;
+    // De quoi boire : sans eau, son humeur baisserait et sa vitesse avec.
+    state.resources.water = 100;
     const rate = productionRate(state, dex, "orchard");
-    const seconds = 8 * 3600;
-    advanceInPlace(state, dex, seconds);
+    // Une tranche de météo entière, sans remplir la réserve.
+    const seconds = 2 * 3600;
+    const gained = advanceInPlace(state, dex, seconds);
     const expected = rate * seconds * uptime(species(69));
-    expect(state.resources.berries).toBeGreaterThan(expected * 0.95);
-    expect(state.resources.berries).toBeLessThan(expected * 1.1);
+    expect(gained.berries).toBeGreaterThan(expected * 0.95);
+    expect(gained.berries).toBeLessThan(expected * 1.1);
   });
 });
 
@@ -592,7 +597,7 @@ describe("sauvegarde", () => {
       expedition: { region: 1, ball: "pokeball", startedAt: 0, endsAt: 1 },
     };
     const migrated = migrateSave(old) as GameState;
-    expect(migrated.version).toBe(8);
+    expect(migrated.version).toBe(10);
     expect(migrated.domain.placed.map((placed) => placed.id)).toContain("orchard");
     expect(migrated.daycare.parents).toEqual([]);
     expect(migrated.mons[0]).toMatchObject({ abilitySlot: 1, shiny: false });

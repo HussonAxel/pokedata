@@ -1,4 +1,6 @@
 import {
+  HAPPY,
+  HAPPY_XP,
   NODE_LABELS,
   REGIONS,
   RETREAT_SHARE,
@@ -11,6 +13,7 @@ import {
   enterNode,
   finishRun,
   keepsFullLoot,
+  moodOf,
   placedName,
   pendingEvent,
   reachableNodes,
@@ -20,7 +23,6 @@ import {
   wildPool,
   xpForLevel,
   RESOURCES,
-  type ActionResult,
   type Cost,
   type Dex,
   type GameState,
@@ -30,28 +32,27 @@ import {
   type RunEvent,
 } from "@pokedata/game";
 import { Button } from "@pokedata/ui/components/button";
+import { Progress } from "@pokedata/ui/components/progress";
 import { cn } from "@pokedata/ui/lib/utils";
-import { type CSSProperties, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { TypeBadge } from "@/features/pokedex/type-badge";
 
+import { foyerAsset } from "./assets";
 import { EncounterPanel, FinishedBattlePanel, type FinishedBattle } from "./battle-screen";
-import { CostList, MonSprite, formatAmount } from "./foyer-ui";
+import { CostList, MonSprite, ResourceIcon, formatAmount } from "./foyer-ui";
+import type { Apply } from "./use-foyer-game";
 
-type Apply = (result: ActionResult, success?: string) => boolean;
-
-const ITEMS = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items";
-
-/** Sprite de jeu de chaque type de salle : hautes herbes d'Émeraude et objets officiels. */
+/** Un objet du décor pour chaque type de salle. */
 const NODE_SPRITES: Record<NodeKind, string> = {
-  wild: "/foyer/icons/tall-grass.png",
-  elite: `${ITEMS}/black-belt.png`,
-  gather: `${ITEMS}/dowsing-machine.png`,
-  camp: `${ITEMS}/potion.png`,
-  treasure: `${ITEMS}/big-nugget.png`,
-  event: `${ITEMS}/letter.png`,
-  boss: `${ITEMS}/master-ball.png`,
+  wild: foyerAsset("decor/tall-grass.webp"),
+  elite: foyerAsset("decor/punching-bag.webp"),
+  gather: foyerAsset("decor/excavation-tools.webp"),
+  camp: foyerAsset("decor/campfire.webp"),
+  treasure: foyerAsset("decor/wooden-crate.webp"),
+  event: foyerAsset("decor/mailbox.webp"),
+  boss: foyerAsset("decor/mysterious-statue.webp"),
 };
 
 function NodeSprite({ kind, className }: { kind: NodeKind; className?: string }) {
@@ -59,32 +60,14 @@ function NodeSprite({ kind, className }: { kind: NodeKind; className?: string })
     <img
       src={NODE_SPRITES[kind]}
       alt=""
-      width={30}
-      height={30}
-      className={cn("shrink-0 object-contain [image-rendering:pixelated]", className)}
+      width={32}
+      height={32}
+      className={cn("shrink-0 object-contain", className)}
     />
   );
 }
 
-function Bar({ value, tone = "primary" }: { value: number; tone?: "primary" | "hp" }) {
-  return (
-    <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-muted">
-      <div
-        className={cn(
-          "h-full w-(--fill) rounded-full transition-all",
-          tone === "primary"
-            ? "bg-primary"
-            : value > 0.5
-              ? "bg-success"
-              : value > 0.2
-                ? "bg-chart-2"
-                : "bg-destructive",
-        )}
-        style={{ "--fill": `${Math.max(0, Math.min(1, value)) * 100}%` } as CSSProperties}
-      />
-    </div>
-  );
-}
+const hpTone = (hp: number) => (hp > 0.5 ? "success" : hp > 0.2 ? "warning" : "danger");
 
 const lootText = (loot: Cost, empty = "rien pour l'instant") =>
   Object.entries(loot)
@@ -143,23 +126,28 @@ function Preparation({ state, dex, apply }: { state: GameState; dex: Dex; apply:
             <li key={name}>
               <div
                 className={cn(
-                  "flex h-full flex-col gap-2 rounded-xl p-4",
-                  open ? "border bg-card" : "border border-dashed",
-                  region === value && open && "ring-2 ring-primary",
+                  "flex h-full flex-col gap-3 rounded-3xl border p-5",
+                  open ? "border-transparent bg-card" : "border-dashed",
+                  region === value && open && "border-foreground",
                 )}
               >
                 <div className="flex items-baseline justify-between gap-2">
-                  <h3 className="font-heading text-lg font-medium">{name}</h3>
+                  <h3 className="text-lg leading-tight display">{name}</h3>
                   {(state.clears[value] ?? 0) > 0 && (
-                    <span className="font-mono text-xs text-muted-foreground">
+                    <span className="text-xs text-muted-foreground">
                       {state.clears[value]} gardien{state.clears[value]! > 1 ? "s" : ""}
                     </span>
                   )}
                 </div>
-                <p className="font-mono text-xs text-muted-foreground tabular-nums">
+                <p className="text-xs text-muted-foreground tabular-nums">
                   {count} / {species.length} capturés · {wildPool(dex, value).length} sauvages
                 </p>
-                <Bar value={species.length ? count / species.length : 0} />
+                <Progress
+                  aria-label="Espèces capturées"
+                  value={count}
+                  max={Math.max(1, species.length)}
+                  size="sm"
+                />
                 {open ? (
                   <Button
                     size="sm"
@@ -189,11 +177,12 @@ function Preparation({ state, dex, apply }: { state: GameState; dex: Dex; apply:
         })}
       </ul>
 
-      <aside className="flex flex-col gap-3 rounded-xl border bg-card p-4 lg:self-start">
-        <h2 className="font-heading text-xl font-medium">Équipe pour {REGIONS[region - 1]}</h2>
+      <aside className="flex flex-col gap-3 rounded-3xl bg-card p-5 lg:self-start">
+        <h2 className="text-xl leading-tight display">Équipe pour {REGIONS[region - 1]}</h2>
         <p className="text-sm text-muted-foreground">
-          Jusqu'à {TEAM_MAX} Pokémon. Ils quittent leur poste pendant l'expédition. Une run compte{" "}
-          {RUN_LAYERS} étages et se termine par un gardien.
+          Jusqu'à {TEAM_MAX} Pokémon, qui quittent leur poste le temps du voyage : {RUN_LAYERS}{" "}
+          étages, puis un gardien. À partir de {HAPPY} d'humeur, un Pokémon gagne{" "}
+          {Math.round((HAPPY_XP - 1) * 100)} % d'expérience en plus.
         </p>
         <ul className="flex max-h-96 flex-col gap-1 overflow-y-auto">
           {candidates.map(({ mon, species }) => {
@@ -204,18 +193,21 @@ function Preparation({ state, dex, apply }: { state: GameState; dex: Dex; apply:
                   type="button"
                   aria-pressed={selected}
                   onClick={() => toggle(mon.uid)}
-                  className="flex w-full items-center gap-2 rounded-lg border border-transparent px-1.5 py-1 text-left hover:bg-muted aria-pressed:border-primary aria-pressed:bg-muted"
+                  className="flex w-full items-center gap-2 rounded-2xl border border-transparent px-2 py-1.5 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-foreground"
                 >
                   <MonSprite speciesId={species.id} shiny={mon.shiny} className="size-10" />
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate text-sm font-medium">
                       {species.name}{" "}
-                      <span className="font-mono text-xs text-muted-foreground">
-                        niv. {mon.level}
-                      </span>
+                      <span className="text-xs text-muted-foreground">niv. {mon.level}</span>
                     </span>
                     <span className="truncate text-xs text-muted-foreground">
-                      {mon.job ? `Quitte : ${placedName(state, mon.job)}` : "Sans poste"}
+                      {moodOf(mon.mood).name}
+                      {mon.boxed
+                        ? " · dans le PC"
+                        : mon.job
+                          ? ` · quitte ${placedName(state, mon.job)}`
+                          : " · sans poste"}
                     </span>
                   </span>
                   <span className="flex gap-0.5">
@@ -230,9 +222,14 @@ function Preparation({ state, dex, apply }: { state: GameState; dex: Dex; apply:
         </ul>
         <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
           <div className="flex flex-col gap-1">
-            <span className="text-xs text-muted-foreground">
-              Provisions · balls : {formatAmount(state.resources.pokeball)} Poké,{" "}
-              {formatAmount(state.resources.superball)} Super
+            <span className="flex items-center gap-3 text-xs text-muted-foreground tabular-nums">
+              {(["pokeball", "superball"] as const).map((ball) => (
+                <span key={ball} title={RESOURCES[ball].name} className="flex items-center gap-1">
+                  <ResourceIcon id={ball} className="size-5" />
+                  {formatAmount(state.resources[ball])}
+                  <span className="sr-only">{RESOURCES[ball].name}</span>
+                </span>
+              ))}
             </span>
             <CostList cost={RUN_COST} state={state} />
           </div>
@@ -270,7 +267,7 @@ function RunMap({ run, onEnter }: { run: Run; onEnter: (nodeId: number) => void 
   };
 
   return (
-    <div className="overflow-x-auto rounded-xl border bg-card">
+    <div className="overflow-x-auto rounded-3xl bg-card">
       <svg
         viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}
         role="group"
@@ -329,7 +326,7 @@ function RunMap({ run, onEnter }: { run: Run; onEnter: (nodeId: number) => void 
               <circle
                 cx={x}
                 cy={y}
-                r={node.kind === "boss" ? 26 : 20}
+                r={node.kind === "boss" ? 32 : 24}
                 strokeWidth={current || canEnter ? 3 : 1.5}
                 className={cn(
                   visited.has(node.id) ? "fill-muted" : "fill-background",
@@ -339,11 +336,10 @@ function RunMap({ run, onEnter }: { run: Run; onEnter: (nodeId: number) => void 
               />
               <image
                 href={NODE_SPRITES[node.kind]}
-                x={x - (node.kind === "boss" ? 16 : 13)}
-                y={y - (node.kind === "boss" ? 16 : 13)}
-                width={node.kind === "boss" ? 32 : 26}
-                height={node.kind === "boss" ? 32 : 26}
-                imageRendering="pixelated"
+                x={x - (node.kind === "boss" ? 22 : 16)}
+                y={y - (node.kind === "boss" ? 22 : 16)}
+                width={node.kind === "boss" ? 44 : 32}
+                height={node.kind === "boss" ? 44 : 32}
                 pointerEvents="none"
               />
             </g>
@@ -356,9 +352,9 @@ function RunMap({ run, onEnter }: { run: Run; onEnter: (nodeId: number) => void 
 
 function EventCard({ event, dex }: { event: RunEvent; dex: Dex }) {
   return (
-    <li className="flex flex-col gap-1.5 rounded-lg bg-muted px-3 py-2 text-sm">
+    <li className="flex flex-col gap-1.5 rounded-2xl bg-card px-4 py-3 text-sm">
       <div className="flex items-center gap-2">
-        <NodeSprite kind={event.kind} className="size-6" />
+        <NodeSprite kind={event.kind} className="size-8" />
         <strong className="min-w-0 flex-1">{event.title}</strong>
         {event.enemy && <MonSprite speciesId={event.enemy.speciesId} className="size-10" />}
       </div>
@@ -367,7 +363,7 @@ function EventCard({ event, dex }: { event: RunEvent; dex: Dex }) {
           {event.duels.map((entry, index) => (
             <li key={index} className="flex flex-wrap items-center gap-x-2">
               <span className="font-medium">{dex.get(entry.speciesId)?.name}</span>
-              <span className="font-mono text-muted-foreground">
+              <span className="text-muted-foreground">
                 ×{entry.multiplier} / ×{entry.enemyMultiplier}
               </span>
               <span className={entry.won ? "text-success" : "text-destructive"}>
@@ -430,9 +426,7 @@ function RunView({
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="flex min-w-0 flex-col gap-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-heading text-2xl font-medium">
-            Expédition à {REGIONS[run.region - 1]}
-          </h2>
+          <h2 className="text-2xl leading-tight display">Expédition à {REGIONS[run.region - 1]}</h2>
           <span className="text-sm text-muted-foreground">
             {run.status === "active"
               ? run.encounter
@@ -458,11 +452,11 @@ function RunView({
         {pending && (
           <section
             aria-labelledby="run-event-title"
-            className="flex flex-col gap-3 rounded-xl border-2 border-primary bg-card p-4"
+            className="flex flex-col gap-3 rounded-3xl border border-foreground bg-card p-5"
           >
             <div className="flex items-center gap-2">
-              <NodeSprite kind="event" className="size-7" />
-              <h3 id="run-event-title" className="font-heading text-xl font-medium">
+              <NodeSprite kind="event" className="size-10" />
+              <h3 id="run-event-title" className="text-xl leading-tight display">
                 {pending.title}
               </h3>
             </div>
@@ -474,7 +468,7 @@ function RunView({
                   type="button"
                   onClick={() => apply(chooseEventOption(state, dex, index))}
                   className={cn(
-                    "flex flex-col items-start gap-0.5 rounded-lg border px-3 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "flex flex-col items-start gap-0.5 rounded-2xl border px-4 py-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     index === 0
                       ? "border-primary bg-primary text-primary-foreground hover:bg-primary/85"
                       : "hover:bg-accent",
@@ -491,13 +485,13 @@ function RunView({
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
           {(Object.keys(NODE_SPRITES) as NodeKind[]).map((kind) => (
             <li key={kind} className="flex items-center gap-1">
-              <NodeSprite kind={kind} className="size-5" /> {NODE_LABELS[kind]}
+              <NodeSprite kind={kind} className="size-6" /> {NODE_LABELS[kind]}
             </li>
           ))}
         </ul>
         {run.log.length > 0 && (
           <section className="flex flex-col gap-2">
-            <h3 className="label-mono text-muted-foreground">Journal</h3>
+            <h3 className="font-heading text-base font-semibold">Journal</h3>
             <ul className="flex flex-col gap-2">
               {run.log.map((event) => (
                 <EventCard key={event.nodeId} event={event} dex={dex} />
@@ -507,9 +501,9 @@ function RunView({
         )}
       </div>
 
-      <aside className="flex flex-col gap-4 rounded-xl border bg-card p-4 lg:self-start">
+      <aside className="flex flex-col gap-4 rounded-3xl bg-card p-5 lg:self-start">
         <section className="flex flex-col gap-2">
-          <h3 className="label-mono text-muted-foreground">Équipe</h3>
+          <h3 className="font-heading text-base font-semibold">Équipe</h3>
           {run.team.map((member) => {
             const mon = state.mons.find((candidate) => candidate.uid === member.uid);
             const species = mon && dex.get(mon.speciesId);
@@ -526,20 +520,23 @@ function RunView({
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <span className="flex items-baseline justify-between gap-2 text-sm">
                     <span className="truncate font-medium">{species.name}</span>
-                    <span className="font-mono text-xs text-muted-foreground">
-                      niv. {mon.level}
-                    </span>
+                    <span className="text-xs text-muted-foreground">niv. {mon.level}</span>
                   </span>
-                  <Bar value={member.hp} tone="hp" />
-                  <Bar value={progress} />
+                  <Progress
+                    aria-label="Points de vie"
+                    value={member.hp}
+                    max={1}
+                    tone={hpTone(member.hp)}
+                  />
+                  <Progress aria-label="Expérience" value={progress} max={1} size="sm" />
                 </div>
               </div>
             );
           })}
-          <p className="text-xs text-muted-foreground">Barre du haut : PV. Barre du bas : XP.</p>
+          <p className="text-xs text-muted-foreground">En haut, ses PV ; en bas, son expérience.</p>
         </section>
         <section className="flex flex-col gap-1 text-sm">
-          <h3 className="label-mono text-muted-foreground">Butin</h3>
+          <h3 className="font-heading text-base font-semibold">Butin</h3>
           <p>{lootText(run.loot)}</p>
           <p className="text-muted-foreground">
             {run.captured.length} capture{run.captured.length > 1 ? "s" : ""} · balls restantes :{" "}

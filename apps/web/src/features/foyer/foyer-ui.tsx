@@ -1,72 +1,95 @@
 import {
   RESOURCES,
-  eventOf,
-  nextWeekStart,
-  rumorsOf,
-  type Dex,
   RESOURCE_IDS,
+  capacityOf,
+  isStored,
+  moodOf,
+  type BuildingKind,
   type Cost,
   type GameState,
-  type Mon,
   type Gains,
+  type Mon,
   type ResourceId,
 } from "@pokedata/game";
+import { Badge } from "@pokedata/ui/components/badge";
+import { Progress } from "@pokedata/ui/components/progress";
 import { cn } from "@pokedata/ui/lib/utils";
-import type { CSSProperties } from "react";
+import type { ReactNode } from "react";
 
-import { itemSpriteUrl, shinySpriteUrl, spriteUrl } from "@/features/pokedex/sprites";
+import { illustrationUrl } from "@/features/pokedex/sprites";
 
-const ITEMS = new Set<ResourceId>(["pokeball", "superball", "candy"]);
+import { foyerAsset } from "./assets";
+import { portraitOf, propPath } from "./scene/art";
 
-/** Objet officiel qui représente chaque ressource (sprites d'objets de PokéAPI). */
-const RESOURCE_ITEMS: Record<ResourceId, string> = {
-  berries: "oran-berry",
-  water: "fresh-water",
-  ore: "hard-stone",
-  ingots: "metal-coat",
-  energy: "cell-battery",
-  fibers: "silk-scarf",
-  knowledge: "twisted-spoon",
-  pokeball: "poke-ball",
-  superball: "great-ball",
-  candy: "rare-candy",
-};
-
-export function ResourceIcon({ id, className }: { id: ResourceId; className?: string }) {
-  return (
-    <img
-      src={itemSpriteUrl(RESOURCE_ITEMS[id])}
-      alt=""
-      width={30}
-      height={30}
-      loading="lazy"
-      decoding="async"
-      className={cn("size-6 shrink-0 object-contain [image-rendering:pixelated]", className)}
-    />
-  );
-}
 const integer = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
 const decimal = new Intl.NumberFormat("fr-FR", {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
-const perMinute = new Intl.NumberFormat("fr-FR", {
+const signed = new Intl.NumberFormat("fr-FR", {
   maximumFractionDigits: 1,
+  signDisplay: "exceptZero",
+});
+const signedPercent = new Intl.NumberFormat("fr-FR", {
+  style: "percent",
+  maximumFractionDigits: 0,
   signDisplay: "exceptZero",
 });
 
 export const formatAmount = (value: number) => integer.format(Math.floor(value));
+export const formatRate = (perSecond: number) => signed.format(perSecond * 60);
+export const formatBonus = (value: number) => signedPercent.format(value);
+
+/** « 45 min », « 3 h » : une durée courte, en minutes. */
+export const formatMinutes = (value: number) =>
+  value < 60 ? `${Math.max(1, Math.round(value))} min` : `${Math.round(value / 60)} h`;
+
+export function ResourceIcon({ id, className }: { id: ResourceId; className?: string }) {
+  return (
+    <img
+      src={foyerAsset(`icons/${id}.webp`)}
+      alt=""
+      width={28}
+      height={28}
+      decoding="async"
+      className={cn("size-6 shrink-0 object-contain", className)}
+    />
+  );
+}
+
+/** Image d'une construction, tirée des mêmes objets que la carte. */
+export function BuildingPicture({
+  kind,
+  level,
+  className,
+}: {
+  kind: BuildingKind;
+  level?: number;
+  className?: string;
+}) {
+  return (
+    <img
+      src={foyerAsset(propPath(portraitOf(kind, level)))}
+      alt=""
+      width={64}
+      height={64}
+      loading="lazy"
+      decoding="async"
+      className={cn("size-14 shrink-0 object-contain", className)}
+    />
+  );
+}
 
 /** Efficacité « ×1,53 », colorée selon qu'elle est bonne, moyenne ou faible. */
 export function EfficiencyPill({ value, className }: { value: number; className?: string }) {
   return (
     <span
       className={cn(
-        "rounded-md px-1.5 py-0.5 font-mono text-xs tabular-nums",
+        "shrink-0 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums",
         value >= 1.3
           ? "bg-success/10 text-success"
           : value >= 0.8
-            ? "bg-chart-2/15 text-chart-2"
+            ? "bg-chart-2/15 text-foreground"
             : "bg-destructive/10 text-destructive",
         className,
       )}
@@ -87,7 +110,7 @@ export function MonSprite({
 }) {
   return (
     <img
-      src={shiny ? shinySpriteUrl(speciesId) : spriteUrl(speciesId)}
+      src={illustrationUrl(speciesId, "list", shiny)}
       title={shiny ? "Chromatique" : undefined}
       alt=""
       width={48}
@@ -99,29 +122,117 @@ export function MonSprite({
   );
 }
 
-/** Stock de chaque ressource et bilan par minute. */
-export function ResourceBar({ state, rates }: { state: GameState; rates: Gains }) {
+const toneOf = (share: number) => (share >= 0.7 ? "default" : share >= 0.4 ? "warning" : "danger");
+
+/** Un besoin ou une réserve : libellé, barre, et le chiffre toujours écrit. */
+export function Gauge({
+  label,
+  value,
+  max,
+  note,
+}: {
+  label: string;
+  value: number;
+  max: number;
+  note?: string;
+}) {
   return (
-    <ul className="flex gap-2 overflow-x-auto pb-1" aria-label="Ressources">
+    <div className="flex flex-col gap-1">
+      <div className="grid grid-cols-[6rem_minmax(0,1fr)_3.5rem] items-center gap-3 text-sm">
+        <span className="truncate">{label}</span>
+        <Progress aria-label={label} value={value} max={max} tone={toneOf(value / max)} />
+        <span className="text-right text-muted-foreground tabular-nums">
+          {integer.format(value)}/{max}
+        </span>
+      </div>
+      {note && <p className="text-xs text-muted-foreground">{note}</p>}
+    </div>
+  );
+}
+
+/** Humeur : son nom, son chiffre et sa barre. */
+export function MoodLine({ mood, className }: { mood: number; className?: string }) {
+  return (
+    <span className={cn("flex min-w-0 flex-col gap-1", className)}>
+      <span className="flex items-baseline justify-between gap-2 text-xs">
+        <span className="truncate">{moodOf(mood).name}</span>
+        <span className="text-muted-foreground tabular-nums">{Math.round(mood)}</span>
+      </span>
+      <Progress aria-label="Humeur" value={mood} size="sm" tone={toneOf(mood / 78)} />
+    </span>
+  );
+}
+
+/**
+ * Réserve de chaque ressource, son bilan par minute et la place qu'il reste. Une réserve
+ * pleine ou qui se vide se signale en toutes lettres, pas seulement par la couleur.
+ */
+export function ResourceStrip({
+  state,
+  rates,
+  onForecast,
+}: {
+  state: GameState;
+  rates: Gains;
+  onForecast: (id: ResourceId) => void;
+}) {
+  const capacity = capacityOf(state);
+  return (
+    <ul aria-label="Ressources" className="flex shrink-0 gap-2 overflow-x-auto pb-0.5">
       {RESOURCE_IDS.map((id) => {
-        const rate = (rates[id] ?? 0) * 60;
+        const stock = state.resources[id];
+        const rate = rates[id] ?? 0;
+        const stored = isStored(id);
+        const full = stored && stock >= capacity - 0.5;
+        const falling = rate * 60 < -0.05;
         return (
           <li
             key={id}
+            title={
+              stored
+                ? `${RESOURCES[id].name} : ${formatAmount(stock)} sur ${formatAmount(capacity)}`
+                : RESOURCES[id].name
+            }
             className={cn(
-              "flex shrink-0 items-baseline gap-2 rounded-lg px-3 py-1.5 text-sm",
-              ITEMS.has(id) ? "border border-dashed" : "bg-muted",
+              "relative flex flex-col justify-center gap-1.5 rounded-2xl bg-card px-3 py-2",
+              stored ? "min-w-32 flex-1" : "min-w-18",
             )}
           >
-            <ResourceIcon id={id} className="self-center" />
-            <span className="text-muted-foreground">{RESOURCES[id].name}</span>
-            <span className="font-mono font-medium tabular-nums">
-              {formatAmount(state.resources[id])}
-            </span>
-            {rate !== 0 && (
-              <span className="font-mono text-xs text-muted-foreground tabular-nums">
-                {perMinute.format(rate)}/min
+            {(stored || id === "candy") && (
+              <button
+                type="button"
+                className="absolute inset-0 rounded-2xl outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                aria-label={`Prévisions · ${RESOURCES[id].name}`}
+                onClick={() => onForecast(id)}
+              />
+            )}
+            <span className="flex items-center gap-2">
+              <ResourceIcon id={id} className="size-8" />
+              <span className="flex min-w-0 flex-col">
+                <span className="sr-only">{RESOURCES[id].name}</span>
+                <span className="text-lg leading-tight display tabular-nums">
+                  {formatAmount(stock)}
+                </span>
+                {stored && (
+                  <span
+                    className={cn(
+                      "text-xs whitespace-nowrap tabular-nums",
+                      full || falling ? "text-destructive" : "text-muted-foreground",
+                    )}
+                  >
+                    {full ? "plein" : `${formatRate(rate)}/min`}
+                  </span>
+                )}
               </span>
+            </span>
+            {stored && (
+              <Progress
+                aria-label={`Réserve : ${RESOURCES[id].name}`}
+                value={Math.min(stock, capacity)}
+                max={capacity}
+                size="sm"
+                tone={full ? "warning" : "default"}
+              />
             )}
           </li>
         );
@@ -130,23 +241,36 @@ export function ResourceBar({ state, rates }: { state: GameState; rates: Gains }
   );
 }
 
-/** Coût d'une action ; ce qui manque est en rouge. */
-export function CostList({ cost, state }: { cost: Cost; state: GameState }) {
+/** Coût d'une action ; ce qui manque est en rouge. Sans partie, une simple liste (récompense). */
+export function CostList({
+  cost,
+  state,
+  compact = false,
+}: {
+  cost: Cost;
+  state?: GameState;
+  /** Sans le nom des ressources, pour les vignettes étroites. */
+  compact?: boolean;
+}) {
   return (
-    <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+    <ul className="flex flex-wrap gap-x-2.5 gap-y-1 text-xs">
       {Object.entries(cost).map(([id, quantity]) => {
-        const missing = state.resources[id as ResourceId] < quantity;
+        const resource = id as ResourceId;
+        const name = RESOURCES[resource].name;
         return (
           <li
             key={id}
+            title={name}
             className={cn(
-              "flex items-center gap-0.5",
-              missing ? "text-destructive" : "text-muted-foreground",
+              "flex items-center gap-1 tabular-nums",
+              state && state.resources[resource] < quantity
+                ? "text-destructive"
+                : "text-muted-foreground",
             )}
           >
-            <ResourceIcon id={id as ResourceId} className="size-5" />
-            <span className="font-mono tabular-nums">{quantity}</span>{" "}
-            {RESOURCES[id as ResourceId].name.toLowerCase()}
+            <ResourceIcon id={resource} className="size-5" />
+            {quantity}
+            <span className={cn(compact && "sr-only")}>{name.toLowerCase()}</span>
           </li>
         );
       })}
@@ -157,57 +281,42 @@ export function CostList({ cost, state }: { cost: Cost; state: GameState }) {
 /** Endurance d'un Pokémon : elle se vide au travail et se remplit pendant la pause. */
 export function StaminaBar({ mon, className }: { mon: Mon; className?: string }) {
   return (
-    <span
-      role="meter"
+    <Progress
       aria-label={mon.resting ? "Endurance, en pause" : "Endurance"}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={Math.round(mon.stamina * 100)}
-      className={cn("block h-1 overflow-hidden rounded-full bg-border", className)}
-    >
-      <span
-        className={cn(
-          "block h-full w-(--stamina) rounded-full",
-          mon.resting ? "bg-chart-2" : "bg-success",
-        )}
-        style={{ "--stamina": `${mon.stamina * 100}%` } as CSSProperties}
-      />
-    </span>
+      value={mon.stamina * 100}
+      size="sm"
+      tone={mon.resting ? "warning" : "success"}
+      className={className}
+    />
   );
 }
 
-const weekday = new Intl.DateTimeFormat("fr-FR", {
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-});
-
-/** L'événement de la semaine et ses rumeurs, en tête de page. */
-export function WeekBanner({ state, dex }: { state: GameState; dex: Dex }) {
-  const event = eventOf(state);
-  const rumors = rumorsOf(state, dex);
+/** Une partie d'un panneau latéral : un petit titre, une note à droite, puis le contenu. */
+export function PanelSection({
+  title,
+  aside,
+  children,
+}: {
+  title: string;
+  aside?: ReactNode;
+  children: ReactNode;
+}) {
   return (
-    <section
-      aria-label="Cette semaine"
-      className="flex flex-col gap-1 rounded-xl border bg-card px-4 py-3 text-sm"
-    >
-      <p>
-        <span className="caption text-muted-foreground">Cette semaine</span>{" "}
-        <strong>{event.name}</strong> : {event.description}{" "}
-        <span className="text-xs text-muted-foreground">
-          Jusqu'au {weekday.format(nextWeekStart(state.lastTick))}.
-        </span>
-      </p>
-      {rumors.length > 0 && (
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground">
-          {rumors.map((rumor) => (
-            <li key={rumor.species.id} className="flex items-center gap-1">
-              <MonSprite speciesId={rumor.species.id} className="size-6" />
-              Rumeur : {rumor.text}
-            </li>
-          ))}
-        </ul>
-      )}
+    <section className="flex flex-col gap-2.5 border-t pt-4">
+      <header className="flex items-baseline justify-between gap-3">
+        <h3 className="font-heading text-base font-semibold">{title}</h3>
+        {aside && <span className="text-xs text-muted-foreground tabular-nums">{aside}</span>}
+      </header>
+      {children}
     </section>
+  );
+}
+
+/** Bonus ou malus, avec sa raison : « Pluie +35 % ». */
+export function BonusBadge({ name, value }: { name: string; value: number }) {
+  return (
+    <Badge variant={value > 0 ? "secondary" : "destructive"}>
+      {name} {formatBonus(value)}
+    </Badge>
   );
 }

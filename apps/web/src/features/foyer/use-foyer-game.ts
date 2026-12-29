@@ -9,10 +9,16 @@ import {
   type Gains,
   type ResourceId,
 } from "@pokedata/game";
+import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { client } from "@/utils/orpc";
+
+import { foyerSaveOptions } from "./queries";
+
+/** Applique le résultat d'une action et annonce sa réussite ; renvoie `false` si elle est refusée. */
+export type Apply = (result: ActionResult, success?: string) => boolean;
 
 const TICK_MS = 1000;
 const SAVE_EVERY_MS = 10_000;
@@ -32,6 +38,7 @@ function describeGains(gains: Gains) {
  * porte l'état canonique ; l'état React n'en est que l'instantané à afficher.
  */
 export function useFoyerGame(dex: Dex, saved: GameState | null) {
+  const queryClient = useQueryClient();
   const [initial] = useState(() => {
     const now = Date.now();
     const base = saved ?? newGame(now, Math.floor(Math.random() * 2 ** 32));
@@ -41,11 +48,12 @@ export function useFoyerGame(dex: Dex, saved: GameState | null) {
     return {
       state,
       gained: saved ? result.gained : {},
-      isNew: !saved || state !== result.state,
+      isNew: !saved || state !== result.state || result.seconds >= 60,
     };
   });
   const stateRef = useRef(initial.state);
   const dirtyRef = useRef(initial.isNew);
+  const lastSave = useRef(initial.state.lastTick);
   const [state, setState] = useState(initial.state);
 
   const commit = useCallback((next: GameState, dirty = true) => {
@@ -55,8 +63,8 @@ export function useFoyerGame(dex: Dex, saved: GameState | null) {
   }, []);
 
   /** Applique le résultat d'une action ; un refus s'affiche sans rien changer. */
-  const apply = useCallback(
-    (result: ActionResult, success?: string) => {
+  const apply = useCallback<Apply>(
+    (result, success) => {
       if (!result.ok) {
         toast.error(result.error);
         return false;
@@ -76,7 +84,10 @@ export function useFoyerGame(dex: Dex, saved: GameState | null) {
   useEffect(() => {
     const id = window.setInterval(() => {
       const now = Date.now();
-      commit(catchUp(stateRef.current, dex, now).state, false);
+      // Même sans clic, les récoltes et la fatigue des jardiniers continuent.
+      const checkpoint =
+        document.visibilityState === "visible" && now - lastSave.current >= 5 * 60_000;
+      commit(catchUp(stateRef.current, dex, now).state, checkpoint);
     }, TICK_MS);
     return () => window.clearInterval(id);
   }, [dex, commit]);
@@ -84,6 +95,7 @@ export function useFoyerGame(dex: Dex, saved: GameState | null) {
   const save = useCallback(async () => {
     if (!dirtyRef.current) return;
     dirtyRef.current = false;
+    lastSave.current = stateRef.current.lastTick;
     try {
       await client.foyer.save({ state: stateRef.current });
     } catch {
@@ -100,9 +112,15 @@ export function useFoyerGame(dex: Dex, saved: GameState | null) {
     return () => {
       window.clearInterval(id);
       document.removeEventListener("visibilitychange", onHide);
+      // Le chargeur garde cette requête en cache. Un retour immédiat doit retrouver les
+      // derniers ordres même si l'écriture serveur est encore en cours.
+      queryClient.setQueryData(foyerSaveOptions().queryKey, {
+        state: stateRef.current,
+        updatedAt: new Date(stateRef.current.lastTick),
+      });
       void save();
     };
-  }, [save]);
+  }, [queryClient, save]);
 
   return { state, apply, save };
 }

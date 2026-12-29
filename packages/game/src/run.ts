@@ -1,6 +1,8 @@
+import { HAPPY, HAPPY_XP, freeBeds } from "./comfort";
 import { canPay, fail, isFull, pay, type ActionResult } from "./actions";
 import { fight, xpReward, type Fighter } from "./combat";
 import { RESOURCES, NEW_SPECIES_WEIGHT, type Cost, type ResourceId } from "./data";
+import { placedById } from "./domain";
 import { evolutionsOf } from "./evolution";
 import { levelForXp } from "./levels";
 import { eventEncounterWeight, rumorWeight, weeklyEvent } from "./events";
@@ -217,7 +219,8 @@ function awardXp(state: GameState, participants: number[], enemy: Fighter, event
     const mon = state.mons.find((candidate) => candidate.uid === uid);
     if (!mon) continue;
     const before = mon.level;
-    mon.xp += share;
+    // Un Pokémon heureux apprend plus vite.
+    mon.xp += mon.mood >= HAPPY ? Math.floor(share * HAPPY_XP) : share;
     mon.level = levelForXp(mon.xp);
     if (mon.level > before) event.levelUps.push({ uid, level: mon.level });
   }
@@ -268,13 +271,15 @@ function addCapture(
   const abilities = species.abilities ?? [];
   const hidden = abilities[2] && nextRandom(state) < 0.05;
   const shiny = nextRandom(state) < SHINY_CHANCE * (weeklyEvent(state.lastTick).shiny ?? 1);
-  state.mons.push(
-    newMon(state.nextUid, species.id, level, {
+  const housed = freeBeds(state) > 0;
+  state.mons.push({
+    ...newMon(state.nextUid, species.id, level, {
       nature: NATURES[Math.floor(nextRandom(state) * NATURES.length)]!.id,
       abilitySlot: hidden ? 2 : abilities[1] && nextRandom(state) < 0.5 ? 1 : 0,
       shiny,
     }),
-  );
+    boxed: !housed,
+  });
   if (shiny)
     event.details.push(`Il brille d'un éclat inhabituel : ${species.name} est chromatique !`);
   run.captured.push(state.nextUid);
@@ -286,6 +291,7 @@ function addCapture(
   event.details.push(
     `${species.name} est capturé avec une ${ballName(ball)}${isNew ? " : nouveau dans le Pokédex !" : "."}`,
   );
+  if (!housed) event.details.push("Plus de lit libre au foyer : il attend dans le PC.");
   event.details.push(...onCapture(state, dex, run.region, species));
 }
 
@@ -774,7 +780,15 @@ export function finishRun(state: GameState): ActionResult<{ summary: RunSummary 
   // Chacun reprend son poste s'il n'a pas été pourvu entre-temps.
   for (const member of run.team) {
     const mon = next.mons.find((candidate) => candidate.uid === member.uid);
-    if (mon && member.job && !isFull(next, member.job)) mon.job = member.job;
+    if (!mon) continue;
+    if (member.job && placedById(next, member.job) && !isFull(next, member.job)) {
+      mon.job = member.job;
+    }
+    // Une victoire rend fier et rapproche ; une défaite pèse un peu.
+    if (run.status === "won") {
+      mon.mood = Math.min(100, mon.mood + 10);
+      mon.bond = Math.min(100, mon.bond + 4);
+    } else if (run.status === "lost") mon.mood = Math.max(0, mon.mood - 10);
   }
   return {
     ok: true,
