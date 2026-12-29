@@ -16,12 +16,22 @@ import {
   ItemTitle,
 } from "@pokedata/ui/components/item";
 import { PlusIcon, SearchIcon } from "lucide-react";
-import { useDeferredValue, useMemo, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+  type UIEvent,
+} from "react";
 
 import { matchesSearch, normalizeSearch, searchText } from "@/lib/text-search";
 
-/** Résultats affichés : assez pour choisir, peu pour rester rapide. */
-const MAX_RESULTS = 30;
+/** Nombre d'entrées ajoutées par lot au défilement dans la fenêtre. */
+const PAGE_SIZE = 40;
+/** Marge avant le bas de la liste pour charger le lot suivant sans à-coup. */
+const LOAD_MORE_MARGIN = 240;
 
 type PickerEntry = { id: number; name: string; englishName: string | null };
 
@@ -49,16 +59,57 @@ export function EntryPicker<T extends PickerEntry>({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const deferred = useDeferredValue(query);
+  const [listElement, setListElement] = useState<HTMLUListElement | null>(null);
+  const [sentinel, setSentinel] = useState<HTMLLIElement | null>(null);
 
-  const results = useMemo(() => {
+  const matches = useMemo(() => {
     const needle = normalizeSearch(deferred);
-    const matches = needle
+    return needle
       ? entries.filter((entry) =>
           matchesSearch(searchText(entry.name, entry.englishName, describe?.(entry)), needle),
         )
       : entries;
-    return matches.slice(0, MAX_RESULTS);
   }, [entries, deferred, describe]);
+
+  const scopeKey = `${open}:${deferred}`;
+  const [pagination, setPagination] = useState({ key: scopeKey, limit: PAGE_SIZE });
+  const limit = pagination.key === scopeKey ? pagination.limit : PAGE_SIZE;
+  const results = useMemo(() => matches.slice(0, limit), [matches, limit]);
+  const hasMore = results.length < matches.length;
+
+  const loadMore = useCallback(() => {
+    setPagination((current) => {
+      const base = current.key === scopeKey ? current.limit : PAGE_SIZE;
+      const next = Math.min(base + PAGE_SIZE, matches.length);
+      return current.key === scopeKey && current.limit === next
+        ? current
+        : { key: scopeKey, limit: next };
+    });
+  }, [scopeKey, matches.length]);
+
+  useEffect(() => {
+    if (listElement) listElement.scrollTop = 0;
+  }, [deferred, listElement]);
+
+  useEffect(() => {
+    if (!hasMore || !listElement || !sentinel || typeof IntersectionObserver === "undefined") {
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (observed) => {
+        if (observed.some((entry) => entry.isIntersecting)) loadMore();
+      },
+      { root: listElement, rootMargin: `0px 0px ${LOAD_MORE_MARGIN}px 0px` },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasMore, listElement, sentinel, loadMore]);
+
+  const handleScroll = (event: UIEvent<HTMLUListElement>) => {
+    if (!hasMore) return;
+    const { scrollTop, clientHeight, scrollHeight } = event.currentTarget;
+    if (scrollHeight - scrollTop - clientHeight <= LOAD_MORE_MARGIN) loadMore();
+  };
 
   return (
     <Dialog
@@ -92,7 +143,11 @@ export function EntryPicker<T extends PickerEntry>({
             />
           </InputGroup>
           {results.length ? (
-            <ul className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
+            <ul
+              ref={setListElement}
+              onScroll={handleScroll}
+              className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto"
+            >
               {results.map((entry) => (
                 <li key={entry.id}>
                   <Item
@@ -116,6 +171,9 @@ export function EntryPicker<T extends PickerEntry>({
                   </Item>
                 </li>
               ))}
+              {hasMore ? (
+                <li ref={setSentinel} aria-hidden="true" className="h-1 shrink-0" />
+              ) : null}
             </ul>
           ) : (
             <p className="text-muted-foreground">Aucun résultat pour cette recherche.</p>
