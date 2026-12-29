@@ -11,7 +11,7 @@
     "build": "vp run -r build",
     "check-types": "vp run -r check-types",
     "check": "vp check && vp run -r check-types",
-    "test": "vp test run --environment jsdom",
+    "test": "vp test run",
     "lint": "vp lint",
     "format": "vp fmt",
     "staged": "vp staged",
