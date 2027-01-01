@@ -20,7 +20,7 @@ catalog:
   "@orpc/client": ^1.14.12
   "@orpc/openapi": ^1.14.12
   "@orpc/zod": ^1.14.12
-  better-auth: 1.7.1
+  better-auth: 1.7.16
   "@types/react": ^19.2.17
   "@types/react-dom": ^19.2.3
   vite: npm:@voidzero-dev/vite-plus-core@0.3.2
