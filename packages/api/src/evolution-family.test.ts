@@ -15,7 +15,7 @@ function family(species: Record<string, string[]>, evolutions: string[]) {
       candidates.push({
         speciesId: index + 1,
         pokemonId: candidates.length + 1,
-        identifier: name.replace("*", ""),
+        identifier: name.replaceAll("*", ""),
         isDefault: name.endsWith("*"),
       });
     }
